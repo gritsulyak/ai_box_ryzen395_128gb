@@ -174,16 +174,19 @@ def usage_line():
 
 
 # Last decode speed, e.g. llama.cpp "tg = 46.84 t/s" / "eval time = ...
-# tokens per second" and gufo "decode_tps=34.2".
+# tokens per second", gufo "decode_tps=34.2" and halogen
+# "mtp 1644 tok in 25.75s = 63.85 t/s" (anchored on "tok in" so the prefill
+# "= 1337 t/s" later on the same line is not picked up).
 RE_TG = re.compile(r"\btg\s*=\s*([0-9.]+)\s*t/s")
 RE_DECODE = re.compile(r"\bdecode_tps=([0-9.]+)")
 RE_TOKENS = re.compile(r"([0-9.]+)\s+tokens per second")
+RE_MTP = re.compile(r"\b\d+ tok in [0-9.]+s = ([0-9.]+)\s*t/s")
 _TOK_CACHE = {}  # path -> (mtime_ns, size, value)
 
 
 def _parse_tok_s(text):
     for line in reversed(text.splitlines()):
-        m = RE_TG.search(line) or RE_DECODE.search(line)
+        m = RE_TG.search(line) or RE_DECODE.search(line) or RE_MTP.search(line)
         if m:
             return f"{float(m.group(1)):.1f}"
         # only the generation "eval time" line, not "prompt eval time"
@@ -228,6 +231,33 @@ def last_tok_s(d):
     return ""
 
 
+# Containerized servers (halogen) log to the container, not to logs/*.log.
+# `engine logs` is comparatively slow, so cache the value briefly.
+_CTR_TOK_CACHE = {}  # name -> (monotonic, value)
+CTR_TOK_TTL = 5.0
+
+
+def container_tok_s(name):
+    """Most recent generation tok/s from a container's logs, or ''."""
+    if not name:
+        return ""
+    hit = _CTR_TOK_CACHE.get(name)
+    if hit and time.monotonic() - hit[0] < CTR_TOK_TTL:
+        return hit[1]
+    val = ""
+    engine = _container_engine()
+    if engine:
+        try:
+            out = subprocess.run(
+                [engine, "logs", "--tail", "500", name],
+                capture_output=True, text=True, timeout=10)
+            val = _parse_tok_s(out.stdout + "\n" + out.stderr)
+        except Exception:
+            val = ""
+    _CTR_TOK_CACHE[name] = (time.monotonic(), val)
+    return val
+
+
 def container_stats(name):
     """(cpu%, mem) of a running podman/docker container, e.g. ('2.13', '1.2GiB')."""
     engine = _container_engine()
@@ -263,7 +293,7 @@ def probe(entry):
     else:
         state = "STOPPED"
     return {"state": state, "pid": pid, "up": up, "cpu": cpu, "mem": mem,
-            "tok": last_tok_s(d), "ctr": ctr_up}
+            "tok": last_tok_s(d) or container_tok_s(cont), "ctr": ctr_up}
 
 
 def probe_all():
