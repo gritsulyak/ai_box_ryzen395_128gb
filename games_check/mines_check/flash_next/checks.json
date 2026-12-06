@@ -1,0 +1,25 @@
+{
+  "dir": "/home/rtg/mines_check/flash_next",
+  "html": "index.html",
+  "bytes": 9742,
+  "lines": 342,
+  "features": {
+    "inline_css": true,
+    "inline_js": true,
+    "canvas": false,
+    "table_grid": false,
+    "contextmenu_handler": true,
+    "flags": true,
+    "timer": true,
+    "mine_counter": true,
+    "flood_or_reveal": true,
+    "first_click_safe": true,
+    "restart": true,
+    "win_lose": true
+  },
+  "external_refs": [],
+  "dom_cells": 100,
+  "chrome_ok": true,
+  "screenshot": "screenshot.png",
+  "chrome_err": "[313052:313052:1201/084736.258612:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface \u201corg.freedesktop.portal.GlobalShortcuts\u201d\n"
+}

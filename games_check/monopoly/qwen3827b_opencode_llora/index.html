@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Монополия / Monopoly</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#1a1a2e; font-family:'Segoe UI',Arial,sans-serif; touch-action:none; }
+  #app { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; width:100vw; gap:8px; padding:6px; }
+
+  .topbar { display:flex; align-items:center; gap:10px; width:100%; max-width:900px; justify-content:space-between; }
+  .lang-btn { background:#e94560; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-size:15px; font-weight:bold; cursor:pointer; }
+  .title { color:#fff; font-size:18px; font-weight:bold; letter-spacing:1px; }
+
+  /* Board */
+  #board-wrap { position:relative; width:min(92vmin, 760px); height:min(92vmin, 760px); }
+  #board { position:absolute; inset:0; }
+  .tile { cursor:pointer; }
+  .tile { position:absolute; background:#f5f0e6; border:1px solid #333; overflow:hidden; font-size:9px; text-align:center; transition:filter .1s; user-select:none; }
+  .tile:active { filter:brightness(.9); }
+  .tile .color-strip { position:absolute; top:0; left:0; right:0; height:18px; }
+  .tile .tname { position:absolute; bottom:0; left:0; right:0; padding:1px 1px 2px; line-height:1.05; font-weight:600; word-wrap:break-word; }
+  .tile .price-tag { position:absolute; bottom:14%; right:1px; font-size:7px; color:#333; font-weight:700; background:rgba(255,255,255,.75); border-radius:2px; padding:0 1px; }
+  .tile.special { background:#fdfdf8; }
+  .corner { font-size:10px !important; }
+  .corner .icon { position:absolute; top:2px; left:2px; font-size:12px; }
+  .owner-flag { position:absolute; top:2px; right:2px; width:9px; height:9px; border-radius:50%; border:1px solid #fff; z-index:5; }
+  .selected { outline:3px solid #ffd700 !important; z-index:10; }
+
+  /* Pieces on board */
+  .piece.emoji-p { position:absolute; width:16px; height:16px; line-height:16px; text-align:center; font-size:13px; z-index:20; pointer-events:none; transition:left .25s, top .25s; filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+
+  /* Controls under board */
+  #controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .ctl-btn { min-width:64px; min-height:52px; padding:8px 14px; border:none; border-radius:10px; font-size:16px; font-weight:bold; cursor:pointer; color:#fff; }
+  .btn-roll { background:#27ae60; font-size:18px; flex:1; max-width:220px; }
+  .btn-end { background:#34495e; }
+  .dice { display:flex; gap:6px; }
+  .die { width:38px; height:38px; background:#fff; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:22px; box-shadow:0 2px 4px rgba(0,0,0,.4); }
+
+  /* Player panels */
+  #players { display:flex; gap:10px; width:100%; max-width:900px; }
+  .panel { flex:1; background:rgba(255,255,255,.08); border-radius:10px; padding:8px 10px; color:#fff; border-left:6px solid; }
+  .panel.active { background:rgba(255,255,255,.16); box-shadow:0 0 0 2px #ffd700; }
+  .panel .pname { font-weight:bold; font-size:14px; }
+  .panel .money { font-size:18px; font-weight:bold; color:#ffd700; }
+  .panel .props { font-size:11px; margin-top:3px; opacity:.9; }
+
+  /* Modal */
+  #modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:100; padding:16px; }
+  #modal { background:#fff; color:#222; border-radius:14px; padding:22px; max-width:340px; width:100%; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  #modal h3 { margin-bottom:12px; font-size:20px; }
+  #modal p { font-size:15px; margin-bottom:16px; line-height:1.4; }
+  #modal .m-actions { display:flex; gap:10px; justify-content:center; }
+  .m-btn { padding:10px 20px; border:none; border-radius:8px; font-size:15px; font-weight:bold; cursor:pointer; }
+  .m-buy { background:#27ae60; color:#fff; }
+  .m-sell { background:#e67e22; color:#fff; }
+  .m-continue { background:#34495e; color:#fff; }
+  .m-decline { background:#95a5a6; color:#fff; }
+
+  /* Start screen */
+  #startScreen { position:fixed; inset:0; background:#1a1a2e; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; z-index:200; color:#fff; }
+  #startScreen h1 { font-size:34px; letter-spacing:2px; }
+  .pcount-label { font-size:16px; margin-bottom:6px; }
+  .pcount-row { display:flex; gap:10px; }
+  .pcount-btn { width:56px; height:56px; border-radius:10px; border:2px solid #444; background:#222a44; color:#fff; font-size:22px; font-weight:bold; cursor:pointer; }
+  .pcount-btn.sel { border-color:#ffd700; background:#e94560; }
+</style>
+</head>
+<body>
+<div id="startScreen">
+  <h1 data-i18n="title">МОНОПОЛИЯ</h1>
+  <div class="pcount-label" id="pcountLabel">Число игроков:</div>
+  <div class="pcount-row" id="pcountRow"></div>
+  <button class="ctl-btn btn-roll" id="startBtn" style="margin-top:16px;">Начать игру</button>
+</div>
+<div id="app" style="display:none;">
+  <div class="topbar">
+    <button class="lang-btn" id="langBtn">EN</button>
+    <div class="title" data-i18n="title">МОНОПОЛИЯ</div>
+    <div style="font-size:12px;color:#aaa;" id="turnLabel"></div>
+  </div>
+  <div id="board-wrap"><div id="board"></div></div>
+  <div id="controls">
+    <div class="dice"><div class="die" id="die1">–</div><div class="die" id="die2">–</div></div>
+    <button class="ctl-btn btn-roll" id="rollBtn" data-i18n="roll">Бросить кубики</button>
+    <button class="ctl-btn btn-end" id="endBtn" data-i18n="endTurn">Конец хода</button>
+  </div>
+  <div id="players"></div>
+</div>
+
+<div id="modal-overlay">
+  <div id="modal">
+    <h3 id="mTitle"></h3>
+    <p id="mBody"></p>
+    <div class="m-actions" id="mActions"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------------- i18n ---------------- */
+const I18N = {
+  ru: {
+    title:"МОНОПОЛИЯ", roll:"Бросить кубики", endTurn:"Конец хода",
+    playersLabel:"Число игроков:", start:"Начать игру",
+    turnOf:"Ход игрока:", money:"₽",
+    buyQ:"Купить?", buyYes:"Купить", buyNo:"Пропустить",
+    notEnough:"Недостаточно средств", sold:"Продажа имущества",
+    sellQ:"Продать?", rent:"Аренда", payRent:"вы должен оплатить аренду в размере",
+    jail:"Тюрьма", goJail:"Отправляйтесь в тюрьму!",
+    freeParking:"Бесплатная парковка", go:"СТАРТ",
+    getGo:"+200 ₽ при пересечении СТАРТА",
+    collectTax:"Налог", payTax:"Оплатите налог",
+    chance:"Шанс", chest:"Сейф", chanceName:"Шанс — вытащите карточку.", chestName:"Сейф — вытащите карточку.",
+    bankrupt:"Банкротство!", wins:"побеждает!",
+    doubleMsg:"Дубль! Дополнительный ход.",
+    properties:"Имущества",
+    tiles:{
+      "0":"Старт","1":"Казанская","2":"Почта","3":"Ленинградская","4":"Налог на доход","5":"Станция «Комсомольская»","6":"Тверская","7":"Шанс","8":"Новокузнецкая","9":"Чистые пруды","10":"Тюрьма","11":"Арбат","12":"Электростанция","13":"Театральная","14":"Пушкинская","15":"Маяковская","16":"Триумфальная","17":"Шанс","18":"Кузнецкий Мост","19":"Охотный Ряд","20":"Парковка","21":"Сокольники","22":"Горьковская","23":"Сейф","24":"Профсоюзная","25":"Автозаводская","26":"Станция «Тульская»","27":"Ломоносовский пр.","28":"Воробьёвы горы","29":"Улица Обручева","30":"Тюрьма / Визит","31":"Киевская","32":"Парк культуры","33":"Станция «Филёвский парк»","34":"Шанс","35":"Шанс","36":"Большая Бронная","37":"Налог: роскошь","38":"Парк Горького","39":"Бульварное кольцо"
+    },
+    chance:[
+      "Передвиньтесь на СТАРТ. Получите 200 ₽.",
+      "Передвиньтесь на Тверскую. Если прошли СТАРТ — получите 200 ₽.",
+      "Банк платит вам дивиденды 50 ₽.",
+      "Оплатите штраф 15 ₽.",
+      "Передвиньтесь в Тюрьму."
+    ],
+    chest:[
+      "Вы выиграли 100 ₽ в конкурсе красоты.",
+      "Возместите расходы на больницу 50 ₽.",
+      "Получите 20 ₽ за сдачу отчёта.",
+      "Дата рождения: банк дарит вам 100 ₽.",
+      "Оплатите страховку здоровья 50 ₽."
+    ]
+  },
+  en: {
+    title:"MONOPOLY", roll:"Roll Dice", endTurn:"End Turn",
+    playersLabel:"Number of players:", start:"Start Game",
+    turnOf:"Turn:", money:"$",
+    buyQ:"Buy?", buyYes:"Buy", buyNo:"Pass",
+    notEnough:"Not enough funds", sold:"Sell property",
+    sellQ:"Sell?", rent:"Rental", payRent:"you must pay rent of",
+    jail:"Jail", goJail:"Go to Jail!",
+    freeParking:"Free Parking", go:"GO",
+    getGo:"+$200 when passing GO",
+    collectTax:"Income Tax", payTax:"Pay tax",
+    chance:"Chance", chest:"Community Chest", chanceName:"Chance — draw a card.", chestName:"Community Chest — draw a card.",
+    bankrupt:"Bankruptcy!", wins:"wins!",
+    doubleMsg:"Double! Extra turn.",
+    properties:"Properties",
+    tiles:{
+      "0":"GO","1":"Mediterranean Ave","2":"Community Chest","3":"Baltic Ave","4":"Income Tax","5":"Reading Railroad","6":"Oriental Ave","7":"Chance","8":"Vermont Ave","9":"Connecticut Ave","10":"Jail","11":"St. Charles Place","12":"Electric Company","13":"States Ave","14":"Virginia Ave","15":"Pennsylvania Railroad","16":"St. James Place","17":"Community Chest","18":"Tennessee Ave","19":"New York Ave","20":"Free Parking","21":"Kentucky Ave","22":"Indiana Ave","23":"Illinois Ave","24":"B. & O. Railroad","25":"Atlantic Ave","26":"Ventnor Ave","27":"Water Works","28":"Marvin Gardens","29":"Go To Jail","30":"Pacific Ave","31":"North Carolina Ave","32":"Community Chest","33":"Pennsylvania Ave","34":"Short Line","35":"Chance","36":"Park Place","37":"Luxury Tax","38":"Boardwalk","39":"Penthouse Ave"
+    },
+    chance:[
+      "Advance to GO. Collect $200.",
+      "Advance to Oriental Ave. If you pass GO, collect $200.",
+      "Bank pays you dividend of $50.",
+      "Pay hospital fees of $100.",
+      "Go to Jail."
+    ],
+    chest:[
+      "You inherit $100.",
+      "Doctor's fee. Pay $50.",
+      "It is your birthday. Collect $10 from every player.",
+      "Income tax refund. Collect $20.",
+      "Street repair. Pay $40."
+    ]
+  }
+};
+
+let lang = "ru";
+const T = () => I18N[lang];
+
+/* ---------------- Game data ---------------- */
+// tile group colors by property group
+const GROUPS = [null,"brown","lightblue","pink","orange","red","yellow","green","darkblue"];
+const COLOR_HEX = {brown:"#8b4513",lightblue:"#87ceeb",pink:"#ff69b4",orange:"#ffa500",red:"#c0392b",yellow:"#ffd700",green:"#27ae60",darkblue:"#2c3e9e"};
+
+// 40 tiles, classic layout (positions around square)
+// 40 tiles, index = board position. name equals its own index for i18n lookup.
+const TILES = [
+ {t:"go"},                       // 0
+ {t:"prop",g:0,price:60},        // 1 brown
+ {t:"chest"},                    // 2
+ {t:"prop",g:0,price:60},        // 3 brown
+ {t:"tax",amt:200},              // 4 income tax
+ {t:"rail",price:200},           // 5 railroad
+ {t:"prop",g:1,price:100},       // 6 light blue
+ {t:"chance"},                   // 7
+ {t:"prop",g:1,price:100},       // 8 light blue
+ {t:"prop",g:1,price:120},       // 9 light blue
+ {t:"jail"},                     // 10
+ {t:"prop",g:2,price:140},       // 11 pink
+ {t:"util",price:150},           // 12 utility
+ {t:"prop",g:2,price:140},       // 13 pink
+ {t:"prop",g:2,price:160},       // 14 pink
+ {t:"rail",price:200},           // 15 railroad
+ {t:"prop",g:3,price:180},       // 16 orange
+ {t:"chest"},                    // 17
+ {t:"prop",g:3,price:180},       // 18 orange
+ {t:"prop",g:3,price:200},       // 19 orange
+ {t:"parking"},                  // 20 free parking
+ {t:"prop",g:4,price:220},       // 21 red
+ {t:"prop",g:4,price:220},       // 22 red
+ {t:"prop",g:4,price:240},       // 23 red
+ {t:"rail",price:200},           // 24 railroad
+ {t:"prop",g:5,price:260},       // 25 yellow
+ {t:"prop",g:5,price:260},       // 26 yellow
+ {t:"util",price:150},           // 27 utility
+ {t:"prop",g:5,price:280},       // 28 yellow
+ {t:"gotojail"},                 // 29
+ {t:"prop",g:6,price:300},       // 30 green
+ {t:"prop",g:6,price:300},       // 31 green
+ {t:"chest"},                    // 32
+ {t:"prop",g:6,price:320},       // 33 green
+ {t:"rail",price:200},           // 34 railroad
+ {t:"chance"},                   // 35
+ {t:"prop",g:7,price:350},       // 36 dark blue
+ {t:"tax",amt:100},              // 37 luxury tax
+ {t:"prop",g:7,price:400},       // 38 dark blue
+ {t:"prop",g:7,price:400}        // 39 dark blue
+];
+
+// base rents per group index (for non-rail/util props)
+const RENTS = [
+ [2,10,30,90,160,250],[6,30,90,270,400,550],[8,40,100,300,450,600],
+ [10,50,150,350,500,650],[12,60,180,400,550,700],[14,70,200,450,625,750],
+ [16,80,220,500,700,900],[20,100,300,550,750,950]
+];
+
+/* ---------------- State ---------------- */
+const PLAYER_EMOJI=["🚗","🐟","🎩","🐕"];
+const PLAYER_COLORS=["#e94560","#2e86de","#27ae60","#8e44ad"];
+let state = null;
+function newGame(numPlayers){
+  const N=numPlayers||2;
+  state = {
+    players:Array.from({length:N},()=>({pos:0,money:1500,jail:false,props:[]})),
+    owner:new Array(40).fill(-1), // owner index or -1
+    turn:0, rolled:false, lastDice:null, over:false
+  };
+  syncDom();
+}
+
+/* ---------------- DOM ---------------- */
+const boardEl = document.getElementById("board");
+const wrap = document.getElementById("board-wrap");
+
+function buildBoard(){
+  boardEl.innerHTML="";
+  const N=40, side=Math.ceil(N/4)-1; // 9 tiles per edge inclusive corners
+  for(let i=0;i<N;i++){
+    const d=document.createElement("div");
+    d.className="tile"+(TILES[i].t==="prop"||TILES[i].t==="rail"||TILES[i].t==="util"?"":" special");
+    d.dataset.i=i;
+    d.addEventListener("click",e=>{e.stopPropagation();showTileInfo(i);});
+    boardEl.appendChild(d);
+  }
+  layoutTiles();
+}
+
+function layoutTiles(){
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  const N=40, per=Math.floor(N/4); // 10
+  const inner=(W/per);
+  const tiles=[...boardEl.children];
+  for(let i=0;i<N;i++){
+    let x,y,w,h;
+    if(i<10){ // bottom edge L->R
+      x=i*inner; y=H-inner; w=inner; h=inner;
+    } else if(i<20){ // right edge B->T
+      x=W-inner; y=H-(i-9)*inner-inner; w=inner; h=inner;
+    } else if(i<30){ // top edge R->L
+      x=W-(i-19)*inner-inner; y=0; w=inner; h=inner;
+    } else { // left edge T->B
+      x=0; y=(i-29)*inner; w=inner; h=inner;
+    }
+    const el=tiles[i];
+    el.style.left=x+"px"; el.style.top=y+"px"; el.style.width=w+"px"; el.style.height=h+"px";
+    paintTile(el,i,w,h);
+  }
+}
+
+function paintTile(el,i,w,h){
+  const t=TILES[i], tl=T().tiles[i]||"";
+  el.innerHTML="";
+  if(t.t==="prop"||t.t==="rail"||t.t==="util"){
+    const strip=document.createElement("div");
+    strip.className="color-strip";
+    const c = t.t==="rail"?"#555":t.t==="util"?"#9b59b6":COLOR_HEX[GROUPS[t.g]];
+    strip.style.background=c;
+    el.appendChild(strip);
+  }
+  if(["go","parking","jail","gotojail","tax","chest","chance"].includes(t.t)){
+    el.classList.add("special");
+    const ic=document.createElement("div"); ic.className="icon";
+    ic.textContent={go:"🏁",parking:"🅿️",jail:"⛓️",gotojail:"⛓️",tax:"💰",chest:"💼",chance:"❓"}[t.t];
+    el.appendChild(ic);
+  }
+  const nm=document.createElement("div"); nm.className="tname"; nm.textContent=tl;
+  el.appendChild(nm);
+  if((t.price)&&w>30){
+    const pr=document.createElement("div"); pr.className="price-tag"; pr.textContent=T().money+t.price;
+    el.appendChild(pr);
+  }
+  if(state&&state.owner[i]>=0){
+    const o=document.createElement("div"); o.className="owner-flag";
+    o.style.background = PLAYER_COLORS[state.owner[i]];
+    el.appendChild(o);
+  }
+}
+
+function drawPieces(){
+  [boardEl.querySelectorAll(".piece")].forEach(l=>l.forEach(p=>p.remove()));
+  if(!state)return;
+  const W=wrap.clientWidth,H=wrap.clientHeight,per=10,inner=W/per;
+  state.players.forEach((p,pi)=>{
+    const d=document.createElement("div");
+    d.className="piece emoji-p";
+    d.textContent=PLAYER_EMOJI[pi];
+    const pos=p.pos;
+    let x,y;
+    if(pos<10){x=pos*inner+inner/2;y=H-inner+inner/2;}
+    else if(pos<20){x=W-inner+inner/2;y=H-(pos-9)*inner-inner+inner/2;}
+    else if(pos<30){x=W-(pos-19)*inner-inner+inner/2;y=inner/2;}
+    else {x=inner/2;y=(pos-29)*inner+inner/2;}
+    // offset so multiple pieces don't overlap
+    x+=(pi%2)*(pi?7:-5); y+=(pi<2? -5:6);
+    d.style.left=(x-8)+"px"; d.style.top=(y-8)+"px";
+    boardEl.appendChild(d);
+  });
+}
+
+function renderPlayers(){
+  const c=document.getElementById("players");
+  c.innerHTML="";
+  state.players.forEach((p,i)=>{
+    const d=document.createElement("div");
+    d.className="panel"+(i===state.turn?" active":"");
+    d.style.borderLeftColor = PLAYER_COLORS[i];
+    const cnt={};
+    p.props.forEach(gi=>cnt[gi]=(cnt[gi]||0)+1);
+    const fullGroups=Object.entries(cnt).filter(([k,v])=>groupSize(+k)===v).map(([k])=>k).join(",");
+    const pname = (lang==="ru"?"Игрок ":"Player ")+(i+1);
+    d.innerHTML=`<div class="pname">${PLAYER_EMOJI[i]} ${pname}</div>
+      <div class="money">${T().money}${p.money}</div>
+      <div class="props">${T().properties}: ${p.props.length? p.props.map(g=>T().tiles[g]).join(" · "):"—"}</div>`;
+    c.appendChild(d);
+  });
+  document.getElementById("turnLabel").textContent=T().turnOf+(lang==="ru"?"Игрок ":"Player ")+(state.turn+1);
+}
+
+function syncDom(){
+  [...boardEl.children].forEach((el,i)=>paintTile(el,i));
+  drawPieces();
+  renderPlayers();
+  updateControls();
+}
+
+function updateControls(){
+  const canRoll = !state.over && !state.rolled;
+  document.getElementById("rollBtn").disabled = !canRoll;
+  document.getElementById("rollBtn").style.opacity = canRoll?1:.4;
+}
+
+/* ---------------- Modal ---------------- */
+function showModal(title,body,actions){
+  document.getElementById("mTitle").textContent=title;
+  document.getElementById("mBody").textContent=body;
+  const a=document.getElementById("mActions"); a.innerHTML="";
+  actions.forEach(act=>{
+    const b=document.createElement("button");
+    b.className="m-btn "+act.cls; b.textContent=act.label;
+    b.onclick=()=>{hideModal();act.fn();};
+    a.appendChild(b);
+  });
+  document.getElementById("modal-overlay").style.display="flex";
+}
+function hideModal(){document.getElementById("modal-overlay").style.display="none";}
+
+function showTileInfo(i){
+  const t=TILES[i], name=T().tiles[i]||("");
+  let body="";
+  if(t.t==="prop"||t.t==="rail"||t.t==="util"){
+    body+="Цена: "+T().money+t.price+"<br>";
+    if(state.owner[i]>=0){
+      body+="Владелец: "+PLAYER_EMOJI[state.owner[i]]+" "+((lang==="ru"?"Игрок ":"Player ")+(state.owner[i]+1))+"<br>";
+    } else { body+="Свободно<br>"; }
+    // rent hint
+    let rent="";
+    if(t.t==="rail"){
+      const owned=state.players[state.owner[i]]?state.players[state.owner[i]].props.filter(x=>TILES[x].t==="rail").length:0;
+      rent=[0,25,50,100][owned]||0;
+      body+="Аренда (по кол-ву): "+T().money+rent;
+    } else if(t.t==="util"){
+      body+="Аренда: "+T().money+"10–40";
+    } else {
+      body+="Базовая аренда: "+T().money+RENTS[t.g][0];
+    }
+  } else {
+    const desc={go:T().getGo,parking:T().freeParking,jail:T().jail,gotojail:T().goJail,tax:T().payTax+" "+T().money+t.amt,chest:T().chestName,chance:T().chanceName}[t.t];
+    body+=desc||"";
+  }
+  showModal(name,body,[{label:OK(),cls:"m-continue",fn:()=>{}}]);
+}
+
+/* ---------------- Core logic ---------------- */
+function rollDice(){
+  const a=1+Math.floor(Math.random()*6), b=1+Math.floor(Math.random()*6);
+  document.getElementById("die1").textContent=a;
+  document.getElementById("die2").textContent=b;
+  state.lastDice=[a,b]; state.rolled=true;
+  movePlayer(a+b,a===b);
+}
+
+function movePlayer(steps,isDouble){
+  const p=state.players[state.turn];
+  const oldPos=p.pos;
+  p.pos=(p.pos+steps)%40;
+  if(oldPos<p.pos || (oldPos===0&&p.pos===0&&steps>0)){ // passed GO
+    if(oldPos<p.pos) p.money+=200;
+  }
+  drawPieces();
+  setTimeout(()=>afterLand(isDouble),350);
+}
+
+function afterLand(isDouble){
+  const i=state.players[state.turn].pos;
+  const t=TILES[i];
+  switch(t.t){
+    case "prop": case "rail": case "util":
+      if(state.owner[i]<0){
+        const cost=t.price;
+        if(state.players[state.turn].money>=cost){
+          showModal(T().buyQ,T().tiles[i]+" — "+T().money+cost,[
+            {label:T().buyYes,cls:"m-buy",fn:()=>buy(i)},
+            {label:T().buyNo,cls:"m-decline",fn:()=>finishMove(false)}
+          ]);
+          return;
+        } else { finishMove(false); return; }
+      } else if(state.owner[i]!==state.turn){
+        payRent(i); return;
+      } else { finishMove(isDouble); return; }
+      break;
+    case "tax":
+      doTax(t.amt); return;
+    case "chest":
+      drawChest(); return;
+    case "chance":
+      drawChance(); return;
+    case "gotojail":
+      goJail(); return;
+    default:
+      finishMove(isDouble);
+  }
+}
+
+function buy(i){
+  const p=state.players[state.turn];
+  p.money-=TILES[i].price;
+  p.props.push(i);
+  state.owner[i]=state.turn;
+  syncDom();
+  finishMove(false);
+}
+
+function payRent(i){
+  const t=TILES[i], payer=state.players[state.turn], owner=state.players[state.owner[i]];
+  let rent=0;
+  if(t.t==="rail"){
+    const owned=state.players[state.owner[i]].props.filter(x=>TILES[x].t==="rail").length;
+    rent=[0,25,50,100][owned];
+  } else if(t.t==="util"){
+    const owned=state.players[state.owner[i]].props.filter(x=>TILES[x].t==="util").length;
+    rent=owned===2?15:10;
+  } else {
+    const ownedInGroup=state.players[state.owner[i]].props.filter(x=>TILES[x].t==="prop"&&TILES[x].g===t.g).length;
+    rent=RENTS[t.g][0];
+  }
+  payer.money-=rent; owner.money+=rent;
+  showModal(T().payRent+" "+T().money+rent+".",[
+    {label:OK(),cls:"m-continue",fn:()=>finishMove(false)}
+  ]);
+}
+
+function OK(){return lang==="ru"?"ОК":"OK";}
+
+function doTax(amt){
+  const p=state.players[state.turn]; p.money-=amt;
+  showModal(T().payTax+" "+T().money+amt+".",[
+    {label:OK(),cls:"m-continue",fn:()=>finishMove(false)}
+  ]);
+}
+
+function drawChest(){
+  const msg=T().chest[Math.floor(Math.random()*T().chest.length)];
+  applyCard(msg,"chest");
+}
+function drawChance(){
+  const msg=T().chance[Math.floor(Math.random()*T().chance.length)];
+  applyCard(msg,"chance");
+}
+
+function applyCard(msg,type){
+  const p=state.players[state.turn];
+  // parse simple amounts in message
+  const m=msg.match(/(\d+)\s*(?:₽|\$)/);
+  let delta=0;
+  if(m){
+    const amt=parseInt(m[1]);
+    if(/(получ|collect|inherit|dividend|refund|birthday)/i.test(msg)) delta=amt;
+    else delta=-amt;
+  }
+  p.money+=delta;
+  if(/(?:тюрьма|jail)/i.test(msg)&&/(?:передвиг|go)/i.test(msg)){
+    p.pos=10; syncDom();
+  }
+  showModal(type==="chance"?T().chance:T().chest,msg,[
+    {label:OK(),cls:"m-continue",fn:()=>finishMove(false)}
+  ]);
+}
+
+function goJail(){
+  const p=state.players[state.turn];
+  p.pos=10; p.jail=true;
+  syncDom();
+  showModal(T().goJail,"",[
+    {label:OK(),cls:"m-continue",fn:()=>finishMove(false)}
+  ]);
+}
+
+function finishMove(isDouble){
+  checkBankrupt();
+  if(state.over) return;
+  if(isDouble){
+    // extra turn
+    document.getElementById("die1").textContent="–";
+    document.getElementById("die2").textContent="–";
+    state.rolled=false;
+    updateControls();
+    return;
+  }
+  endTurn();
+}
+
+function endTurn(){
+  if(state.over) return;
+  state.turn=(state.turn+1)%2;
+  state.rolled=false; state.lastDice=null;
+  document.getElementById("die1").textContent="–";
+  document.getElementById("die2").textContent="–";
+  syncDom();
+}
+
+function checkBankrupt(){
+  state.players.forEach((p,i)=>{
+    if(p.money<0&&!state.over){
+      state.over=true;
+      showModal(T().bankrupt,PLAYER_EMOJI[i]+" "+((lang==="ru"?"Игрок ":"Player ")+(i+1))+" "+T().wins,[
+        {label:lang==="ru"?"Заново":"Restart",cls:"m-continue",fn:()=>{document.getElementById("startScreen").style.display="flex";}}
+      ]);
+    }
+  });
+}
+
+/* ---------------- Events ---------------- */
+document.getElementById("rollBtn").addEventListener("click",()=>{
+  if(!state.rolled&&!state.over) rollDice();
+});
+document.getElementById("endBtn").addEventListener("click",()=>{
+  if(!state.over) endTurn();
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang = lang==="ru"?"en":"ru";
+  document.documentElement.lang=lang;
+  document.getElementById("langBtn").textContent = lang==="ru"?"EN":"RU";
+  document.getElementById("pcountLabel").textContent = T().playersLabel;
+  document.getElementById("startBtn").textContent = T().start;
+  refreshI18n();
+  syncDom();
+});
+window.addEventListener("resize",()=>{layoutTiles();drawPieces();});
+
+function refreshI18n(){
+  document.querySelector(".title").textContent=T().title;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const k=el.dataset.i18n; if(T()[k]) el.textContent=T()[k];
+  });
+}
+
+/* ---------------- Start screen ---------------- */
+let selPlayers=2;
+(function initStart(){
+  const row=document.getElementById("pcountRow");
+  for(let n=2;n<=4;n++){
+    const b=document.createElement("button");
+    b.className="pcount-btn"+(n===2?" sel":"");
+    b.textContent=n;
+    b.onclick=()=>{selPlayers=n;[...row.children].forEach(x=>x.classList.remove("sel"));b.classList.add("sel");};
+    row.appendChild(b);
+  }
+  document.getElementById("startBtn").onclick=()=>{
+    document.getElementById("startScreen").style.display="none";
+    document.getElementById("app").style.display="flex";
+    newGame(selPlayers);
+    requestAnimationFrame(()=>{layoutTiles();drawPieces();});
+  };
+})();
+
+/* ---------------- Init ---------------- */
+buildBoard();
+state = { players:[{pos:0,money:1500,jail:false,props:[]},{pos:0,money:1500,jail:false,props:[]}], owner:new Array(40).fill(-1), turn:0, rolled:false, lastDice:null, over:false };
+paintAll();
+function paintAll(){ [...boardEl.children].forEach((el,i)=>paintTile(el,i)); drawPieces(); renderPlayers(); updateControls(); }
+// re-layout once fonts/CSS settle so tiles are sized correctly on first paint
+requestAnimationFrame(()=>{layoutTiles();drawPieces();});
+window.addEventListener("load",()=>{layoutTiles();drawPieces();});
+</script>
+</body>
+</html>

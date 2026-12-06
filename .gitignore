@@ -1,0 +1,49 @@
+# Model weights — downloaded per model by scripts/download_model.sh
+llm_set/*/models/
+
+# Runtime binaries and downloaded archives (unpacked by scripts)
+llm_set/*/runtime/vulkan/
+llm_set/*/runtime/hip/
+llm_set/*/runtime/rocm/
+llm_set/*/runtime/**/bin/
+llm_set/*/runtime/**/bin.*/
+llm_set/*/runtime/*.tar.gz
+llm_set/*/runtime/*.tar.xz
+llm_set/*/runtime/*.zip
+
+# Logs, run state, scratch build areas
+llm_set/*/logs/
+llm_set/logs/
+llm_set/.scratch/
+*.log
+**/container.id
+
+# Browser profiles created by the game test harness
+games_check/**/_tests/.chrome_*/
+**/.cache/
+
+# Built Go solver (rebuild with: cd solver && go build -o sokosolver .)
+games_check/soko/ornith122/solver/sokosolver
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Model files, in case they land outside the models/ folders
+*.gguf
+*.safetensors
+*.onnx
+*.hgn

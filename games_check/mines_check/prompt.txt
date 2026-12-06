@@ -1,0 +1,15 @@
+Create a complete, playable Minesweeper game in a single self-contained file named index.html in the current directory, using only HTML, CSS and vanilla JavaScript (no external libraries, no CDN links, no network requests). Do not create any other files.
+
+Required behaviour:
+1. A 10x10 grid containing exactly 10 randomly placed mines.
+2. Left-click reveals a cell. The first click must always be safe (never a mine).
+3. Right-click toggles a flag. Flagged cells cannot be revealed by left-click.
+4. Revealing an empty cell flood-fills all connected empty cells and their numbered borders.
+5. Numbers show the count of adjacent mines, with distinct colours.
+6. A mine counter starts at 10 and counts down as flags are placed.
+7. A timer starts on the first click and stops when the game ends.
+8. Losing reveals all mines (the clicked mine highlighted in red); winning is detected when every non-mine cell is revealed.
+9. A restart button starts a fresh game at any time.
+10. Responsive, clean modern styling that works in a desktop browser window.
+
+Verify the file is valid and complete before finishing. Reply with a one-line summary when done.

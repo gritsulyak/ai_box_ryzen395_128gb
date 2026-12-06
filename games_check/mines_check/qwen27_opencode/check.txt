@@ -1,0 +1,25 @@
+{
+  "dir": "/home/rtg/mines_check/qwen27_opencode",
+  "html": "index.html",
+  "bytes": 7888,
+  "lines": 295,
+  "features": {
+    "inline_css": true,
+    "inline_js": true,
+    "canvas": false,
+    "table_grid": false,
+    "contextmenu_handler": true,
+    "flags": true,
+    "timer": true,
+    "mine_counter": false,
+    "flood_or_reveal": true,
+    "first_click_safe": false,
+    "restart": true,
+    "win_lose": true
+  },
+  "external_refs": [],
+  "dom_cells": 100,
+  "chrome_ok": true,
+  "screenshot": "screenshot.png",
+  "chrome_err": "[298343:298343:1201/080848.145387:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: No such interface \u201corg.freedesktop.portal.GlobalShortcuts\u201d\n"
+}

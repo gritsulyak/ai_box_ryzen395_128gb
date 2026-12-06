@@ -1,0 +1,38 @@
+# halogen-flash-server on Strix Halo (gfx1151) — Qwen3.8-Flash-Next.
+# Prefer scripts/start.sh (it detects podman vs docker, sizes the pool for a
+# 122 GB box and reuses the local GGUF). This file is the same topology for
+# `podman compose` / `docker compose` users — keep the env in sync with start.sh.
+services:
+  halogen:
+    image: ghcr.io/peonist-ai/halogen-flash-server:${HALOGEN_TAG:-0.21.0}
+    container_name: qwen3.8-flash-next-halogen
+    restart: unless-stopped
+    ports:
+      # loopback only: the API has no key unless HALOGEN_API_KEY is set
+      - "127.0.0.1:8731:8731"
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # podman: keep-groups. On docker replace with video and render.
+    group_add:
+      - keep-groups
+    ipc: host
+    ulimits:
+      memlock: -1
+    volumes:
+      - ./models:/models
+      - ${GGUF_DIR:-../qwen3.8-flash-next/models/Qwen3.8-Flash-Next-GGUF}:/gguf:ro
+    environment:
+      # fetches only the 1.4 GiB draft head + tokenizer on first start (GGUF mode)
+      HALOGEN_DOWNLOAD: peonist-ai/halogen-qwen3.8-flash-next
+      # unset HALOGEN_CHECKPOINT to serve the engine's own checkpoint (MODE=hgn)
+      HALOGEN_CHECKPOINT: ${HALOGEN_CHECKPOINT:-/gguf/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf}
+      # 122 GB box + K-quant GGUF (78-80 GiB repacked): pool 262144, one slot,
+      # MAX_TOK 8192 measured best here (97.1 GiB total; 16384 stalled 32k
+      # cold prefill in kernel compaction). See README.
+      HALOGEN_KV_POOL_POSITIONS: ${HALOGEN_KV_POOL_POSITIONS:-262144}
+      HALOGEN_KV_SLOTS: ${HALOGEN_KV_SLOTS:-1}
+      HALOGEN_MAX_TOK: ${HALOGEN_MAX_TOK:-8192}
+      HALOGEN_CACHE_DIR: /models/cache
+      HALOGEN_REASONING_EFFORT: ${HALOGEN_REASONING_EFFORT:-}
+      HALOGEN_ENABLE_THINKING: ${HALOGEN_ENABLE_THINKING:-}

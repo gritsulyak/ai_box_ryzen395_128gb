@@ -1,0 +1,249 @@
+# Local model comparison — Strix Halo (128 GB)
+
+Model stacks on one machine: Gufo/ROCm is the default engine for Qwen27, Qwen4 and
+Inkling, with a shared Vulkan llama.cpp fallback. Measured numbers are from this
+host; anything marked *pending* has not been run yet and anything from a model card
+is labelled as such.
+
+* Host: AMD Ryzen AI MAX+ 395 / Radeon 8060S (gfx1151), 122 GiB unified, ~120 GiB GTT
+* Runtime: Gufo v0.40.0 / ROCm 10.1 (default for Qwen27, Qwen4, Inkling) plus the
+  `strix-halo-llamacpp` v0.8.0 Vulkan portable (build 11001, `629d2f7b4`) fallback
+* Serving: Gufo `--context 65536` for Qwen27; llama.cpp `-ctk q8_0 -ctv q8_0`,
+  `-c 262144`, `-fa on`, `--parallel 1`, `--jinja`
+* GPU access: Gufo containers get `/dev/kfd` + `/dev/dri`; llama.cpp needs the ACL
+  on `/dev/dri/renderD128` for user `rtg` (applied 2026-12-01)
+
+## At a glance
+
+| | Qwen3.8-27B + OpenCode LoRA | Ornith-1.5-122B | Qwen3.8-Flash-Next | Qwen4-35B-A3B |
+|---|---|---|---|---|
+| Folder | `qwen3.8-27b-opencode/` | `ornith-1.5-122b/` | `qwen3.8-flash-next/` | `qwen4-35b-a3b/` |
+| Quant | Q6_K default (Q8_0 available) | Q4_K_M | UD-Q4_K_XL | UD-Q4_K_XL |
+| Weights on disk | 22.43 GB Q6_K + 22.43 GB Gufo copy (29.05 GB Q8_0) | 75.84 GB | 111.33 GB (4 shards) | 36.24 GB (2 shards) |
+| Mn-proj / MTP extras | mmproj 0.93 GB; MTP embedded (llama.cpp); DFlash2 1.14 GB (Gufo) | mmproj 0.91 GB; MTP embedded (nextn head) | MTP 2.79 GB; mmproj 0.91 GB | engram table in shard 2; MTP embedded; mmproj 0.90 GB |
+| Architecture | dense hybrid `qwen35`, 27B | MoE `qwen35moe`, ~10–15B active | MoE `qwen4exp`, 6B active + n-gram table | MoE `qwen4exp`, 3B active + n-gram table |
+| Context (served) | 65536 (262144 possible) | 262144 | 262144 | 262144 (native 1048576) |
+| Port | 8082 | 8081 | 8080 | 8083 |
+| Provider / model | `qwen27-local/qwen3.8-27b-opencode` | `ornith-local/ornith-1.5-122b` | `qwen-local/qwen3.8-flash-next` | `qwen4-local/qwen4-35b-a3b` |
+| Thinking | off (adapter trained that way) | on (`<think>` → `reasoning_content`) | on (`preserve_thinking`) | on (`reasoning_effort`) |
+| MTP | Gufo: DFlash2 (separate 1.14 GB drafter); llama.cpp: embedded MTP, n-max 4, p-min 0.7, ngram-mod | on (embedded nextn, n-max 2 + 64k draft vocab) | on (n-max 3 + 64k draft vocab) | on (embedded, multi-step trained) |
+| Download | ✅ verified (Q6_K, mmproj, DFlash2 drafter) | ✅ verified | ✅ verified | ✅ 36.24 GB (UD-Q4_K_XL both shards + mmproj) |
+| Local speed | ✅ **52.4 / 27.1 / 52.5 t/s code/prose/agentic (Gufo + DFlash2)**; llama.cpp MTP 32.2 / 19.4 / 31.4 t/s (Q6_K, 96/75/59 % accept), 22.43 GB | ✅ 40–42 t/s (MTP) | ✅ 47.8 t/s (MTP, Vulkan) / 50–53 t/s on halogen | ⚠️ **not runnable yet**: GGUF is fine (shards + mmproj, 36.24 GB), but this llama.cpp 0.8.0 (629d2f7) has no `qwen4` pre-tokenizer → `llama-server` fails at load |
+| Minesweeper test | ✅ 200 s | ✅ 170 s | ✅ 165 s | — |
+
+File checks (exact bytes):
+
+| File | Bytes |
+|---|---|
+| `Qwen3.8-27B-opencode-Q8_0.gguf` | 29,047,084,480 |
+| `Qwen3.8-27B-opencode-Q6_K.gguf` | 22,431,000,000 |
+| `Qwen3.8-27B-opencode-Q6_K.gufo.gguf` | 22,431,000,992 (pinned-template metadata copy) |
+| `Qwen3.8-27B-DFlash2-Q4_K_M.gguf` | 1,143,006,816 |
+| `mmproj-Qwen3.8-27B-opencode-F16.gguf` | 927,606,816 |
+| `Ornith-1.5-122B-Q4_K_M.gguf` | 75,843,911,648 |
+| `mmproj-Ornith-1.5-122B-BF16.gguf` | 912,263,200 |
+| Flash-Next shards 1–4 | 10,946,618 / 49,720,539,552 / 32,803,030,176 / 28,800,138,432 |
+| `mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf` | 2,786,568,256 |
+| `mmproj-BF16.gguf` (Flash) | 907,542,944 |
+| Qwen4-35B-A3B shards 1–2 (UD-Q4_K_XL) | 24,719,106,144 / 11,520,258,240 |
+| `mmproj-F16.gguf` (Qwen4) | 899,283,200 |
+
+## Measured: Qwen3.8-Flash-Next (GPU, Vulkan)
+
+`llama-bench`, `-r 2`, q8_0 KV, 262144 ctx, `MTP=1` for the server rows unless noted.
+
+| Test | Result |
+|---|---|
+| pp512, depth 0 | 752.38 ± 30.32 t/s |
+| tg128, depth 0 | 27.65 ± 0.10 t/s |
+| pp512, depth 16384 | 775.15 ± 13.31 t/s |
+| tg128, depth 16384 | 25.58 ± 0.01 t/s |
+| API decode, MTP=1 (200 tok × 3) | 41.43 / 41.71 / 41.59 → **avg 41.6 t/s** |
+| API decode, MTP=0 (200 tok × 3) | 27.41 / 27.67 / 27.71 → **avg 27.6 t/s** |
+| OpenCode round-trip | ✅ `provider-ok` |
+| Serving RSS / idle GTT | 0.84 GB / 0.9 GiB |
+
+CPU fallback (before the render ACL was applied), same tests:
+
+| Test | CPU | GPU | Speedup |
+|---|---|---|---|
+| pp512 d0 | 77.07 | 752.38 | 9.8× |
+| tg128 d0 | 13.50 | 27.65 | 2.0× |
+| tg128 d16384 | 12.26 | 25.58 | 2.1× |
+| API MTP=1 | 16.4 | 41.6 | 2.5× |
+| API MTP=0 | 13.7 | 27.6 | 2.0× |
+
+Reference from the stack authors (same SoC): 850–970 t/s prefill, 25–26 decode, 30–34 with MTP.
+Measured prefill reaches ~87–91 % of that range; decode and MTP exceed it.
+
+## Measured: MTP tuning (2026-12-04, this host)
+
+API decode, greedy, `-c 32768`, single request, 200–250 generated tokens per prompt class.
+"agentic" = reproduce a function from the prompt with one identifier renamed, which is the
+shape most OpenCode edits take. Best configuration per model in bold.
+
+| Model | Config | code | prose | agentic |
+|---|---|---|---|---|
+| Ornith-122B | MTP off | 31.6 | 31.4 | — |
+| Ornith-122B | `draft-mtp`, n-max 3 | 36.4 | 33.2 | — |
+| Ornith-122B | **`draft-mtp,ngram-mod`, n-max 2, vocab 65536** | **40.6** | **36.9** | **42.5** |
+| Ornith-122B | `draft-mtp`, n-max 8, p-min 0.8 | 36.8 | 34.4 | 39.5 |
+| Qwen27 Q8_0 | MTP off | 8.1 | 8.1 | — |
+| Qwen27 Q8_0 | `draft-mtp`, n-max 3 | 19.9 | 14.4 | — |
+| Qwen27 Q8_0 | `draft-mtp,ngram-mod`, n-max 3, vocab 65536 | 20.6 | 14.8 | 24.5 |
+| Qwen27 Q8_0 | **`draft-mtp,ngram-mod`, n-max 4, p-min 0.7, vocab 65536** | **21.4** | 14.3 | **25.2** |
+| Qwen27 Q8_0 | `draft-mtp`, n-max 6, p-min 0.75 | 18.8 | 13.3 | 20.2 |
+| Flash-Next | `draft-mtp`, n-max 3 | 44.2 | 36.9 | 46.9 |
+| Flash-Next | **`draft-mtp`, n-max 3, vocab 65536** | **47.8** | **38.0** | **49.0** |
+| Flash-Next | `draft-mtp,ngram-mod`, n-max 3, vocab 65536 | 46.2 | 36.8 | 46.5 |
+| Flash-Next | `draft-mtp,ngram-mod`, n-max 2, vocab 65536 | 45.5 | 38.7 | 44.3 |
+| Flash-Next | `draft-mtp,ngram-mod`, n-max 6, p-min 0.75 | 41.7 | 34.4 | 46.8 |
+
+What transfers between models, and what does not:
+
+* **MTP is the main decode lever on Strix Halo.** Decode is bandwidth-bound on the
+  256-bit LPDDR5X bus, so verifying a handful of drafted tokens costs about the same as
+  decoding one. Gains here: +29 % (Ornith), +154 % (Qwen27), +73 % (Flash-Next, against
+  its 27.6 t/s plain-decode baseline).
+* **Draft length follows acceptance, not folklore.** Ornith's head accepts ~55–75 % and
+  peaks at n-max 2; Qwen27's accepts ~92 % and peaks at 3; longer drafts always lost,
+  because this fork pays a context-checkpoint restore per rejected round.
+* **`--spec-draft-mtp-vocab 65536` is a free ~2–8 %** on every model tried: the draft
+  stops reading the full 248320-row LM head, verification is unchanged, and measured
+  acceptance did not move.
+* **`ngram-mod` is the agentic-edit win on some models** (Qwen27 20.2 → 24.5 t/s) and a
+  no-op on novel text — but not universal: it cost ~3 % on Flash-Next. It is on by
+  default for Ornith and Qwen27, off for Flash-Next (`MTP_NGRAM=1` to opt in).
+* **High `n-max` + `--spec-draft-p-min 0.75–0.8` lost on every model here**, including on
+  agentic edits, despite raising acceptance. Upstream reports the opposite on discrete
+  NVIDIA cards, where a saved verification is cheap; on this fork the restore dominates.
+  The milder `n-max 4` + `p-min 0.7` *did* win on Qwen27 code (21.4 vs 20.8 t/s), so it is
+  that model's default — the floor only pays when it trims drafts, not whole tails.
+* **Prompt caching matters as much as MTP for agent loops.** Qwen27 now runs
+  `--kv-unified --cache-ram 16384`: a warm ~6k-token agent prefix evaluates **4** new
+  tokens instead of 3598, and an exactly repeated request decoded at 101 t/s because
+  `ngram-mod` drafted the whole previous answer (acceptance 1.00, mean len 33).
+* Reproduce or re-tune with `scripts/decode_speed.sh` in each model folder (the server
+  stays up; it prints t/s and per-request acceptance).
+
+## Measured: Flash-Next on halogen (ROCm, 2026-12-05)
+
+The same GGUF served by halogen 0.21.0 instead of Vulkan llama.cpp. GGUF mode
+(reuses `UD-Q4_K_XL`), pool 262144, 1 slot, `MAX_TOK=8192`. Prefill/decode are
+the engine's own counters; TTFT is the client clock.
+
+| Workload | Prefill | TTFT | Decode | MTP accepted |
+|---|---|---|---|---|
+| 8,148-tok code prompt, cold | 1153 t/s | 7.1 s | 50.7 t/s | 90.8 % |
+| 8,148-tok prompt, repeated | 0 (100 % cache) | 0.01 s | 51.3 t/s | 90.8 % |
+| 32,718-tok code prompt, cold | 1152 t/s | 28.4 s | 53.4 t/s | 95.5 % |
+| 32,718-tok prompt, repeated | 0 (100 % cache) | 0.01 s | 51.8 t/s | 95.5 % |
+| 1,029-tok prompt, 600-tok answer | 501 t/s | 2.1 s | 47.6 t/s | 79.8 % |
+
+Against llama.cpp Vulkan on the same box: decode **+6–12 %** (50–53 vs 47.8
+t/s with MTP) and 8k prefill **+49 %** (1153 vs 752–775 t/s). Memory is the
+catch: halogen holds 97.1 GiB (79.6 weights + 7.2 KV + 10.3 arena), leaving
+~16 GiB, and it needs the whole GPU.
+
+`MAX_TOK` is the setting that decides whether long prompts work here. At 16384
+a 32k cold prompt collapsed to **149 t/s (219 s)**: the kernel swapped 3.9 GB of
+the trunk (it is not mlocked by default — `Locked: 0 kB`) and stalled in
+compaction. At 8192 the same prompt takes **28.4 s**. Keep `vm.swappiness=1` so
+the kernel prefers dropping cache over swapping weights.
+
+Prompt cache is exact: a repeated prefix costs 0.01 s and zero prefill tokens,
+so only the first turn of an agent session pays the prefill.
+
+### 2026-12-05 follow-ups
+
+* Qwen27 `Q6_K` download finished (22.43 GB); measured on the Vulkan stack
+  (greedy, `-c 65536`, MTP n-max 4 / p-min 0.7 / vocab 65536): **code 32.2, prose
+  19.4, agentic 31.4 t/s**, draft acceptance 95.5 % / 74.9 % / 58.7 %. That beats
+  Q8_0 in every column (21.4 / 14.3 / 25.2) with 6.6 GB less file, so `run.sh`
+  defaults to `Q6_K` now (Q8_0 stays the fallback path).
+* Qwen4-35B-A3B download completed (UD-Q4_K_XL both shards + mmproj, 36.24 GB,
+  GGUF header valid) but the shared llama.cpp 0.8.0 (`629d2f7`) has no `qwen4`
+  pre-tokenizer — `llama-server` refuses the vocabulary at load, so there is no
+  benchmark yet. The `qwen4-local` provider (127.0.0.1:8083) and `run.sh` are
+  wired for when a runtime with the tokenizer ships; `qwen3.8-flash-next-halogen/` already
+  serves the same `qwen4exp` family on its ROCm engine.
+
+## Measured: Qwen27 on Gufo (ROCm, 2026-12-06)
+
+Gufo v0.40.0 now serves the Q6_K OpenCode adapter on port 8082 and is the
+default engine for that folder; llama.cpp MTP remains the fallback. Target is
+`Qwen3.8-27B-opencode-Q6_K.gufo.gguf` — the original GGUF with only
+`tokenizer.chat_template` replaced by the current pinned Qwen3.8 template
+(weights byte-identical). Drafting uses the separate 1.14 GB
+`Qwen3.8-27B-DFlash2-Q4_K_M.gguf`. Settings: 65536 ctx, one session, thinking
+off, `--temperature 0.8 --top-p 1.0`, greedy benchmark requests.
+
+| Workload | llama.cpp + MTP | Gufo + DFlash2 | Change | Draft acceptance (llama / Gufo) |
+|---|---:|---:|---:|---:|
+| code | 32.2 t/s | **52.4 t/s** | +63 % | 95.5 / 81.1 % |
+| prose | 19.4 t/s | **27.1 t/s** | +40 % | 74.9 / 44.6 % |
+| agentic edit | 31.4 t/s | **52.5 t/s** | +67 % | 58.7 / 73.2 % |
+
+Prompt cache, 3,598-token code prefix: cold prefill **551.5 t/s**, warm repeat
+**0 tokens** evaluated (also 0 after an unrelated request), decode 34.4 t/s.
+GPU memory at 64k context: ~**33 GiB GTT** (22.4 GB target + 1.1 GB draft), so
+the box has plenty of headroom; the same server at 262144 ctx would use more KV.
+
+Gufo's DFlash2 accepts fewer drafts than llama's embedded MTP on prose, but its
+adaptive draft length and same-conversation lookup still win every column,
+especially on code-shaped output. The adapter's own embedded template is an
+older Qwen3.8 revision that Gufo rejects by hash; `prepare_gufo_gguf.py`
+produces the pinned-template copy in a few seconds of streaming I/O.
+
+## Author-reported quality (not measured here)
+
+| Benchmark | Qwen3.8-27B + OpenCode LoRA | Ornith-1.5-122B |
+|---|---|---|
+| Verified | 86.0 % | 84.5 % |
+| Pro | 61.7 % | — |
+| TB 2.1 | 73.0 % | 81.2 % |
+| Score / other | 159.0 / 134.7 | 165.7 |
+| Reference speed | — | ~25–35 tok/s |
+
+Treat these as claims from the respective model cards; they were not reproduced on this host.
+
+## Minesweeper comparison (in progress)
+
+Same prompt, single self-contained `index.html`, 45 min cap, one model at a time, outputs in
+`~/mines_check/<model>/`. Measures wall-clock generation time, completeness (grid/mines, first-click
+safety, flood fill, flags, counter, timer, win/lose, restart, no external requests) and quality
+(headless Chrome screenshot + DOM, code review).
+
+| Model | Time | Completeness | Quality | Screenshot |
+|---|---|---|---|---|
+| Qwen3.8-27B + LoRA | 200 s | 9/9 checks | good, minimal; fixed grid, cell-only safe opening | `qwen27_opencode/screenshot.png` |
+| Ornith-1.5-122B | 170 s | 9/9 checks | best UX: 3×3 safe zone, responsive, win reveals mines | `ornith_122b/screenshot.png` |
+| Qwen3.8-Flash-Next | 165 s | 9/9 checks | classic look, 3×3 safe zone, wrong-flag marking, responsive | `flash_next/screenshot.png` |
+
+All three pass scripted Chrome tests (first-click safety, flood reveal, flags/counter, timer,
+restart, loss with all 10 mines shown). Win paths were code-reviewed, not driven (random layout).
+Full write-up: `~/mines_check/report.md`.
+
+## Practical notes
+
+* Flash-Next is the fastest measured here (47.8 t/s decode with MTP on Vulkan, **50–53 t/s
+  on halogen**); the Vulkan stack needs ~112 GB of the 120 GiB pool at 262144 ctx, halogen
+  97 GiB at 262144.
+* Qwen27 has the smallest weight footprint (22.4 GB per copy at the default
+  Q6_K, 29 GB at Q8_0) and is tuned for agentic coding with thinking off. Its
+  default engine is **Gufo + DFlash2** (**52.4 / 27.1 / 52.5 t/s**, ~33 GiB at
+  64k); the llama.cpp fallback keeps the embedded MTP and
+  `--kv-unified --cache-ram 16384`.
+* Ornith is the largest quant but a sparse MoE, so decode stays interactive once loaded:
+  **31.5 t/s plain, 40–42 t/s with MTP** (embedded nextn head, measured 2026-12-04).
+* One server at a time: ports differ, but the GPU memory pool cannot hold Flash-Next and Ornith
+  together.
+* Rendering/GPU access needs the `/dev/dri/renderD128` ACL; without it llama.cpp silently runs on
+  CPU (≈2× slower decode, ≈10× slower prefill).
+* `qwen3.8-flash-next-halogen/` holds the ROCm **halogen** deployment for Flash-Next (provider
+  `halogen-local`, port 8731). It reuses the existing UD-Q4_K_XL GGUF, so only a 1.5 GiB
+  draft head + tokenizer are added; podman 5.7 is installed and the memlock limit raised.
+  Pool 262144 / 1 slot / `MAX_TOK` 8192 is the recipe that fits this 122 GB box
+  (**97.1 GiB**) — measured **50–53 t/s decode, 1153 t/s prefill at 8k and 1152 t/s at
+  32k** (28 s), with exact prompt-cache hits at 0.01 s. It needs the GPU to itself.
+  Vendor numbers are ~42–45 tok/s agent turns on a GGUF, 55–57 on its own checkpoint.

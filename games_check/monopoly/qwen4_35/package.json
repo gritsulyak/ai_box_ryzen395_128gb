@@ -1,0 +1,10 @@
+{
+  "name": "monopoly-classic-ru-en",
+  "version": "1.0.0",
+  "description": "Classic Monopoly for the browser — Russian & English, touch-first",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node test/rules.js && node test/smoke.js 40 && node test/driver.js"
+  },
+  "license": "MIT"
+}

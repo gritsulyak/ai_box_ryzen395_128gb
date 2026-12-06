@@ -1,0 +1,4 @@
+halo: 15 min 57 tok s - some small bugs fixed on next prompt
+giga4: 5 min 331 tok s - produced bullshit
+Build · Qwen4-35B-A3B UD-Q4_K_XL (models/qwen4_35b_a3b/models/Qwen4-35B-A3B-GGUF/UD-Q4_K_XL) · 38m 27s · 56.1 tok/s
+Qwen4-35B-A3B UD-Q4_K_XL

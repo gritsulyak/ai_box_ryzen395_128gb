@@ -1,0 +1,47 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "qwen-local": {
+      "name": "Qwen3.8-Flash-Next (local llama.cpp)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8080/v1"
+      },
+      "models": {
+        "qwen3.8-flash-next": {
+          "name": "Qwen3.8-Flash-Next UD-Q4_K_XL",
+          "limit": { "context": 262144, "output": 32768 },
+          "compatibility": { "reasoningField": "reasoning_content" }
+        }
+      }
+    },
+    "qwen27-local": {
+      "name": "Qwen3.8-27B + OpenCode LoRA (local llama.cpp)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8082/v1"
+      },
+      "models": {
+        "qwen3.8-27b-opencode": {
+          "name": "Qwen3.8-27B OpenCode LoRA Q8_0",
+          "limit": { "context": 262144, "output": 32768 },
+          "compatibility": { "reasoningField": "reasoning_content" }
+        }
+      }
+    },
+    "ornith-local": {
+      "name": "Ornith-1.5-122B (local llama.cpp)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8081/v1"
+      },
+      "models": {
+        "ornith-1.5-122b": {
+          "name": "Ornith-1.5-122B Q4_K_M",
+          "limit": { "context": 262144, "output": 32768 },
+          "compatibility": { "reasoningField": "reasoning_content" }
+        }
+      }
+    }
+  }
+}

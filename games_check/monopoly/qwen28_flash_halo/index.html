@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b6623">
+<title>Monopoly — Монополия</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="appTitle">MONOPOLY</h1>
+  <div class="lang-toggle" id="langToggle">
+    <button class="lang-btn" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="ru">RU</button>
+  </div>
+</header>
+
+<!-- ============ SETUP SCREEN ============ -->
+<main id="setup">
+  <div class="setup-card">
+    <h2 data-i18n="setup_title">New Game</h2>
+    <p class="hint" data-i18n="setup_hint">Choose 2–4 players. Bots play automatically.</p>
+    <div id="setupPlayers"></div>
+    <div class="setup-actions">
+      <button id="btnAddPlayer" class="btn btn-ghost">＋ <span data-i18n="add_player">Add player</span></button>
+      <button id="btnStart" class="btn btn-primary big" data-i18n="start_game">Start game</button>
+    </div>
+  </div>
+</main>
+
+<!-- ============ GAME SCREEN ============ -->
+<main id="game" hidden>
+  <div id="boardWrap">
+    <div id="board"></div>
+    <div id="center">
+      <div id="diceBox">
+        <div class="die" id="die1">⚀</div>
+        <div class="die" id="die2">⚁</div>
+      </div>
+      <div id="centerMsg"></div>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <div id="playersBox"></div>
+    <div id="controls"></div>
+    <div id="logBox"></div>
+    <button id="btnNewGame" class="btn btn-ghost small" data-i18n="new_game">New game</button>
+  </aside>
+</main>
+
+<!-- ============ TOOLTIP (full tile name on hover / long-press) ============ -->
+<div id="tileTip" hidden></div>
+
+<!-- ============ MODAL ============ -->
+<div id="modalOverlay" hidden>
+  <div id="modal">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div id="modalButtons"></div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

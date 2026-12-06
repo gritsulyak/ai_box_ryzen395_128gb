@@ -1,0 +1,21 @@
+Built 2026-10-25T14:59:00Z (curated release v0.8.0, promoted from dev-20261025-629d2f7)
+source: 629d2f7b45285e3f7556648c50c167159c532476 629d2f7 (vulkan : maskless selected-key attention with q4_1 / q5_0 / q5_1 / iq4_nl K/V)
+mesa: 96cb43121  libdrm: 2.4.133  glslc: shaderc v2026.3-dev 49a8724d561c13db22b52f99f2a0e2707a9a9e3c
+vulkan bins: llama-bench llama-cli llama-server 
+vulkan driver: libdrm.so.2 libdrm.so.2.133.0 libdrm_amdgpu.so.1 libdrm_amdgpu.so.1.133.0 libvulkan_radeon.so radeon_icd.x86_64.json 
+vulkan dir size: 148M
+promoted from: dev-20261025-629d2f7 (dev tarball sha256 4d53d55e595126b7b04046231b6e664bbf721749a4abc6fb51b6687f71f361c1)
+validation: release gate of 629d2f7b4 on gfx1151 (Strix Halo, 64 GB + 128 GB), Mesa 26.2.4, 2026-10-25
+          test-backend-ops Vulkan: 40465/40465 (82 new quantized-KV maskless QSA cases)
+          KLD Gyro-M vs the build before the quantized-KV QSA changes (c8192, 8 chunks, -ub 4096, f16 KV): mean 0.000000, top 99.991%
+          KLD Gyro-M vs 84eefab4e, the speed-table build (c8192, 2 chunks, -ub 4096, f16 KV): mean 0.000000, top 100%
+          KLD Qwen3.8-27B UD-Q4_K_XL vs v0.7.8.1 (wiki, 16 x 2048): mean 0.000004, top 99.957%, PPL 6.0966 vs 6.0970
+          256 B alignment: PPL per chunk identical on and off (Qwen2.5-7B Q4_K_M, 8 x 2048)
+          EXL3 Qwen3.5-9B 4.0 bpw PPL: 7.9652 Vulkan, 7.9653 CPU, 7.9652 hybrid
+          new tests test-sched-split-fusion and test-qsa-foreign-tails pass (both fail before their fixes)
+          builds with GGML_EXL3=OFF, GGML_TRELLIS=OFF and both off compile
+          128 GB box: 4 h soak on 84eefab4e (the build before the 7 known-issue fixes and the quantized-KV path; those are covered by their own gates): llama-server, Flash-Next UD-Q4_K_XL + MTP, -c 32768, 1096 requests, no crash, GTT flat; 1 request rejected with HTTP 400 because the client sent 37k tokens into the 32k context (correct server behaviour); no other errors
+          128 GB box: quantized-KV (q8_0) server smoke on 629d2f7b4, no GGML_VK_PREFER_HOST_MEMORY: llama-server, Flash-Next UD-Q4_K_XL, -c 32768, -ctk/-ctv q8_0, 10654-token prompt + 64 generated: fast path 971 t/s prompt / 24.6 t/s gen, the old masked path (LLAMA_QSA_MASKLESS_QKV=0) 928 / 25.8, same answer text, clean load and exit, GTT peak 80.4 / 81.1 GiB; rerun at -lv 4 logs "QSA attention: selected-key kernels (maskless block selection), K/V cache q8_0/q8_0" (973 / 25.1) and the control logs the masked top-k path (917 / 25.8), same 64 tokens in all 4 runs
+          dogfood of dev-20261025-629d2f7 as shipped (top-level vulkan/llama-server launcher, bundled Mesa 26.2.4 RADV, binary reports commit 629d2f7b4), llama-server, 1024-token prose prompt, greedy, plus one chat request:
+            64 GB box: Gyro-M 797 t/s prompt, 900 tokens at 30.5 t/s, maskless QSA f16/f16, chat answer correct; Qwen3.8-27B UD-Q4_K_XL 372 t/s, 900 tokens at 12.3 t/s, coherent
+            128 GB box, no GGML_VK_PREFER_HOST_MEMORY: Flash-Next UD-Q4_K_XL with q8_0 KV 854 t/s, 900 tokens at 26.2 t/s, maskless QSA q8_0/q8_0, VRAM peak 221 MiB, chat answer correct; Qwen3.5-9B EXL3 4.0 bpw 1265 t/s, 37.5 t/s; Bonsai 2 27B 280 t/s, 16.5 t/s; all coherent, no errors

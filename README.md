@@ -1,0 +1,46 @@
+# ai_box_ryzen395_128gb
+
+Notes and working setups for an **AMD Ryzen AI MAX+ 395 / Radeon 8060S (gfx1151)** box with
+128 GB unified memory. Two tracks:
+
+## `llm_set/` — local LLM stacks
+
+One folder per model, each with a README, an `opencode.jsonc` provider definition, and
+start/stop/status/bench scripts:
+
+| Folder | Model / engine | Weights |
+|---|---|---|
+| `qwen3.8-flash-next/` | Qwen3.8-Flash-Next UD-Q4_K_XL, Vulkan llama.cpp (port 8080) | `scripts/download_model.sh` |
+| `ornith-1.5-122b/` | Ornith-1.5-122B Q4_K_M (8081) | `scripts/download_model.sh` |
+| `qwen3.8-27b-opencode/` | Qwen3.8-27B + OpenCode LoRA, Gufo/ROCm (8082) | `scripts/download_model.sh` |
+| `qwen4-35b-a3b/` | Qwen4-35B-A3B, Gufo/ROCm (8083) | `scripts/download_model.sh` |
+| `qwen3.8-flash-next-halogen/` | Flash-Next on Gufo/Halogen (8731) | reuses Flash-Next GGUF, or `MODE=hgn` downloads its own |
+| `inkling-2-mini/` | Inkling-2-Mini, Gufo/ROCm (8084) | `scripts/download_model.sh` |
+
+* `control.py` — terminal panel to monitor, start and stop all models.
+* `COMPARISON.md` — measured throughput, quant sizes, MTP notes and ports.
+* `download_queue.sh` — serialized downloader for Qwen3.8-27B and Ornith-1.5-122B.
+
+Quick start:
+
+```bash
+cd llm_set
+./control.py status     # one-shot table
+./control.py            # interactive panel
+```
+
+Weights, runtime binaries and logs are excluded from git. Five stacks fetch their weights
+with `scripts/download_model.sh`; the halogen stack reuses the Flash-Next GGUF (or downloads
+its native checkpoint on first `MODE=hgn` start). Each folder's README has the exact flags.
+
+## `games_check/` — model capability tests
+
+Same prompt, same machine, one model at a time. Models build a self-contained browser game;
+their output, test harness results, screenshots and reports are kept for comparison.
+
+* `mines_check/` — minesweeper, with static/DOM checks and `report.md`
+* `monopoly/` — classic Monopoly in Russian + English, touch-friendly
+* `soko/` — Sokoban with solver-verified levels
+
+Small scripts, configs, game sources and test evidence are tracked; browser profiles, caches
+and logs are not (see `.gitignore`).

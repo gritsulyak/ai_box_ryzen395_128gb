@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#1f2a44" />
+  <title>Monopoly — Classic</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span id="hdr-title">Monopoly</span>
+      <span id="hdr-sub">Classic Edition</span>
+    </div>
+    <div class="hdr-actions">
+      <button id="help-btn" type="button" class="btn btn-ghost btn-icon" aria-label="Help">?</button>
+      <button id="lang-btn" type="button" class="btn btn-ghost btn-lang">RU</button>
+      <button id="new-game-btn" type="button" class="btn btn-ghost btn-new">New game</button>
+    </div>
+  </header>
+
+  <main id="setup" class="screen setup">
+    <div class="setup-card">
+      <div class="setup-hero">
+        <div class="setup-logo" aria-hidden="true">🎲</div>
+        <h1 id="setup-title">New game</h1>
+        <p id="setup-subtitle">Classic Monopoly — share the device with your friends.</p>
+        <p id="setup-goal" class="setup-goal">Be the last player who can pay — bankrupt everyone else.</p>
+      </div>
+      <div class="setup-form">
+        <div class="setup-row-label">
+          <label id="player-count-label" for="player-count">Players</label>
+          <select id="player-count" class="select">
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div id="setup-rows" class="setup-rows"></div>
+        <button id="start-btn" type="button" class="btn btn-primary btn-big">Start game</button>
+        <p class="setup-note">2–4 players · hot-seat · auto-save</p>
+      </div>
+    </div>
+  </main>
+
+  <main id="game" class="screen game hidden">
+    <section id="chips" class="chips" aria-label="Players"></section>
+    <section id="board" class="board" aria-label="Game board"></section>
+  </main>
+
+  <div id="modal-root"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

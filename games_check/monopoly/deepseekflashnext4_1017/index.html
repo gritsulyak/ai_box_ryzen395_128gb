@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123a2c">
+  <meta name="description" content="Monopoly Classic — a touch-friendly property trading board game in English and Russian.">
+  <title>Monopoly Classic · Монополия Классик</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="felt" aria-hidden="true"></div>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Monopoly Classic">
+        <div class="brand-mark">
+          <span class="brand-word">MONOPOLY</span>
+          <span class="brand-classic">CLASSIC</span>
+        </div>
+        <span class="brand-sub" id="brand-sub">English &amp; Russian</span>
+      </div>
+
+      <div class="topbar-tools">
+        <button class="tool-btn lang-btn" id="lang-btn" type="button" title="Switch language">
+          <span class="tool-icon" aria-hidden="true">文</span>
+          <span id="lang-btn-text">EN</span>
+        </button>
+        <button class="tool-btn" id="sound-btn" type="button" aria-pressed="true" title="Sound">
+          <span class="tool-icon" id="sound-icon" aria-hidden="true">♪</span>
+          <span class="tool-label" id="sound-text">Sound</span>
+        </button>
+        <button class="tool-btn" id="rules-btn" type="button">
+          <span class="tool-icon" aria-hidden="true">?</span>
+          <span class="tool-label" id="rules-text">Rules</span>
+        </button>
+        <button class="tool-btn tool-btn-accent" id="new-game-btn" type="button">
+          <span class="tool-icon" aria-hidden="true">↻</span>
+          <span class="tool-label" id="new-game-text">New game</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <section class="board-section" aria-label="Monopoly board">
+        <div class="board-frame">
+          <div class="board" id="board">
+            <div class="board-center" id="board-center"></div>
+          </div>
+        </div>
+        <p class="board-hint" id="board-hint">Tap any space to inspect it.</p>
+      </section>
+
+      <aside class="sidebar" id="sidebar">
+        <section class="panel players-panel" aria-labelledby="players-title">
+          <div class="panel-heading">
+            <h2 id="players-title">Players</h2>
+            <span class="round-pill" id="round-pill">Round 1</span>
+          </div>
+          <div class="players-list" id="players-list"></div>
+        </section>
+
+        <section class="panel log-panel" aria-labelledby="log-title">
+          <div class="panel-heading">
+            <h2 id="log-title">Game log</h2>
+            <button class="mini-btn" id="clear-log-btn" type="button" title="Clear log">×</button>
+          </div>
+          <ol class="game-log" id="game-log" aria-live="polite"></ol>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Setup / welcome screen -->
+  <div class="setup-screen" id="setup-screen" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="setup-bg-deco deco-one" aria-hidden="true"></div>
+    <div class="setup-bg-deco deco-two" aria-hidden="true"></div>
+
+    <div class="setup-inner">
+      <section class="setup-hero">
+        <div class="hero-logo">
+          <span class="hero-monopoly">MONOPOLY</span>
+          <span class="hero-classic">CLASSIC</span>
+        </div>
+        <p class="hero-tagline" id="hero-tagline">The classic property trading game</p>
+        <div class="hero-chips">
+          <span class="hero-chip"><span aria-hidden="true">●</span> <span id="chip-touch">Touch-friendly</span></span>
+          <span class="hero-chip"><span aria-hidden="true">◐</span> <span id="chip-bilingual">English &amp; Russian</span></span>
+          <span class="hero-chip"><span aria-hidden="true">⌂</span> <span id="chip-offline">Works offline</span></span>
+        </div>
+        <div class="hero-board-art" aria-hidden="true">
+          <div class="art-board">
+            <span class="art-corner art-go">GO</span>
+            <span class="art-corner art-jail">JAIL</span>
+            <span class="art-corner art-free">FREE</span>
+            <span class="art-corner art-goto">→</span>
+            <span class="art-token art-token-1">♟</span>
+            <span class="art-token art-token-2">▮</span>
+            <span class="art-dice">⚄</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="setup-card">
+        <div class="setup-head">
+          <div>
+            <p class="eyebrow" id="setup-eyebrow">New game</p>
+            <h1 id="setup-title">Start a new game</h1>
+            <p class="setup-sub" id="setup-sub">Play with friends on one device, or add computer opponents.</p>
+          </div>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-choice" data-lang="en">EN</button>
+            <button type="button" class="lang-choice" data-lang="ru">RU</button>
+          </div>
+        </div>
+
+        <div class="setup-block">
+          <div class="setup-block-head">
+            <h2 id="setup-players-title">Players</h2>
+            <span class="tiny-note" id="setup-touch-note">Designed for touch screens</span>
+          </div>
+          <div class="setup-players" id="setup-players"></div>
+          <button class="add-player-btn" id="add-player-btn" type="button">
+            <span aria-hidden="true">+</span> <span id="add-player-text">Add player</span>
+          </button>
+        </div>
+
+        <div class="setup-actions">
+          <button class="btn btn-primary btn-start" id="start-btn" type="button">
+            <span id="start-text">Start game</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button class="btn btn-ghost" id="setup-rules-btn" type="button"><span id="setup-rules-text">Rules</span></button>
+        </div>
+        <p class="setup-footnote" id="setup-footnote">2–4 players · Pass and play</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal-root" id="modal-root" aria-live="polite"></div>
+  <div class="toast-root" id="toast-root" aria-live="assertive"></div>
+  <div class="sr-only" id="live-region" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">This game needs JavaScript enabled.</div>
+  </noscript>
+
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

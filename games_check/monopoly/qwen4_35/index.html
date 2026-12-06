@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14532d">
+  <meta name="description" content="Monopoly — classic board game, Russian &amp; English, touch friendly. / Монополия — классическая настольная игра, на русском и английском, с поддержкой сенсорного экрана.">
+  <title>Monopoly — Classic Edition</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎩</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="h-title">
+      <span id="appTitle">Monopoly</span>
+      <span id="appSubtitle">Classic Edition</span>
+    </div>
+    <div class="h-btns">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button id="btnRu" type="button">RU</button>
+        <button id="btnEn" type="button">EN</button>
+      </div>
+      <button id="btnRules" type="button" class="btn small-btn">Rules</button>
+      <button id="btnHelp" type="button" class="btn small-btn">Help</button>
+      <button id="btnNewGame" type="button" class="btn small-btn">New game</button>
+    </div>
+  </header>
+
+  <main id="layout">
+    <div id="boardWrap">
+      <div id="board" aria-label="Monopoly board"></div>
+      <div id="tapHint"></div>
+    </div>
+    <aside id="side">
+      <div id="players"></div>
+      <div id="controls"></div>
+      <div id="log" aria-live="polite"></div>
+    </aside>
+  </main>
+
+  <!-- property / space details -->
+  <div id="modal" hidden>
+    <div class="modal-box" id="modalContent"></div>
+  </div>
+
+  <!-- rules -->
+  <div id="rules" hidden>
+    <div class="modal-box">
+      <div class="m-head">
+        <div class="m-title" id="rulesTitle">Rules</div>
+        <button class="m-close" id="rulesClose" type="button">✕</button>
+      </div>
+      <div id="rulesContent" class="rules-text"></div>
+    </div>
+  </div>
+
+  <!-- how-to-play help -->
+  <div id="help" hidden>
+    <div class="modal-box">
+      <div class="m-head">
+        <div class="m-title" id="helpTitle">How to play</div>
+        <button class="m-close" id="helpClose" type="button">✕</button>
+      </div>
+      <div id="helpContent" class="rules-text"></div>
+      <div class="m-actions">
+        <button class="btn primary" id="btnHelpOk" type="button">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- new game setup -->
+  <div id="setup" hidden>
+    <div class="modal-box setup-box">
+      <div class="m-head">
+        <div class="m-title" id="setupTitle">New game</div>
+        <button class="m-close" id="btnSetupCancel" type="button">✕</button>
+      </div>
+      <div class="setup-field"><span id="playerCountLabel">Players</span></div>
+      <div id="setupRows"></div>
+      <div id="setupAdd"></div>
+      <button id="btnStart" type="button" class="btn primary big-btn">Start game</button>
+    </div>
+  </div>
+
+  <!-- bot trade offer -->
+  <div id="offer" hidden>
+    <div class="modal-box offer-box">
+      <div class="m-head">
+        <div class="m-title" id="offerTitle">Trade offer</div>
+      </div>
+      <div class="m-desc" id="offerText"></div>
+      <div class="m-actions">
+        <button class="btn primary" id="btnOfferAccept" type="button">Accept</button>
+        <button class="btn" id="btnOfferDecline" type="button">Decline</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

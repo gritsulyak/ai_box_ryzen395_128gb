@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minesweeper</title>
+<style>
+  :root {
+    --bg: #1e1e2e;
+    --panel: #2a2a3c;
+    --cell: #3a3a52;
+    --cell-hover: #4a4a66;
+    --revealed: #dfe3ee;
+    --border-light: #555577;
+    --border-dark: #222233;
+    --accent: #7c7cf0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at top, #2c2c44, #14141f);
+    color: #e8e8f0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .game {
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+    color: #fff;
+  }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #181826;
+    border-radius: 10px;
+    padding: 12px 18px;
+    margin-bottom: 16px;
+    gap: 16px;
+  }
+
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+    font-size: 20px;
+    font-weight: 600;
+    color: #ff6b6b;
+    min-width: 70px;
+  }
+
+  .stat.timer { color: #4ecdc4; justify-content: flex-end; }
+
+  .stat .icon { font-size: 20px; }
+
+  .restart {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+  .restart:hover { background: #6a6ae0; }
+  .restart:active { transform: scale(0.96); }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+    background: #14141f;
+    padding: 8px;
+    border-radius: 10px;
+  }
+
+  .cell {
+    width: 36px;
+    height: 36px;
+    background: var(--cell);
+    border: 2px solid;
+    border-color: var(--cell-hover) var(--border-dark) var(--border-dark) var(--cell-hover);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.08s, transform 0.05s;
+  }
+
+  .cell:hover:not(.revealed):not(.flagged) {
+    background: var(--cell-hover);
+  }
+
+  .cell.revealed {
+    background: var(--revealed);
+    border: 1px solid #c0c4d4;
+    cursor: default;
+    color: #222;
+  }
+
+  .cell.flagged {
+    background: #5a4a7a;
+  }
+
+  .cell.mine {
+    background: #ff6b6b;
+  }
+
+  .cell.mine-click {
+    background: #e02020;
+  }
+
+  .cell .num-1 { color: #2563eb; }
+  .cell .num-2 { color: #16a34a; }
+  .cell .num-3 { color: #dc2626; }
+  .cell .num-4 { color: #7c3aed; }
+  .cell .num-5 { color: #b91c1c; }
+  .cell .num-6 { color: #0891b2; }
+  .cell .num-7 { color: #111827; }
+  .cell .num-8 { color: #6b7280; }
+
+  .status-msg {
+    text-align: center;
+    margin-top: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    height: 22px;
+    color: #ffd76b;
+  }
+
+  @media (max-width: 480px) {
+    .cell { width: 30px; height: 30px; font-size: 15px; }
+    h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+  <div class="game">
+    <h1>💣 Minesweeper</h1>
+    <div class="hud">
+      <div class="stat"><span class="icon">🚩</span><span id="mine-count">010</span></div>
+      <button class="restart" id="restart">New Game</button>
+      <div class="stat timer"><span id="timer">000</span><span class="icon">⏱️</span></div>
+    </div>
+    <div class="board" id="board"><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div></div>
+    <div class="status-msg" id="status"></div>
+  </div>
+
+<script>
+(function () {
+  const ROWS = 10;
+  const COLS = 10;
+  const MINES = 10;
+
+  const boardEl = document.getElementById('board');
+  const mineCountEl = document.getElementById('mine-count');
+  const timerEl = document.getElementById('timer');
+  const statusEl = document.getElementById('status');
+  const restartBtn = document.getElementById('restart');
+
+  let grid = [];       // cell objects
+  let cells = [];      // DOM elements
+  let minesPlaced = false;
+  let gameOver = false;
+  let revealedCount = 0;
+  let flagCount = 0;
+  let timer = 0;
+  let timerInterval = null;
+
+  function pad(n) {
+    return String(Math.min(n, 999)).padStart(3, '0');
+  }
+
+  function startTimer() {
+    if (timerInterval) return;
+    timerInterval = setInterval(function () {
+      timer++;
+      timerEl.textContent = pad(timer);
+    }, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function inBounds(r, c) {
+    return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+  }
+
+  function neighbours(r, c) {
+    const result = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc)) result.push(grid[nr][nc]);
+      }
+    }
+    return result;
+  }
+
+  function placeMines(safeR, safeC) {
+    // Build a list of positions excluding the first-click cell and its neighbours
+    const forbidden = new Set();
+    forbidden.add(safeR * COLS + safeC);
+    neighbours(safeR, safeC).forEach(function (n) {
+      forbidden.add(n.r * COLS + n.c);
+    });
+
+    const candidates = [];
+    for (let i = 0; i < ROWS * COLS; i++) {
+      if (!forbidden.has(i)) {
+        candidates.push(grid[Math.floor(i / COLS)][i % COLS]);
+      }
+    }
+
+    // Fisher-Yates partial shuffle
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = candidates[i];
+      candidates[i] = candidates[j];
+      candidates[j] = tmp;
+    }
+
+    for (let i = 0; i < MINES; i++) {
+      candidates[i].isMine = true;
+    }
+
+    // compute numbers
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = grid[r][c];
+        if (cell.isMine) continue;
+        cell.count = neighbours(r, c).filter(function (n) { return n.isMine; }).length;
+      }
+    }
+
+    minesPlaced = true;
+  }
+
+  function revealCell(cell) {
+    if (cell.revealed || cell.flagged || gameOver) return;
+    cell.revealed = true;
+    revealedCount++;
+    const el = cells[cell.r][cell.c];
+    el.classList.add('revealed');
+
+    if (cell.isMine) {
+      el.classList.add('mine-click');
+      el.textContent = '💣';
+      endGame(false);
+      return;
+    }
+
+    if (cell.count > 0) {
+      const span = document.createElement('span');
+      span.textContent = cell.count;
+      span.className = 'num-' + cell.count;
+      el.appendChild(span);
+    } else {
+      // flood fill
+      neighbours(cell.r, cell.c).forEach(function (n) {
+        if (!n.revealed && !n.isMine && !n.flagged) {
+          revealCell(n);
+        }
+      });
+    }
+
+    checkWin();
+  }
+
+  function checkWin() {
+    if (gameOver) return;
+    if (revealedCount === ROWS * COLS - MINES) {
+      endGame(true);
+    }
+  }
+
+  function autoFlagWin() {
+    // optional: reveal remaining mines on win
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = grid[r][c];
+        if (cell.isMine && !cell.revealed) {
+          const el = cells[r][c];
+          if (!cell.flagged) {
+            el.textContent = '💣';
+            el.classList.add('revealed');
+          }
+        }
+      }
+    }
+  }
+
+  function endGame(won) {
+    gameOver = true;
+    stopTimer();
+    if (won) {
+      statusEl.textContent = '🎉 You win!';
+      autoFlagWin();
+    } else {
+      statusEl.textContent = '💥 Game over!';
+      // reveal all mines
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          const el = cells[r][c];
+          if (cell.isMine && !cell.revealed) {
+            el.classList.add('mine');
+            el.textContent = '💣';
+          }
+        }
+      }
+    }
+  }
+
+  function onLeftClick(cell) {
+    if (gameOver || cell.revealed || cell.flagged) return;
+    if (!minesPlaced) {
+      placeMines(cell.r, cell.c);
+      startTimer();
+    }
+    revealCell(cell);
+  }
+
+  function onRightClick(cell, el) {
+    if (gameOver || cell.revealed) return;
+    cell.flagged = !cell.flagged;
+    if (cell.flagged) {
+      el.textContent = '🚩';
+      el.classList.add('flagged');
+      flagCount++;
+    } else {
+      el.textContent = '';
+      el.classList.remove('flagged');
+      flagCount--;
+    }
+    mineCountEl.textContent = pad(MINES - flagCount);
+  }
+
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    grid = [];
+    cells = [];
+    minesPlaced = false;
+    gameOver = false;
+    revealedCount = 0;
+    flagCount = 0;
+    timer = 0;
+    stopTimer();
+    timerEl.textContent = '000';
+    mineCountEl.textContent = pad(MINES);
+    statusEl.textContent = '';
+
+    for (let r = 0; r < ROWS; r++) {
+      grid[r] = [];
+      cells[r] = [];
+      for (let c = 0; c < COLS; c++) {
+        const cell = { r: r, c: c, isMine: false, count: 0, revealed: false, flagged: false };
+        grid[r][c] = cell;
+
+        const el = document.createElement('div');
+        el.className = 'cell';
+        el.addEventListener('click', function () { onLeftClick(cell); });
+        el.addEventListener('contextmenu', function (e) {
+          e.preventDefault();
+          onRightClick(cell, el);
+        });
+        boardEl.appendChild(el);
+        cells[r][c] = el;
+      }
+    }
+  }
+
+  restartBtn.addEventListener('click', buildBoard);
+
+  buildBoard();
+})();
+</script>
+
+
+</body></html>

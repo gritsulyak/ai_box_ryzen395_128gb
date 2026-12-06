@@ -1,0 +1,29 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "halogen-local": {
+      "name": "Qwen3.8-Flash-Next on halogen (local ROCm)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8731/v1"
+      },
+      "models": {
+        "halogen-qwen3.8-flash-next": {
+          "name": "Qwen3.8-Flash-Next · halogen ROCm",
+          "limit": {
+            "context": 262144,
+            "output": 16384
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"]
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content"
+          }
+        }
+      }
+    }
+  }
+}
