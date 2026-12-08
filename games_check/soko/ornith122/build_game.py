@@ -412,8 +412,10 @@ TEMPLATE = r"""<!DOCTYPE html>
   }
 
   function parText(lvl) {
-    if (!lvl || !lvl.moves) return '';
-    return 'Par: ' + lvl.moves + ' moves · ' + lvl.pushes + ' pushes';
+    if (!lvl) return '';
+    if (lvl.moves) return 'Par: ' + lvl.moves + ' moves · ' + lvl.pushes + ' pushes';
+    if (lvl.pushes) return 'Par: ' + lvl.pushes + ' pushes';
+    return '';
   }
 
   function loadLevel(i) {

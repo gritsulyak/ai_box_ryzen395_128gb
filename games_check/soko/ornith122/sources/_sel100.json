@@ -1,0 +1,2856 @@
+{
+  "name": "selected 100",
+  "levels": [
+    {
+      "name": "Microban 2",
+      "map": [
+        "######",
+        "#    #",
+        "# #@ #",
+        "# $* #",
+        "# .* #",
+        "#    #",
+        "######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 3,
+        "moves": 16,
+        "w": 6,
+        "h": 7,
+        "pushStates": 3,
+        "moveStates": 8,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 21",
+      "map": [
+        "####",
+        "#  ####",
+        "# . . #",
+        "# $$#@#",
+        "##    #",
+        " ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 2,
+        "pushes": 5,
+        "moves": 17,
+        "w": 7,
+        "h": 6,
+        "pushStates": 7,
+        "moveStates": 12,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 9",
+      "map": [
+        "######",
+        "#    #",
+        "# #$@#",
+        "# .*.#",
+        "# #$ #",
+        "#    #",
+        "######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 6,
+        "moves": 32,
+        "w": 6,
+        "h": 7,
+        "pushStates": 11,
+        "moveStates": 31,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 10",
+      "map": [
+        "#####",
+        "#   #",
+        "#   ###",
+        "#$$$@ #",
+        "#...  #",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 7,
+        "moves": 23,
+        "w": 7,
+        "h": 6,
+        "pushStates": 17,
+        "moveStates": 80,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 100",
+      "map": [
+        "  #####",
+        "###   #",
+        "# $$# #",
+        "# $@. #",
+        "#  .. #",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 8,
+        "moves": 42,
+        "w": 7,
+        "h": 6,
+        "pushStates": 9,
+        "moveStates": 55,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 17",
+      "map": [
+        "#####",
+        "# @ #",
+        "#...#",
+        "#$$$##",
+        "#    #",
+        "#    #",
+        "######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 9,
+        "moves": 25,
+        "w": 6,
+        "h": 7,
+        "pushStates": 14,
+        "moveStates": 41,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 11",
+      "map": [
+        "######",
+        "#.#  #",
+        "#@$$ #",
+        "#..$ #",
+        "##   #",
+        " #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 10,
+        "moves": 39,
+        "w": 6,
+        "h": 6,
+        "pushStates": 23,
+        "moveStates": 37,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 2",
+      "map": [
+        "  ####",
+        "###  #",
+        "# $.@##",
+        "#  *  #",
+        "#  *  #",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 11,
+        "moves": 48,
+        "w": 7,
+        "h": 6,
+        "pushStates": 20,
+        "moveStates": 91,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 97",
+      "map": [
+        "#### ###",
+        "#@ ### #",
+        "# $$ ###",
+        "# $ .  #",
+        "## ..  #",
+        " #######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 12,
+        "moves": 50,
+        "w": 8,
+        "h": 6,
+        "pushStates": 25,
+        "moveStates": 107,
+        "pushMillis": 0,
+        "moveMillis": 4,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 41",
+      "map": [
+        "#######",
+        "#     #",
+        "#@$$$ ##",
+        "#  #...#",
+        "##    ##",
+        " ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 13,
+        "moves": 50,
+        "w": 8,
+        "h": 6,
+        "pushStates": 20,
+        "moveStates": 79,
+        "pushMillis": 0,
+        "moveMillis": 3,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 71",
+      "map": [
+        " #####",
+        " # . #",
+        " # * #",
+        "## * #",
+        "#  * #",
+        "# @$ #",
+        "#  ###",
+        "####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 14,
+        "moves": 57,
+        "w": 6,
+        "h": 8,
+        "pushStates": 71,
+        "moveStates": 327,
+        "pushMillis": 0,
+        "moveMillis": 1,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 19",
+      "map": [
+        "#######",
+        "#     #",
+        "# $$$.#",
+        "## #@.#",
+        " # # .#",
+        " #  # #",
+        " ##   #",
+        "  #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 15,
+        "moves": 75,
+        "w": 7,
+        "h": 8,
+        "pushStates": 40,
+        "moveStates": 258,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 1",
+      "map": [
+        "####",
+        "#  #",
+        "#  #",
+        "#  ###",
+        "#.$$@#",
+        "#  . #",
+        "#  ###",
+        "####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 2,
+        "pushes": 16,
+        "moves": 44,
+        "w": 6,
+        "h": 8,
+        "pushStates": 40,
+        "moveStates": 83,
+        "pushMillis": 0,
+        "moveMillis": 1,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 63",
+      "map": [
+        "  ####",
+        "  #  #",
+        "  #  #",
+        "###$.#",
+        "#  $.##",
+        "# #$. #",
+        "#   @ #",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 17,
+        "moves": 80,
+        "w": 7,
+        "h": 8,
+        "pushStates": 64,
+        "moveStates": 139,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 75",
+      "map": [
+        "#####",
+        "#   #",
+        "# . #",
+        "# $ #",
+        "##* ##",
+        "# $  #",
+        "# . @#",
+        "###  #",
+        "  ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 18,
+        "moves": 53,
+        "w": 6,
+        "h": 9,
+        "pushStates": 58,
+        "moveStates": 248,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 18",
+      "map": [
+        " #####",
+        " #   ##",
+        " #$#@ #",
+        " # $  #",
+        "##  ###",
+        "# $.  #",
+        "#. .  #",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 19,
+        "moves": 71,
+        "w": 7,
+        "h": 8,
+        "pushStates": 206,
+        "moveStates": 651,
+        "pushMillis": 6,
+        "moveMillis": 1,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 99",
+      "map": [
+        "######",
+        "#    #",
+        "#    #",
+        "## $$##",
+        " # $@.#",
+        " ## ..#",
+        "  #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 20,
+        "moves": 56,
+        "w": 7,
+        "h": 7,
+        "pushStates": 38,
+        "moveStates": 381,
+        "pushMillis": 0,
+        "moveMillis": 3,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 34",
+      "map": [
+        "  #####",
+        "### @ ###",
+        "# $$$$$ #",
+        "# ..... #",
+        "#   #   #",
+        "#########",
+        "    #"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 21,
+        "moves": 76,
+        "w": 9,
+        "h": 7,
+        "pushStates": 223,
+        "moveStates": 645,
+        "pushMillis": 1,
+        "moveMillis": 6,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 88",
+      "map": [
+        " ######",
+        " #. . #",
+        " #  *.##",
+        "###$ @ #",
+        "# $  $ #",
+        "#   ####",
+        "#####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 22,
+        "moves": 83,
+        "w": 8,
+        "h": 7,
+        "pushStates": 801,
+        "moveStates": 2067,
+        "pushMillis": 2,
+        "moveMillis": 14,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 13",
+      "map": [
+        " ####",
+        " #  ###",
+        " # *  #",
+        " # *#@#",
+        "## *  #",
+        "#  .$##",
+        "#    #",
+        "######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 23,
+        "moves": 115,
+        "w": 7,
+        "h": 8,
+        "pushStates": 286,
+        "moveStates": 856,
+        "pushMillis": 1,
+        "moveMillis": 3,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 13",
+      "map": [
+        "#####",
+        "#   ###",
+        "#     #",
+        "#     #",
+        "###.###",
+        "# $*$ #",
+        "#  +  #",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 24,
+        "moves": 75,
+        "w": 7,
+        "h": 8,
+        "pushStates": 207,
+        "moveStates": 450,
+        "pushMillis": 1,
+        "moveMillis": 4,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 17",
+      "map": [
+        "#####",
+        "#   ###",
+        "#  @  #",
+        "##$*#.#",
+        " #  $$#",
+        " # .. #",
+        " #  * #",
+        " ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 25,
+        "moves": 90,
+        "w": 7,
+        "h": 8,
+        "pushStates": 687,
+        "moveStates": 2858,
+        "pushMillis": 5,
+        "moveMillis": 12,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 2",
+      "map": [
+        "      #####",
+        "   ####   #",
+        "####  $*. #",
+        "#  $*.   ##",
+        "# @   #####",
+        "#  ####",
+        "####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 26,
+        "moves": 78,
+        "w": 11,
+        "h": 7,
+        "pushStates": 364,
+        "moveStates": 1648,
+        "pushMillis": 5,
+        "moveMillis": 8,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 27",
+      "map": [
+        "#######",
+        "#  +  #",
+        "# *$* #",
+        "#. # .#",
+        "#  #  #",
+        "#  #  #",
+        "#  #  #",
+        "# $#$ #",
+        "#  #  #",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 27,
+        "moves": 71,
+        "w": 7,
+        "h": 10,
+        "pushStates": 20384,
+        "moveStates": 156836,
+        "pushMillis": 172,
+        "moveMillis": 1015,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 61",
+      "map": [
+        "#####",
+        "#   #",
+        "#   ######",
+        "#$$$$ $ @#",
+        "#.....   #",
+        "##########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 28,
+        "moves": 94,
+        "w": 10,
+        "h": 6,
+        "pushStates": 526,
+        "moveStates": 2751,
+        "pushMillis": 5,
+        "moveMillis": 10,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 70",
+      "map": [
+        "########",
+        "#  #   #",
+        "#  #.. #",
+        "# $$$$$#",
+        "#  #...#",
+        "#  #   #",
+        "#  @   #",
+        "########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 29,
+        "moves": 101,
+        "w": 8,
+        "h": 8,
+        "pushStates": 2130,
+        "moveStates": 14846,
+        "pushMillis": 27,
+        "moveMillis": 97,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 12",
+      "map": [
+        "####",
+        "#  ####",
+        "#...  #",
+        "#.##  ##",
+        "#  $ $ #",
+        "###$ $ #",
+        "  #@   #",
+        "  ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 30,
+        "moves": 125,
+        "w": 8,
+        "h": 8,
+        "pushStates": 654,
+        "moveStates": 2979,
+        "pushMillis": 3,
+        "moveMillis": 14,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 35",
+      "map": [
+        " ####",
+        "##  #",
+        "#. $#",
+        "#.$ #",
+        "#.$ #",
+        "#.$ #",
+        "#. $##",
+        "#   @#",
+        "##   #",
+        " #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 31,
+        "moves": 77,
+        "w": 6,
+        "h": 10,
+        "pushStates": 932,
+        "moveStates": 19795,
+        "pushMillis": 10,
+        "moveMillis": 94,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 12",
+      "map": [
+        " #######",
+        " #  #  #",
+        " #  #$ #",
+        "##  .*+#",
+        "#   #$ #",
+        "#   #  #",
+        "##  ####",
+        " #  #",
+        " ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 32,
+        "moves": 87,
+        "w": 8,
+        "h": 9,
+        "pushStates": 458,
+        "moveStates": 1768,
+        "pushMillis": 1,
+        "moveMillis": 9,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 78",
+      "map": [
+        " #######",
+        "##     ##",
+        "#  $ $  #",
+        "# $ $ $ #",
+        "## ### ####",
+        " #@  .....#",
+        " ##     ###",
+        "  #######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 33,
+        "moves": 135,
+        "w": 11,
+        "h": 8,
+        "pushStates": 2341,
+        "moveStates": 57048,
+        "pushMillis": 37,
+        "moveMillis": 362,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 14",
+      "map": [
+        "########",
+        "#    @ #",
+        "# $  $ #",
+        "## ## ##",
+        "# $# $#",
+        "#  .. #",
+        "## .. #",
+        " ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 34,
+        "moves": 143,
+        "w": 8,
+        "h": 8,
+        "pushStates": 683,
+        "moveStates": 2901,
+        "pushMillis": 4,
+        "moveMillis": 11,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IV 3",
+      "map": [
+        "    #####",
+        " ####   #",
+        " # @ $# #",
+        " # #....#",
+        "##$ $ $ #",
+        "#  ### ##",
+        "#      #",
+        "#####  #",
+        "    ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IV",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 35,
+        "moves": 144,
+        "w": 9,
+        "h": 9,
+        "pushStates": 2524,
+        "moveStates": 17178,
+        "pushMillis": 23,
+        "moveMillis": 70,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 17",
+      "map": [
+        "######",
+        "#   ###",
+        "#   ####",
+        "## $ * ##",
+        "##$#... #",
+        "# $   @ #",
+        "#   ##  #",
+        "#########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 36,
+        "moves": 142,
+        "w": 9,
+        "h": 8,
+        "pushStates": 904,
+        "moveStates": 5508,
+        "pushMillis": 12,
+        "moveMillis": 30,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 64",
+      "map": [
+        "##### ####",
+        "#   ###  #",
+        "#    ##@ #",
+        "##    #$.#",
+        " ##    $.#",
+        "# ##  #$.#",
+        "## ## #  #",
+        "### ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 37,
+        "moves": 89,
+        "w": 10,
+        "h": 8,
+        "pushStates": 625,
+        "moveStates": 1518,
+        "pushMillis": 2,
+        "moveMillis": 10,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 125",
+      "map": [
+        "      #####",
+        "      #   ##",
+        "      # $  #",
+        "######## #@##",
+        "# .  # $ $  #",
+        "#        $# #",
+        "#...#####   #",
+        "#####   #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 38,
+        "moves": 125,
+        "w": 13,
+        "h": 8,
+        "pushStates": 739,
+        "moveStates": 18662,
+        "pushMillis": 4,
+        "moveMillis": 93,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch V 1",
+      "map": [
+        "####",
+        "#  ###",
+        "#    #",
+        "# $  #",
+        "### ###",
+        "# $ $ #",
+        "#..@..#",
+        "#  $  #",
+        "###  ##",
+        "  ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch V",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 39,
+        "moves": 112,
+        "w": 7,
+        "h": 10,
+        "pushStates": 2014,
+        "moveStates": 6454,
+        "pushMillis": 14,
+        "moveMillis": 24,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch VII 11",
+      "map": [
+        "######",
+        "# * .#",
+        "#.  $#",
+        "#.#$.#",
+        "#   $##",
+        "##@ $ #",
+        " #    #",
+        " ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch VII",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 40,
+        "moves": 143,
+        "w": 7,
+        "h": 8,
+        "pushStates": 2394,
+        "moveStates": 8168,
+        "pushMillis": 16,
+        "moveMillis": 33,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 65",
+      "map": [
+        "  ######",
+        "  #    #",
+        "  #  $ #",
+        " ####$ #",
+        "## $ $ #",
+        "#....# ##",
+        "#     @ #",
+        "##  #   #",
+        " ########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 41,
+        "moves": 138,
+        "w": 9,
+        "h": 9,
+        "pushStates": 360,
+        "moveStates": 18524,
+        "pushMillis": 2,
+        "moveMillis": 73,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch V 4",
+      "map": [
+        "#### ####",
+        "#  ###  #",
+        "#  # $$ #",
+        "# $$ #  #",
+        "#    #  ##",
+        "### $.#  #",
+        "  #..*.@.#",
+        "  ##   ###",
+        "   #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch V",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 42,
+        "moves": 138,
+        "w": 10,
+        "h": 9,
+        "pushStates": 31392,
+        "moveStates": 109716,
+        "pushMillis": 210,
+        "moveMillis": 596,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IV 1",
+      "map": [
+        "   ####",
+        "####  #",
+        "#     ####",
+        "# $ #  . ##",
+        "#  #   .  #",
+        "## #$$#.  #",
+        "##    #####",
+        "# @ ###",
+        "#   #",
+        "#####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IV",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 43,
+        "moves": 127,
+        "w": 11,
+        "h": 10,
+        "pushStates": 1182,
+        "moveStates": 5338,
+        "pushMillis": 8,
+        "moveMillis": 30,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 102",
+      "map": [
+        "###########",
+        "#....#    #",
+        "#  #   $$ #",
+        "#  @  ##  #",
+        "#     ##$ #",
+        "######  $ #",
+        "     #    #",
+        "     ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 44,
+        "moves": 149,
+        "w": 11,
+        "h": 8,
+        "pushStates": 1321,
+        "moveStates": 16306,
+        "pushMillis": 7,
+        "moveMillis": 84,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 67",
+      "map": [
+        "    ####",
+        "#####  #",
+        "# $ $$ #",
+        "# ..*  #",
+        "##. $# #",
+        " #..@  #",
+        "##. $# #",
+        "# ..*  #",
+        "# $ $$ #",
+        "#####  #",
+        "    ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 10,
+        "pushes": 45,
+        "moves": 156,
+        "w": 8,
+        "h": 11,
+        "pushStates": 552631,
+        "moveStates": 35609588,
+        "pushMillis": 7337,
+        "moveMillis": 241621,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 107",
+      "map": [
+        "  ####",
+        " ##  ####",
+        " #  $$  #",
+        " # #  # #",
+        " # $ $# #",
+        " # #  # #",
+        " #@#  # #",
+        "## #$#  #",
+        "# .....##",
+        "#   ####",
+        "#####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 46,
+        "moves": 243,
+        "w": 9,
+        "h": 11,
+        "pushStates": 16687,
+        "moveStates": 121048,
+        "pushMillis": 137,
+        "moveMillis": 747,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 83",
+      "map": [
+        "######",
+        "#    ##",
+        "# $ $ ##",
+        "## $$  #",
+        " # #   #",
+        " # ## ##",
+        " #  . .#",
+        " # @. .#",
+        " #  ####",
+        " ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 47,
+        "moves": 164,
+        "w": 8,
+        "h": 10,
+        "pushStates": 5794,
+        "moveStates": 27873,
+        "pushMillis": 55,
+        "moveMillis": 118,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch VII 14",
+      "map": [
+        "######",
+        "#    #######",
+        "# ## $ $ $ #",
+        "#  . # # # #",
+        "###..$  @  #",
+        "  #..# #####",
+        "  ## #$#",
+        "   #   #",
+        "   #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch VII",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 48,
+        "moves": 245,
+        "w": 12,
+        "h": 9,
+        "pushStates": 23243,
+        "moveStates": 88255,
+        "pushMillis": 153,
+        "moveMillis": 540,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 7",
+      "map": [
+        " ####",
+        " #  #####",
+        " #$   $ #",
+        " # .#.  #",
+        "## ### ##",
+        "# $.#. #",
+        "# @   $#",
+        "#####  #",
+        "    ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 49,
+        "moves": 155,
+        "w": 9,
+        "h": 9,
+        "pushStates": 3827,
+        "moveStates": 9954,
+        "pushMillis": 15,
+        "moveMillis": 30,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 106",
+      "map": [
+        " ########",
+        " #      #",
+        " #@   $ #",
+        "## ###$ #",
+        "# .....###",
+        "# $ $ $  #",
+        "###### # #",
+        "     #   #",
+        "     #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 50,
+        "moves": 205,
+        "w": 10,
+        "h": 9,
+        "pushStates": 7048,
+        "moveStates": 55556,
+        "pushMillis": 59,
+        "moveMillis": 262,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 85",
+      "map": [
+        "       ####",
+        " #######  #",
+        " # $      #",
+        " #   $ $  #",
+        " # ########",
+        "## # .  #",
+        "#  # #  #",
+        "#  @ . ##",
+        "## # # #",
+        " #   . #",
+        " #######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 51,
+        "moves": 155,
+        "w": 11,
+        "h": 11,
+        "pushStates": 304,
+        "moveStates": 14732,
+        "pushMillis": 1,
+        "moveMillis": 75,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 100",
+      "map": [
+        "#######",
+        "# @#  #",
+        "#.$   #",
+        "#. # $##",
+        "#.$#   #",
+        "#. # $ #",
+        "#  #   #",
+        "########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 52,
+        "moves": 155,
+        "w": 8,
+        "h": 8,
+        "pushStates": 2084,
+        "moveStates": 6671,
+        "pushMillis": 8,
+        "moveMillis": 25,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 87",
+      "map": [
+        "     ####",
+        "######  #",
+        "#       #",
+        "#  ... .#",
+        "##$######",
+        "# $  #",
+        "#   $###",
+        "##  $  #",
+        " ## @  #",
+        "  ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 53,
+        "moves": 149,
+        "w": 9,
+        "h": 10,
+        "pushStates": 6463,
+        "moveStates": 25271,
+        "pushMillis": 35,
+        "moveMillis": 90,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 95",
+      "map": [
+        "#############",
+        "#       #   #",
+        "#    ## #   #",
+        "## ### $ $ ##",
+        "#@...# $$$ #",
+        "#          #",
+        "##..########",
+        " ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 54,
+        "moves": 178,
+        "w": 13,
+        "h": 8,
+        "pushStates": 89629,
+        "moveStates": 610071,
+        "pushMillis": 916,
+        "moveMillis": 4286,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 77",
+      "map": [
+        "##########",
+        "# @ .... #",
+        "#   ####$##",
+        "## #  $ $ #",
+        " # $      #",
+        " #   ######",
+        " #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 55,
+        "moves": 189,
+        "w": 11,
+        "h": 7,
+        "pushStates": 1037,
+        "moveStates": 13994,
+        "pushMillis": 7,
+        "moveMillis": 54,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 76",
+      "map": [
+        " #####",
+        "##   #",
+        "#    #####",
+        "#  #.#   #",
+        "#@ #.# $ #",
+        "#  #.#  ##",
+        "#    #  #",
+        "##  ##$$#",
+        " ##     #",
+        "  #  ####",
+        "  ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 56,
+        "moves": 181,
+        "w": 10,
+        "h": 11,
+        "pushStates": 461,
+        "moveStates": 5210,
+        "pushMillis": 2,
+        "moveMillis": 24,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 55",
+      "map": [
+        "   ####",
+        " ###  ##",
+        " # $ $ #",
+        " #   # #",
+        " ##$   #",
+        "  #  # #",
+        "  ## # #",
+        "  #. # #",
+        "  #.## #",
+        "###.## ##",
+        "#       #",
+        "#   @   #",
+        "#########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 58,
+        "moves": 254,
+        "w": 9,
+        "h": 13,
+        "pushStates": 1325,
+        "moveStates": 9370,
+        "pushMillis": 10,
+        "moveMillis": 37,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 36",
+      "map": [
+        "####",
+        "#  ############",
+        "# $ $ $ $ $ @ #",
+        "# .....       #",
+        "###############"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 59,
+        "moves": 156,
+        "w": 15,
+        "h": 5,
+        "pushStates": 32482,
+        "moveStates": 126910,
+        "pushMillis": 140,
+        "moveMillis": 603,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch XI 42",
+      "map": [
+        "#######",
+        "#  .  ##",
+        "# @ $$ ###",
+        "###$...  ##",
+        "###. $ $$ #",
+        "######$.. #",
+        "# ####. $ #",
+        "###########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch XI",
+      "metrics": {
+        "boxes": 8,
+        "pushes": 60,
+        "moves": 219,
+        "w": 11,
+        "h": 8,
+        "pushStates": 159266,
+        "moveStates": 630352,
+        "pushMillis": 1338,
+        "moveMillis": 4693,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 111",
+      "map": [
+        "######",
+        "#    ####",
+        "#    ...#",
+        "#    ...#",
+        "######  #",
+        "  #  #  #",
+        "  # $$ ##",
+        "  # @$  #",
+        "  # $$  #",
+        "  ## $# #",
+        "   #    #",
+        "   ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 61,
+        "moves": 166,
+        "w": 9,
+        "h": 12,
+        "pushStates": 271488,
+        "moveStates": 1607032,
+        "pushMillis": 2746,
+        "moveMillis": 8519,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 40",
+      "map": [
+        "   ########",
+        "   #   #  #",
+        "   #      #",
+        " #####$## #",
+        " #   # ## #",
+        " #   #  #.#",
+        " ##  $  #.#",
+        "  #  #  #.#",
+        "  #$#####.#",
+        "### #  ## #",
+        "#        @#",
+        "# $##  #  #",
+        "#      ####",
+        "########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 62,
+        "moves": 288,
+        "w": 11,
+        "h": 14,
+        "pushStates": 20905,
+        "moveStates": 157226,
+        "pushMillis": 154,
+        "moveMillis": 902,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 88",
+      "map": [
+        "     ####",
+        " # ###  #",
+        " # #    #",
+        " # #  # #",
+        " # #$ #.#",
+        " # #  # # #",
+        " # #$ #.# #",
+        "   #  # # #",
+        "####$ #.# #",
+        "# @     # #",
+        "#   #  ## #",
+        "########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 63,
+        "moves": 195,
+        "w": 11,
+        "h": 12,
+        "pushStates": 2623,
+        "moveStates": 9978,
+        "pushMillis": 21,
+        "moveMillis": 44,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 47",
+      "map": [
+        "#######",
+        "#     #",
+        "#.### ###",
+        "#.# $ $ #",
+        "#.#  $  #",
+        "#.# $ $ #",
+        "#.###@ ##",
+        "#      #",
+        "#  #####",
+        "####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 64,
+        "moves": 249,
+        "w": 9,
+        "h": 10,
+        "pushStates": 19296,
+        "moveStates": 111512,
+        "pushMillis": 141,
+        "moveMillis": 635,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IV 11",
+      "map": [
+        "  ########",
+        " ##.... @#",
+        " #  # .  #",
+        "## #  # ##",
+        "#  #$ # #",
+        "# $   # ##",
+        "###$ ##  #",
+        "  #   $$ #",
+        "  #   #  #",
+        "  ########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IV",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 65,
+        "moves": 255,
+        "w": 10,
+        "h": 10,
+        "pushStates": 13788,
+        "moveStates": 216704,
+        "pushMillis": 107,
+        "moveMillis": 1158,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IV 12",
+      "map": [
+        " ######",
+        " #    #",
+        " #    ###",
+        " ##*#   #",
+        "## . ## #",
+        "#     # ##",
+        "# #.#  $ #",
+        "# $.###$ #",
+        "### ##   #",
+        "  #   $$@#",
+        " ##..##  #",
+        " #   #####",
+        " #   #",
+        " #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IV",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 66,
+        "moves": 314,
+        "w": 10,
+        "h": 14,
+        "pushStates": 175460,
+        "moveStates": 921959,
+        "pushMillis": 1798,
+        "moveMillis": 5545,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 48",
+      "map": [
+        "#######",
+        "#     #",
+        "#.### ###",
+        "#.# $ $ #",
+        "#.#  $  #",
+        "#.# $ $ #",
+        "#.## @###",
+        "#     #",
+        "#  ####",
+        "####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 68,
+        "moves": 253,
+        "w": 9,
+        "h": 10,
+        "pushStates": 7972,
+        "moveStates": 80228,
+        "pushMillis": 52,
+        "moveMillis": 406,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 60",
+      "map": [
+        " #######    #####",
+        " #     ######   #",
+        "##      @ ...   #",
+        "#  ########## ###",
+        "# $  $   $     #",
+        "#  #   #   #   #",
+        "################"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 69,
+        "moves": 279,
+        "w": 17,
+        "h": 7,
+        "pushStates": 5286,
+        "moveStates": 12653,
+        "pushMillis": 17,
+        "moveMillis": 37,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 27",
+      "map": [
+        "     ####",
+        "###### .#",
+        "#      .#",
+        "#  #$#@.#####",
+        "## #   . #  #",
+        " #  ###  $$ #",
+        " # #   ##$  #",
+        " #         ##",
+        " #  ########",
+        " ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 71,
+        "moves": 213,
+        "w": 13,
+        "h": 10,
+        "pushStates": 10130,
+        "moveStates": 57539,
+        "pushMillis": 85,
+        "moveMillis": 352,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IX 14",
+      "map": [
+        "        ####",
+        "  #######  #",
+        " ##     $  #",
+        " #  #####  #",
+        "## ##  # $##",
+        "# ....$.  #",
+        "# @ ## #  #",
+        "###### #  #",
+        "    ## ## ##",
+        "    # $ $  #",
+        "    #      #",
+        "    ########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IX",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 72,
+        "moves": 292,
+        "w": 12,
+        "h": 12,
+        "pushStates": 56040,
+        "moveStates": 511354,
+        "pushMillis": 395,
+        "moveMillis": 3294,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IX 16",
+      "map": [
+        "   ####",
+        "   #@ #",
+        "  ##  ##",
+        "  # .$###",
+        "  #$. ####",
+        "### .$#  #",
+        "#  ..*.$ #",
+        "# $ $ #  #",
+        "##### # ###",
+        "    # #  #",
+        "    #    #",
+        "    ###  #",
+        "      ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IX",
+      "metrics": {
+        "boxes": 7,
+        "pushes": 73,
+        "moves": 261,
+        "w": 11,
+        "h": 13,
+        "pushStates": 746522,
+        "moveStates": 3161794,
+        "pushMillis": 5421,
+        "moveMillis": 22303,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IX 17",
+      "map": [
+        "#####",
+        "#   # ######",
+        "#  $###..$.#",
+        "## @ ##..  #",
+        " #  $# ..#.#",
+        " ## $ $$$$ #",
+        "  #       ##",
+        "  #########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IX",
+      "metrics": {
+        "boxes": 8,
+        "pushes": 74,
+        "moves": 285,
+        "w": 12,
+        "h": 8,
+        "pushStates": 522648,
+        "moveStates": 2920779,
+        "pushMillis": 4665,
+        "moveMillis": 15926,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 99",
+      "map": [
+        "  #####",
+        "  #   #",
+        "  #   #",
+        "  #  ###",
+        "###. # #####",
+        "#  . ###   #",
+        "#  . # $   #",
+        "# #.## $ $ #",
+        "#  . @  $$##",
+        "##  ###   #",
+        " #### #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 75,
+        "moves": 209,
+        "w": 12,
+        "h": 11,
+        "pushStates": 123670,
+        "moveStates": 524387,
+        "pushMillis": 1034,
+        "moveMillis": 3371,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 32",
+      "map": [
+        " #######",
+        " #  #  ###",
+        "##.$# .. #",
+        "# .$  $$ #",
+        "#   ## ###",
+        "######   #",
+        "# .      #",
+        "# $ @#$.##",
+        "###  #  #",
+        "  #######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 76,
+        "moves": 177,
+        "w": 10,
+        "h": 10,
+        "pushStates": 89783,
+        "moveStates": 203973,
+        "pushMillis": 338,
+        "moveMillis": 820,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 140",
+      "map": [
+        "######## #####",
+        "#  #   ###   #",
+        "#      ## $  #",
+        "#.# @ ## $  ##",
+        "#.#   # $  ##",
+        "#.#    $  ##",
+        "#. ## #####",
+        "##    #",
+        " ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 80,
+        "moves": 290,
+        "w": 14,
+        "h": 9,
+        "pushStates": 13316,
+        "moveStates": 81720,
+        "pushMillis": 90,
+        "moveMillis": 500,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch II 2",
+      "map": [
+        "     ####",
+        "######..#",
+        "#     . #",
+        "#  #  ..#",
+        "#  ## ###",
+        "#    $  ##",
+        "#  # #$ @#",
+        "#  # $ $ #",
+        "#  ## $ ##",
+        "#####   #",
+        "    #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 82,
+        "moves": 267,
+        "w": 10,
+        "h": 11,
+        "pushStates": 149535,
+        "moveStates": 685000,
+        "pushMillis": 1462,
+        "moveMillis": 4560,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 119",
+      "map": [
+        " #######",
+        " #     ###",
+        " # ###.  #",
+        " # # . # #",
+        "## #...  #",
+        "#@   .####",
+        "#  #  #",
+        "## #####",
+        "# $$   ##",
+        "#  $$   #",
+        "### $$  #",
+        "  #     #",
+        "  ##   ##",
+        "   #####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 84,
+        "moves": 237,
+        "w": 10,
+        "h": 14,
+        "pushStates": 64253,
+        "moveStates": 6153796,
+        "pushMillis": 921,
+        "moveMillis": 55471,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 85",
+      "map": [
+        "        ####",
+        "        #  #",
+        "      ###  #",
+        "     ##    #",
+        "     #  #$###",
+        "     # $ $  #",
+        "     ##$    #",
+        "#######  ####",
+        "#     #  ##",
+        "#  @  ##  #",
+        "#  #  ....#",
+        "#    ######",
+        "######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 86,
+        "moves": 279,
+        "w": 13,
+        "h": 13,
+        "pushStates": 29874,
+        "moveStates": 87521,
+        "pushMillis": 205,
+        "moveMillis": 397,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IV 9",
+      "map": [
+        "###########",
+        "#@  #  #  #",
+        "#  $#$   $#",
+        "##  #..#  #",
+        " #  #..#  #",
+        " #  #..#  ##",
+        " #$   $#$  #",
+        " #  #  #   #",
+        " ###########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IV",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 88,
+        "moves": 222,
+        "w": 12,
+        "h": 9,
+        "pushStates": 942991,
+        "moveStates": 4112216,
+        "pushMillis": 4443,
+        "moveMillis": 26286,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 122",
+      "map": [
+        "#####",
+        "#   ###",
+        "# #$  #",
+        "# $   #",
+        "# $ $ #",
+        "# $#  #",
+        "#  @###",
+        "## ########",
+        "#      ...#",
+        "#         #",
+        "########..#",
+        "       ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 90,
+        "moves": 245,
+        "w": 11,
+        "h": 12,
+        "pushStates": 148738,
+        "moveStates": 675993,
+        "pushMillis": 1405,
+        "moveMillis": 4220,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 32",
+      "map": [
+        "############",
+        "#   .#  #  #",
+        "#   .#    $###",
+        "# @#.# $#  $ ##",
+        "#   .   # $   ##",
+        "#  ##### ##    #",
+        "####   ##    # #",
+        "        # #  # #",
+        "        #  ##  #",
+        "        ##    ##",
+        "         ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 92,
+        "moves": 307,
+        "w": 16,
+        "h": 11,
+        "pushStates": 11318,
+        "moveStates": 143417,
+        "pushMillis": 125,
+        "moveMillis": 1073,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 112",
+      "map": [
+        " #####",
+        "##   ####",
+        "#  $$$  #",
+        "# #   $ #",
+        "#   $## ##",
+        "###  #.  #",
+        "  #  #   #",
+        " ##### ###",
+        " #   # ##",
+        " # @....#",
+        " #      #",
+        " #   #  #",
+        " ########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 94,
+        "moves": 261,
+        "w": 10,
+        "h": 13,
+        "pushStates": 256802,
+        "moveStates": 942699,
+        "pushMillis": 2197,
+        "moveMillis": 5532,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 111",
+      "map": [
+        "  ####",
+        "  #  #",
+        "###  ##",
+        "#  $ .# ####",
+        "#  $#.###  #",
+        "#  $ .#    #",
+        "#####.# $  #",
+        "  ###.#$#@ #",
+        "  #  .  $  #",
+        "  #   ###  #",
+        "  ##  # ####",
+        "   ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 96,
+        "moves": 290,
+        "w": 12,
+        "h": 12,
+        "pushStates": 325192,
+        "moveStates": 948838,
+        "pushMillis": 1844,
+        "moveMillis": 4842,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 10",
+      "map": [
+        "   ####",
+        "   #  #",
+        "   #  #",
+        "   #  ########",
+        "#####$@$ $ $ #",
+        "#    **....  #",
+        "#   ## #######",
+        "#####   ##",
+        "    #    #",
+        "    ##   #",
+        "     ##  #",
+        "      ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 100,
+        "moves": 198,
+        "w": 14,
+        "h": 12,
+        "pushStates": 230424,
+        "moveStates": 550222,
+        "pushMillis": 1187,
+        "moveMillis": 2989,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 123",
+      "map": [
+        "########",
+        "#      #",
+        "# $ $$ ########",
+        "##### @##. .  #",
+        "    #$  # .   #",
+        "    #   #. . ##",
+        "    #$# ## # #",
+        "    #        #",
+        "    #  ###  ##",
+        "    #  # ####",
+        "    ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 101,
+        "moves": 296,
+        "w": 15,
+        "h": 11,
+        "pushStates": 424951,
+        "moveStates": 2268440,
+        "pushMillis": 4106,
+        "moveMillis": 10997,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 50",
+      "map": [
+        "#####  #######",
+        "##  ####  ####",
+        "##    #  $   #",
+        "## #  #  ### #",
+        "#  # ###   #.#",
+        "#  #     $ #.#",
+        "#  #  ###  # #",
+        "## #  # ## #@#",
+        "#  ####  # # #",
+        "#        # #.#",
+        "######## ###.#",
+        "#    # #$$ # #",
+        "# ## #       #",
+        "#    #   #   #",
+        "##############"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 106,
+        "moves": 392,
+        "w": 14,
+        "h": 15,
+        "pushStates": 132466,
+        "moveStates": 330511,
+        "pushMillis": 1217,
+        "moveMillis": 2200,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IX 10",
+      "map": [
+        "  #####",
+        "  #.  #########",
+        "  #.# #####   #",
+        "  #*$         #",
+        "  #.##### # # #",
+        " ##.#####$$ $ #",
+        "## .      ##$ #",
+        "#  @ #   ###  #",
+        "#   ###### ####",
+        "#####   ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IX",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 108,
+        "moves": 407,
+        "w": 15,
+        "h": 10,
+        "pushStates": 675555,
+        "moveStates": 2066781,
+        "pushMillis": 4076,
+        "moveMillis": 7704,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 98",
+      "map": [
+        "#####",
+        "#   ## ####",
+        "#  $ ### .#",
+        "# $   $  .#",
+        "## $#####.# ####",
+        "# $  # # .###  #",
+        "#    # # .#  @ #",
+        "###  # #       #",
+        "  #### ##     ##",
+        "        #######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 110,
+        "moves": 269,
+        "w": 16,
+        "h": 10,
+        "pushStates": 105198,
+        "moveStates": 336778,
+        "pushMillis": 622,
+        "moveMillis": 1748,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 97",
+      "map": [
+        "#####    #####",
+        "#   ######   #",
+        "#          # #",
+        "## ####### # #",
+        " # #     # # #",
+        " # #$$ ..... #",
+        "## #   #######",
+        "#  #$#@#",
+        "# $ $  #",
+        "#  #  ##",
+        "####  #",
+        "   ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 112,
+        "moves": 512,
+        "w": 14,
+        "h": 12,
+        "pushStates": 261446,
+        "moveStates": 933661,
+        "pushMillis": 2265,
+        "moveMillis": 4998,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 40",
+      "map": [
+        "   ####",
+        "  ## .######",
+        " ##        #",
+        " # ...###  #    ####",
+        "##   ## # ##  ###  ###",
+        "#    #  # #  ## $$   #",
+        "#   ##  # ####  @$   #",
+        "#####   #       $##  #",
+        "        #  #####    ##",
+        "        ####   ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 114,
+        "moves": 314,
+        "w": 22,
+        "h": 10,
+        "pushStates": 74951,
+        "moveStates": 236333,
+        "pushMillis": 563,
+        "moveMillis": 1295,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 99",
+      "map": [
+        "               #####",
+        "               #   #",
+        "#######  ####### # #",
+        "#     #  #  #      #",
+        "#  @  ####  #     ####",
+        "#  #    ....## ####  #",
+        "#    ##### ## $$ $ $ #",
+        "######   #           #",
+        "         #  ##########",
+        "         ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 131,
+        "moves": 349,
+        "w": 22,
+        "h": 10,
+        "pushStates": 167866,
+        "moveStates": 459040,
+        "pushMillis": 1035,
+        "moveMillis": 2670,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 54",
+      "map": [
+        "####",
+        "#  ######",
+        "#       ####",
+        "# $ $   #  #####",
+        "##### ###    $ #",
+        "   #     $ #   #",
+        "   #  @  #$#####",
+        "   ##### #  .#",
+        "      #  ###.#",
+        "      #   ...#",
+        "      #####  #",
+        "          ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 132,
+        "moves": 324,
+        "w": 16,
+        "h": 12,
+        "pushStates": 427523,
+        "moveStates": 1595746,
+        "pushMillis": 2901,
+        "moveMillis": 6995,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 125",
+      "map": [
+        "     ##########",
+        "     #        ##",
+        " ##### #### $  #",
+        " #.. #     #   #",
+        " #   .  # $  # #",
+        " #.. #### # $  #",
+        " ## ##  # $$#  #",
+        "  # #   ##    ##",
+        "###@###  ######",
+        "#     #",
+        "#     #",
+        "#  #  #",
+        "####  #",
+        "   ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 133,
+        "moves": 506,
+        "w": 16,
+        "h": 14,
+        "pushStates": 750964,
+        "moveStates": 2587301,
+        "pushMillis": 6370,
+        "moveMillis": 12611,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 110",
+      "map": [
+        "  ########",
+        "  #  #   #",
+        "###... . #",
+        "#    # ###",
+        "# @    #",
+        "###  # ##",
+        "  ### $ #",
+        "  ## $  #",
+        "### $  ##",
+        "#  $  ####",
+        "#    #   #",
+        "#  ##    #",
+        "#       ##",
+        "##  #  ##",
+        " ####  #",
+        "    ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 137,
+        "moves": 417,
+        "w": 10,
+        "h": 16,
+        "pushStates": 93836,
+        "moveStates": 322311,
+        "pushMillis": 900,
+        "moveMillis": 2351,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch IX 13",
+      "map": [
+        "####",
+        "#  #####  #####",
+        "#      ## #   #",
+        "#  ###  ### # ###",
+        "#  #  #  ##  $  #",
+        "#      #  #  $  #",
+        "#  #    # $$ #  #",
+        "#####   ### $####",
+        "   #  ###@##  #",
+        "   #    .... .#",
+        "   ##  ########",
+        "    ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch IX",
+      "metrics": {
+        "boxes": 5,
+        "pushes": 141,
+        "moves": 487,
+        "w": 17,
+        "h": 12,
+        "pushStates": 858526,
+        "moveStates": 3193122,
+        "pushMillis": 7227,
+        "moveMillis": 23503,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 30",
+      "map": [
+        "       ####",
+        "       #  ###",
+        "       # .. #",
+        "       # $$ #",
+        "    ##### ###",
+        "    ##  #   #",
+        "    #       #",
+        " ####  ##$.##",
+        " #  ##@##  #",
+        "##.$##  ####",
+        "#       #",
+        "#   #  ##",
+        "### #####",
+        "# $$ #",
+        "# .. #",
+        "###  #",
+        "  ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 6,
+        "pushes": 142,
+        "moves": 294,
+        "w": 13,
+        "h": 17,
+        "pushStates": 822072,
+        "moveStates": 1646862,
+        "pushMillis": 4129,
+        "moveMillis": 4942,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch VII 28",
+      "map": [
+        " #####",
+        " # . ##########",
+        " #            ##",
+        "### ### ####$$ #",
+        "# ... # # ## # ##",
+        "#     # ##   #  #",
+        "## #### #     # #",
+        "## #  # # $$  # #",
+        "#   @ # ##   #  #",
+        "#     # # #  # ##",
+        "###   # ###### #",
+        "  #####        #",
+        "      ##########"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch VII",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 151,
+        "moves": 417,
+        "w": 17,
+        "h": 13,
+        "pushStates": 115836,
+        "moveStates": 342644,
+        "pushMillis": 1098,
+        "moveMillis": 2263,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban 155",
+      "map": [
+        "    ######               ####",
+        "#####*#  #################  ##",
+        "#   ###                      #",
+        "#        ########  ####  ##  #",
+        "### ####     #  ####  ####  ##",
+        "#*# # .# # # #     #     #   #",
+        "#*# #  #     # ##  # ##  ##  #",
+        "###    ### ###  # ##  # ##  ##",
+        " #   # #*#      #     # #    #",
+        " #   # ###  #####  #### #    #",
+        " #####   #####  ####### ######",
+        " #   # # #**#               #",
+        "## # #   #**#  #######  ##  #",
+        "#    #########  #    ##### ###",
+        "# #             # $        #*#",
+        "#   #########  ### @#####  #*#",
+        "#####       #### ####   ######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban",
+      "metrics": {
+        "boxes": 11,
+        "pushes": 175,
+        "moves": 282,
+        "w": 30,
+        "h": 17,
+        "pushStates": 242,
+        "moveStates": 261,
+        "pushMillis": 5,
+        "moveMillis": 3,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban II 122",
+      "map": [
+        "   ####",
+        " ###  ##",
+        " #     #",
+        "##*  # #",
+        "# *$*. #",
+        "#  @  ##",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban II",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 16,
+        "moves": 71,
+        "w": 8,
+        "h": 7,
+        "pushStates": 104,
+        "moveStates": 481,
+        "pushMillis": 0,
+        "moveMillis": 4,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 82",
+      "map": [
+        "  ####",
+        " ##  #",
+        "###$ #",
+        "# .*.#",
+        "# #$ #",
+        "#  @ #",
+        "#   ##",
+        "#####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 14,
+        "moves": 53,
+        "w": 6,
+        "h": 8,
+        "pushStates": 43,
+        "moveStates": 106,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 5",
+      "map": [
+        "######",
+        "#    #####",
+        "#   $ $  #",
+        "###$...@ #",
+        "  #  #####",
+        "  ####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 3,
+        "pushes": 20,
+        "moves": 74,
+        "w": 10,
+        "h": 6,
+        "pushStates": 135,
+        "moveStates": 447,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban IV 1",
+      "map": [
+        "   #####",
+        "####@  #",
+        "#  $*. #",
+        "#     ##",
+        "#  #####",
+        "####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban IV",
+      "metrics": {
+        "boxes": 2,
+        "pushes": 12,
+        "moves": 30,
+        "w": 8,
+        "h": 6,
+        "pushStates": 19,
+        "moveStates": 29,
+        "pushMillis": 0,
+        "moveMillis": 0,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Sasquatch X 2",
+      "map": [
+        "#######",
+        "##  ###",
+        "##   ##",
+        "# .$$##",
+        "# *   #",
+        "#..#$ #",
+        "#   @##",
+        "#######"
+      ],
+      "author": "David W. Skinner",
+      "source": "Sasquatch X",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 22,
+        "moves": 87,
+        "w": 7,
+        "h": 8,
+        "pushStates": 281,
+        "moveStates": 986,
+        "pushMillis": 0,
+        "moveMillis": 3,
+        "lurd": ""
+      }
+    },
+    {
+      "name": "Microban III 72",
+      "map": [
+        "######",
+        "# .  #",
+        "# *# #",
+        "#@*  #",
+        "# * ##",
+        "##$  #",
+        "#    #",
+        "# # ##",
+        "#   #",
+        "#####"
+      ],
+      "author": "David W. Skinner",
+      "source": "Microban III",
+      "metrics": {
+        "boxes": 4,
+        "pushes": 24,
+        "moves": 89,
+        "w": 6,
+        "h": 10,
+        "pushStates": 333,
+        "moveStates": 1034,
+        "pushMillis": 1,
+        "moveMillis": 2,
+        "lurd": ""
+      }
+    }
+  ]
+}
