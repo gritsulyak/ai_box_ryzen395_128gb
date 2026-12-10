@@ -6,7 +6,7 @@
   ./control.py start NAME   start one model (waits for health), then exit
   ./control.py stop NAME    stop one model, then exit
 
-NAME = model folder name, model name, or its number (1..6).  Env: REFRESH=seconds (default 2).
+NAME = model folder name, model name, or its number (1..7).  Env: REFRESH=seconds (default 2).
 """
 import curses
 import glob
@@ -28,7 +28,7 @@ HEALTH_TIMEOUT = 1.5
 MODELS = [
     ("qwen3.8-flash-next",          "Qwen3.8-Flash-Next",           8080, ""),
     ("ornith-1.5-122b",             "Ornith-1.5-122B",              8081, ""),
-    ("qwen3.8-27b-opencode",        "Qwen3.8-27B+OpenCode",         8082, "gufo-qwen27"),
+    ("qwen3.8-27b",                 "Qwen3.8-27B Q4 (fast)",        8082, "gufo-qwen27"),
     ("qwen4-35b-a3b",               "Qwen4-35B-A3B (Gufo)",         8083, "gufo-qwen4"),
     ("qwen3.8-flash-next-halogen",  "Flash-Next (Halogen)",         8731, "qwen3.8-flash-next-halogen"),
     ("inkling-2-mini",              "Inkling-2-Mini",               8084, "gufo-inkling"),
@@ -38,7 +38,10 @@ MODELS = [
 ALIASES = {
     "qwen3_8_flash_next": "qwen3.8-flash-next",
     "ornith15_122b": "ornith-1.5-122b",
-    "qwen3_8_27b_opencode": "qwen3.8-27b-opencode",
+    "qwen3_8_27b_opencode": "qwen3.8-27b",
+    "qwen3_8_27b_gufo": "qwen3.8-27b",
+    "qwen3_8_27b": "qwen3.8-27b",
+    "gufo_qwen27": "qwen3.8-27b",
     "qwen4_35b_a3b": "qwen4-35b-a3b",
     "halogen_flash_next": "qwen3.8-flash-next-halogen",
     "halogen-flash-next": "qwen3.8-flash-next-halogen",
@@ -465,7 +468,7 @@ def draw(stdscr, states, sel, msg, colors):
     add(foot + 1, 1, " selected: ", curses.A_NORMAL)
     add(foot + 1, 13, label, curses.A_BOLD | (colors.get("TITLE", 0) if colors else 0))
     add(foot + 1, 13 + len(label), f"  [{d}]  http://127.0.0.1:{port}", curses.A_DIM)
-    keys = "s start  x stop  a start-all  k stop-all  ↑/↓/1-6 select  r refresh  q quit"
+    keys = f"s start  x stop  a start-all  k stop-all  ↑/↓/1-{len(MODELS)} select  r refresh  q quit"
     add(foot + 2, 1, keys, curses.A_DIM)
     if msg:
         add(foot + 3, 1, msg[:w - 2], curses.A_NORMAL)

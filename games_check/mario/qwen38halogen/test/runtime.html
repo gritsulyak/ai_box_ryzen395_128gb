@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>runtime</title></head>
+<body style="background:#111;color:#eee">
+<div id="stage"><canvas id="screen" width="256" height="240"></canvas></div>
+<div id="bar"><button id="btn-full">F</button><button id="btn-mute">M</button></div>
+<div id="scanlines"></div>
+<div id="loading">loading</div>
+<div id="touch"><span data-key="left"></span><span data-key="right"></span>
+<span data-key="jump"></span><span data-key="run"></span></div>
+<pre id="o" style="font:11px/1.45 monospace;white-space:pre;color:#eee"></pre>
+<script src="../js/const.js"></script>
+<script src="../js/sprites.js"></script>
+<script src="../js/art_mario.js"></script>
+<script src="../js/art_enemies.js"></script>
+<script src="../js/art_tiles.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/input.js"></script>
+<script src="../js/level.js"></script>
+<script src="../js/levels.js"></script>
+<script src="../js/entities.js"></script>
+<script src="../js/player.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/render.js"></script>
+<script src="../js/screens.js"></script>
+<script src="../js/main.js"></script>
+<script>
+/* main.js already booted the real game (canvas, scaling, input bindings).
+   Headless Chrome only delivers one rAF tick, so frames are advanced by
+   hand here; everything else - input events, step, render - is the real
+   code path. */
+(function () {
+  const out = [];
+  const oel = document.getElementById('o');
+  const log = s => { out.push(s); oel.textContent = out.join('\n'); };
+  const errs = [];
+  window.onerror = (m, f, l) => errs.push(m + ' @' + l);
+
+  const cv = document.getElementById('screen');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const g = () => SMR.game;
+
+  function key(code, v) {
+    window.dispatchEvent(new KeyboardEvent(v ? 'keydown' : 'keyup', { code: code }));
+  }
+  function frames(n) {
+    for (let i = 0; i < n; i++) { g().step(); g().render(); }
+  }
+  function stats(label) {
+    const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    const seen = {};
+    let lit = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const k = d[i] + ',' + d[i + 1] + ',' + d[i + 2];
+      seen[k] = (seen[k] || 0) + 1;
+      if (d[i] + d[i + 1] + d[i + 2] > 40) lit++;
+    }
+    const keys = Object.keys(seen);
+    const top = keys.sort((a, b) => seen[b] - seen[a]).slice(0, 3)
+      .map(k => k + ' x' + seen[k]).join(' | ');
+    const pct = Math.round(lit / (d.length / 4) * 100);
+    log(label + ': colours=' + keys.length + ' lit=' + pct + '% top=' + top);
+    return { colours: keys.length, lit: pct };
+  }
+  function px(x, y) {
+    const d = ctx.getImageData(x, y, 1, 1).data;
+    return d[0] + ',' + d[1] + ',' + d[2];
+  }
+  /* near-white pixels in a band: the only way to prove 1px text is there.
+     With a reference colour it counts anything that is NOT that colour. */
+  function ink(x0, y0, w, h, ref) {
+    const d = ctx.getImageData(x0, y0, w, h).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (ref) {
+        const dr = d[i] - ref[0], dg = d[i + 1] - ref[1], db = d[i + 2] - ref[2];
+        if (dr * dr + dg * dg + db * db > 6000) n++;
+      } else if (d[i] > 190 && d[i + 1] > 190 && d[i + 2] > 190) n++;
+    }
+    return n;
+  }
+  function rgbA(css) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 1;
+    const x = c.getContext('2d');
+    x.fillStyle = css; x.fillRect(0, 0, 1, 1);
+    const d = x.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2]];
+  }
+  /* resolve any CSS colour to the same "r,g,b" text px() returns */
+  function rgb(css) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 1;
+    const x = c.getContext('2d');
+    x.fillStyle = css; x.fillRect(0, 0, 1, 1);
+    const d = x.getImageData(0, 0, 1, 1).data;
+    return d[0] + ',' + d[1] + ',' + d[2];
+  }
+  function expect(name, ok, extra) {
+    log((ok ? '  ok   ' : '  FAIL ') + name + (extra ? '  (' + extra + ')' : ''));
+    if (!ok) fails.push(name);
+  }
+  const fails = [];
+  const bright = p => {
+    const [r, g2, b] = p.split(',').map(Number);
+    return r + g2 + b;
+  };
+
+  /* ---------- title ---------- */
+  frames(30);
+  log('state=' + g().state + ' frames=' + g().timer);
+  let s = stats('TITLE');
+  expect('title screen draws a picture', s.colours > 10 && s.lit > 25, s.colours + ' colours');
+  log('  sky@(8,8)=' + px(8, 8) + ' ground@(8,225)=' + px(8, 225) +
+      ' logo@(128,52)=' + px(128, 52) + ' menu@(128,130)=' + px(128, 130));
+  expect('sky is the overworld blue', px(8, 8) === rgb(SMR.THEMES.overworld.bg),
+    px(8, 8) + ' vs ' + rgb(SMR.THEMES.overworld.bg));
+  expect('ground strip is drawn', px(8, 225) !== '0,0,0', px(8, 225));
+  expect('logo type is drawn', ink(58, 16, 140, 76, rgbA(SMR.THEMES.overworld.bg)) > 1200,
+    ink(58, 16, 140, 76, rgbA(SMR.THEMES.overworld.bg)) + ' ink px');
+  expect('menu type is drawn', ink(60, 118, 140, 40) > 150, ink(60, 118, 140, 40) + ' ink px');
+
+  /* ---------- menu: down then enter ---------- */
+  key('ArrowDown', true); frames(2); key('ArrowDown', false);
+  expect('menu cursor moves', g().menu === 1, 'menu=' + g().menu);
+  key('Enter', true); frames(2); key('Enter', false);
+  expect('HOW TO PLAY opens', g().state === 'howto', g().state);
+  s = stats('HOWTO');
+  expect('how-to page draws', s.colours > 10 && s.lit > 25);
+  key('Enter', true); frames(2); key('Enter', false);
+  expect('back to title', g().state === 'title', g().state);
+  key('ArrowUp', true); frames(2); key('ArrowUp', false);
+  expect('menu cursor returns to 1 PLAYER', g().menu === 0, 'menu=' + g().menu);
+
+  /* ---------- start a game ---------- */
+  key('Enter', true); frames(2); key('Enter', false);
+  expect('ENTER starts a game', g().state === 'intro', g().state);
+  s = stats('INTRO');
+  expect('level card draws', s.colours > 3);
+  frames(140);
+  expect('intro hands over to play', g().state === 'play', g().state);
+
+  /* ---------- play ---------- */
+  s = stats('PLAY');
+  expect('world draws', s.colours > 10 && s.lit > 30, s.colours + ' colours');
+  const x0 = g().player.x;
+  key('ArrowRight', true);
+  frames(120);
+  expect('holding right walks', g().player.x - x0 > 40, 'dx=' + (g().player.x - x0).toFixed(0));
+  expect('camera follows', g().camX > 0, 'cam=' + g().camX.toFixed(0));
+  expect('enemies activate', g().ents.length > 0, g().ents.length + ' live');
+  expect('HUD text is drawn', ink(0, 0, 256, 30) > 100, ink(0, 0, 256, 30) + ' ink px');
+
+  key('Space', true); frames(4);
+  const yTop = g().player.y;
+  frames(20);
+  expect('jump lifts the player', g().player.y < yTop + 1, 'y=' + g().player.y.toFixed(0));
+  key('Space', false);
+  frames(60);
+  expect('gravity lands the player', g().player.onGround, 'y=' + g().player.y.toFixed(0));
+  key('ArrowRight', false);
+
+  /* ---------- pause ---------- */
+  const skyBefore = px(8, 8);
+  key('KeyP', true); frames(2); key('KeyP', false);
+  expect('P pauses', g().state === 'pause', g().state);
+  stats('PAUSE');
+  const skyAfter = px(8, 8);
+  expect('pause overlay dims the world', bright(skyAfter) < bright(skyBefore) * 0.6,
+    skyBefore + ' -> ' + skyAfter);
+  key('KeyP', true); frames(2); key('KeyP', false);
+  expect('P resumes', g().state === 'play', g().state);
+
+  /* ---------- warp pipe through the whole flow ---------- */
+  const w = g().level.warps[0];
+  g().player.x = w.tx * 16 + 2; g().player.y = w.ty * 16 - g().player.h;
+  key('ArrowDown', true); frames(60); key('ArrowDown', false);
+  expect('down enters a pipe', g().level.id === w.to, g().level.id);
+  expect('bonus room is the coin vault', g().level.bonus === true, g().level.id);
+  s = stats('COIN VAULT');
+  expect('vault draws', s.colours > 8);
+
+  /* ---------- long unattended run: no crashes, no NaN ---------- */
+  key('ArrowRight', true); key('ShiftLeft', true);
+  for (let i = 0; i < 900; i++) {
+    if (i % 40 === 0) { key('Space', true); } else if (i % 40 === 6) { key('Space', false); }
+    if (g().state === 'intro') frames(140);
+    frames(1);
+    if (!isFinite(g().player.x) || !isFinite(g().player.y)) break;
+  }
+  key('ArrowRight', false); key('ShiftLeft', false);
+  log('after 900 frames: state=' + g().state + ' level=' + g().level.id +
+      ' x=' + g().player.x.toFixed(0) + ' lives=' + g().lives +
+      ' score=' + g().score + ' coins=' + g().coins + ' deaths=' + g().stats.deaths);
+  expect('no NaN crept in', isFinite(g().player.x) && isFinite(g().player.y));
+  expect('no frame errors', !(SMR.frameErrors > 0), 'frameErrors=' + (SMR.frameErrors || 0));
+  expect('no window errors', errs.length === 0, errs.join('; '));
+
+  const failed = errs.length + fails.length;
+  log('\nRESULT ' + (failed ? 'FAIL - ' + [...errs, ...fails].join(', ') : 'PASS'));
+  document.title = failed ? 'RUNTIME FAIL' : 'RUNTIME PASS';
+})();
+</script>
+</body>
+</html>

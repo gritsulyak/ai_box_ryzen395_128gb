@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# GPU benchmark pass: waits for the Qwen27 download to finish (serial link),
+# GPU benchmark pass: waits for the Qwen27 install to finish (serial link),
 # then runs llama-bench + MTP=1/MTP=0 API timings while nothing else is active.
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
-QF="$ROOT/../qwen3.8-27b-opencode/models/Qwen3.8-27B-opencode-adapted-GGUF"
+QF="$ROOT/../qwen3.8-27b/models/qwen27-q4"
 
 echo "waiting for Qwen27 download..."
 for _ in $(seq 1 720); do
-  a=$(stat -c %s "$QF/Qwen3.8-27B-opencode-Q8_0.gguf" 2>/dev/null || echo 0)
-  b=$(stat -c %s "$QF/mmproj-Qwen3.8-27B-opencode-F16.gguf" 2>/dev/null || echo 0)
-  if [ "$a" -ge 29047084480 ] && [ "$b" -ge 927000000 ]; then break; fi
+  a=$(stat -c %s "$QF/Qwen3.8-27B-UD-Q4_K_XL.gguf" 2>/dev/null || echo 0)
+  b=$(stat -c %s "$QF/mmproj-BF16.gguf" 2>/dev/null || echo 0)
+  if [ "$a" -ge 17659407264 ] && [ "$b" -ge 931000000 ]; then break; fi
   sleep 10
 done
 echo "download ready; stopping any server"

@@ -1,0 +1,485 @@
+{
+ "note": "Forward solutions (u/d/l/r). Replaying any solution from the matching level map reaches the solved state; verified with solver.py (A* + forward replay) at generation time.",
+ "levels": {
+  "1": {
+   "solution": "r",
+   "verified": true
+  },
+  "2": {
+   "solution": "drr",
+   "verified": true
+  },
+  "3": {
+   "solution": "uu",
+   "verified": true
+  },
+  "4": {
+   "solution": "lurrrdlldrr",
+   "verified": true
+  },
+  "5": {
+   "solution": "ullllldrrlldrr",
+   "verified": true
+  },
+  "6": {
+   "solution": "llurrrrrldlllldrrrrr",
+   "verified": true
+  },
+  "7": {
+   "solution": "uluuldurrdurrd",
+   "verified": true
+  },
+  "8": {
+   "solution": "ldrruuuuurdduulllldd",
+   "verified": true
+  },
+  "9": {
+   "solution": "rurrulllddrdrr",
+   "verified": true
+  },
+  "10": {
+   "solution": "uulllurrrrrdllllldrrrrrdllllldrrrrrdllllldrrrrr",
+   "verified": true
+  },
+  "11": {
+   "solution": "llulurrullurrurdurrrdrdlldrrdlldlu",
+   "verified": true
+  },
+  "12": {
+   "solution": "luulddurrrdrrdlldrrruu",
+   "verified": true
+  },
+  "13": {
+   "solution": "llrdddllurrurd",
+   "verified": true
+  },
+  "14": {
+   "solution": "ldluururrrdlll",
+   "verified": true
+  },
+  "15": {
+   "solution": "ulldllldrrdruruu",
+   "verified": true
+  },
+  "16": {
+   "solution": "rulllurrrrurddldldr",
+   "verified": true
+  },
+  "17": {
+   "solution": "luldrdllrddrruldlu",
+   "verified": true
+  },
+  "18": {
+   "solution": "dldrrdrruuudld",
+   "verified": true
+  },
+  "19": {
+   "solution": "udldluuurrurd",
+   "verified": true
+  },
+  "20": {
+   "solution": "rdrruuldduurrddd",
+   "verified": true
+  },
+  "21": {
+   "solution": "ulurrrrdddru",
+   "verified": true
+  },
+  "22": {
+   "solution": "lddldluururul",
+   "verified": true
+  },
+  "23": {
+   "solution": "ulurdruddruu",
+   "verified": true
+  },
+  "24": {
+   "solution": "lurrrrdddrdll",
+   "verified": true
+  },
+  "25": {
+   "solution": "urddldrurururdd",
+   "verified": true
+  },
+  "26": {
+   "solution": "ldddrdruuuuddluurrrrul",
+   "verified": true
+  },
+  "27": {
+   "solution": "uuulurdruddddllllluulur",
+   "verified": true
+  },
+  "28": {
+   "solution": "ruruuulldluddrdldrrrr",
+   "verified": true
+  },
+  "29": {
+   "solution": "uruldludrdrrruulll",
+   "verified": true
+  },
+  "30": {
+   "solution": "dldddrrrruuulur",
+   "verified": true
+  },
+  "31": {
+   "solution": "duuldldddrrrrlllurrrrurd",
+   "verified": true
+  },
+  "32": {
+   "solution": "rrlluuudlluulurrrldr",
+   "verified": true
+  },
+  "33": {
+   "solution": "uluuldullddldrrrlur",
+   "verified": true
+  },
+  "34": {
+   "solution": "udrrlulurrlllurrrrrddlu",
+   "verified": true
+  },
+  "35": {
+   "solution": "rurdlddlllldrrrrrluurd",
+   "verified": true
+  },
+  "36": {
+   "solution": "rdruuuurllurrdrrdldldrrdruu",
+   "verified": true
+  },
+  "37": {
+   "solution": "dduurrrdurrddllll",
+   "verified": true
+  },
+  "38": {
+   "solution": "uurrrrdllllurulrrull",
+   "verified": true
+  },
+  "39": {
+   "solution": "lluuurdddrdluullduld",
+   "verified": true
+  },
+  "40": {
+   "solution": "ulddurrrddrdllllrul",
+   "verified": true
+  },
+  "41": {
+   "solution": "ldrrurddrrrrulldrdrdlll",
+   "verified": true
+  },
+  "42": {
+   "solution": "ulldlululllurrrrrrddrdl",
+   "verified": true
+  },
+  "43": {
+   "solution": "uruurrrrdddlllluld",
+   "verified": true
+  },
+  "44": {
+   "solution": "rdrudddrrruurullrrrullldl",
+   "verified": true
+  },
+  "45": {
+   "solution": "uddrrrdrudrdruuu",
+   "verified": true
+  },
+  "46": {
+   "solution": "dluddddlllluuulurrlllurrr",
+   "verified": true
+  },
+  "47": {
+   "solution": "dlllldrrlldrrruuuddddruuuur",
+   "verified": true
+  },
+  "48": {
+   "solution": "ruuulurrurddddurdru",
+   "verified": true
+  },
+  "49": {
+   "solution": "rrulllldrrrllldrrrrluuurrurdd",
+   "verified": true
+  },
+  "50": {
+   "solution": "rrdrudrrrdluuurulldddldlllulurr",
+   "verified": true
+  },
+  "51": {
+   "solution": "lddruuuuddrrrrruurullldddddrruuuurull",
+   "verified": true
+  },
+  "52": {
+   "solution": "rurduuururddduuuullddddlddl",
+   "verified": true
+  },
+  "53": {
+   "solution": "rrulllldrrrllldrrdlldrrrrrdruuu",
+   "verified": true
+  },
+  "54": {
+   "solution": "uuddrrruullllllururrulllldrrr",
+   "verified": true
+  },
+  "55": {
+   "solution": "urrdllllluuuullurrrrrdlluldddddrrul",
+   "verified": true
+  },
+  "56": {
+   "solution": "ururdrdlllllrrdlldddlu",
+   "verified": true
+  },
+  "57": {
+   "solution": "dddduurruululdddrrrurduurrdddrdll",
+   "verified": true
+  },
+  "58": {
+   "solution": "ddlluddluuudluurllurrrrdrdru",
+   "verified": true
+  },
+  "59": {
+   "solution": "uldddlrrdlllldruruuldllluld",
+   "verified": true
+  },
+  "60": {
+   "solution": "urullluuuuldduurrrrrddrdllrrdll",
+   "verified": true
+  },
+  "61": {
+   "solution": "dldrrrrurdldrldlllldrrrrur",
+   "verified": true
+  },
+  "62": {
+   "solution": "rrdrdlllldlluluurururrdrdlll",
+   "verified": true
+  },
+  "63": {
+   "solution": "lllurrrrulurrulllulddldldlu",
+   "verified": true
+  },
+  "64": {
+   "solution": "uldddullldldrdrurrruuuurrdrdl",
+   "verified": true
+  },
+  "65": {
+   "solution": "rrrddddldrdruuudddruuddruululurllurr",
+   "verified": true
+  },
+  "66": {
+   "solution": "uuuruldluudddluuurrrrrddrdl",
+   "verified": true
+  },
+  "67": {
+   "solution": "llluruulllurrrrrurddrdddllll",
+   "verified": true
+  },
+  "68": {
+   "solution": "udldrrrdlrruuulurrrdddru",
+   "verified": true
+  },
+  "69": {
+   "solution": "rrurdlllluuuulurrrrddrdruuddrrddl",
+   "verified": true
+  },
+  "70": {
+   "solution": "rruruldddrddldrllllluuuudruulrrul",
+   "verified": true
+  },
+  "71": {
+   "solution": "llllrrrrrdddddldruuulllddluuuu",
+   "verified": true
+  },
+  "72": {
+   "solution": "uuurulrrulldlddddlluluuurululdd",
+   "verified": true
+  },
+  "73": {
+   "solution": "lddrurrdruuruuddddrrdlllllluluurruur",
+   "verified": true
+  },
+  "74": {
+   "solution": "lurrrrrdlddrdlluruullulddddduullduuldldrrd",
+   "verified": true
+  },
+  "75": {
+   "solution": "durullllrdrdllulldluddluu",
+   "verified": true
+  },
+  "76": {
+   "solution": "ldrrdruudrudddlllldluluuurdruururr",
+   "verified": true
+  },
+  "77": {
+   "solution": "urrdrdrdrdruuuluulduullllddrrdllldluuu",
+   "verified": true
+  },
+  "78": {
+   "solution": "uullluurrrrdlrrrulddrruruuulllllll",
+   "verified": true
+  },
+  "79": {
+   "solution": "uuullllddrrdrrluuuuuurrruldddddullllldlddrr",
+   "verified": true
+  },
+  "80": {
+   "solution": "lluuuuurrddddrdrrudluuuuddrdddlllll",
+   "verified": true
+  },
+  "81": {
+   "solution": "dlddrrrurrrddlludllldrdrurrrrdruuu",
+   "verified": true
+  },
+  "82": {
+   "solution": "ullldddlllddrdruuuudlldrrrrruurruruldrdd",
+   "verified": true
+  },
+  "83": {
+   "solution": "dldrruuuulllldrdldldrrrdlllldrrrrdrurrdruu",
+   "verified": true
+  },
+  "84": {
+   "solution": "dldrrruuuluurldlldrrrrurrdrullddd",
+   "verified": true
+  },
+  "85": {
+   "solution": "uldurrrdurrdddlllurrlllllldldrddrrrrrrdru",
+   "verified": true
+  },
+  "86": {
+   "solution": "uullurrrdrdlldrdllldluuddlllulurrrluul",
+   "verified": true
+  },
+  "87": {
+   "solution": "urrdllulddldllldrrruuuuuurdduurdddurrrululddddl",
+   "verified": true
+  },
+  "88": {
+   "solution": "rruuuuulllllddrdllluluurddrrddldrrrrr",
+   "verified": true
+  },
+  "89": {
+   "solution": "lrrrrdlllldddrrrdllldluuddluuulur",
+   "verified": true
+  },
+  "90": {
+   "solution": "rdrudrrruruluuuuulldddduullldldrrluuurrrrr",
+   "verified": true
+  },
+  "91": {
+   "solution": "rrrrrrdllllluluuuuurrrrullrrrrdllrrrdlllldluu",
+   "verified": true
+  },
+  "92": {
+   "solution": "uulurrrddlldrrrrdruuuluuurrrrddlull",
+   "verified": true
+  },
+  "93": {
+   "solution": "udluurrluurdllldluuurrdlll",
+   "verified": true
+  },
+  "94": {
+   "solution": "ldddrrrrrdruuruuuululdullldrllldrdldrrrr",
+   "verified": true
+  },
+  "95": {
+   "solution": "dddrdrrrrruuullldrrrrrdlllldluurruurullll",
+   "verified": true
+  },
+  "96": {
+   "solution": "urdrulurullldrrdllldldrrllllldrrrrrlllldrrrr",
+   "verified": true
+  },
+  "97": {
+   "solution": "urdlldlddddrrdrulllllllurrrrlllllurrrrr",
+   "verified": true
+  },
+  "98": {
+   "solution": "rdduuldddldrdddllulurlllllurrdldrrlldrrrr",
+   "verified": true
+  },
+  "99": {
+   "solution": "rdluudllddruuuddllldddlurullluuuruulduldddurr",
+   "verified": true
+  },
+  "100": {
+   "solution": "dulrrrdduuuulllllllddddrddlludruurulrrrurullll",
+   "verified": true
+  },
+  "101": {
+   "solution": "rrrurrdrdrdldddrrruulddddruuulullldddlluu",
+   "verified": true
+  },
+  "102": {
+   "solution": "rulldddddlllldrruullluuurrlldrddduuruu",
+   "verified": true
+  },
+  "103": {
+   "solution": "lrullrruluuuuuurdduullllllllldrddddddldrrrrr",
+   "verified": true
+  },
+  "104": {
+   "solution": "ulllllluluurrddddlldddrrrrdrururrruulduulddd",
+   "verified": true
+  },
+  "105": {
+   "solution": "rudldldddullldluuuuuulldrrrrrrurulll",
+   "verified": true
+  },
+  "106": {
+   "solution": "uddruulllllllllldrdruuulurrrrrrrru",
+   "verified": true
+  },
+  "107": {
+   "solution": "ddrrullurllullllurrrrrdurrdddullllllldddlldd",
+   "verified": true
+  },
+  "108": {
+   "solution": "rrulllllldrrrrrddddruulllllldrrrdrrllllllldrrrrrrr",
+   "verified": true
+  },
+  "109": {
+   "solution": "uudrrdlllllllurruuullllurddrrdrdruuurrrdll",
+   "verified": true
+  },
+  "110": {
+   "solution": "lldluuuudrrrdrrrdluurulllrrrrrrrullllllluuullduld",
+   "verified": true
+  },
+  "111": {
+   "solution": "rddddluuruurrddrrrdlullluldduulluldddd",
+   "verified": true
+  },
+  "112": {
+   "solution": "lrrrrururrrrullllddddlllldddrruuuuuullluld",
+   "verified": true
+  },
+  "113": {
+   "solution": "uldddlddlddruudddlllllluuuuuulddurrrrrulurr",
+   "verified": true
+  },
+  "114": {
+   "solution": "drdllluurduurrruuuulllluldddddlduulluuu",
+   "verified": true
+  },
+  "115": {
+   "solution": "lulurrrrrllllullurrrrrrrrldrldldrddddrulllldrr",
+   "verified": true
+  },
+  "116": {
+   "solution": "dddurrrrulluruurddullullddddulddddrrulrul",
+   "verified": true
+  },
+  "117": {
+   "solution": "ddruluruuulururrdddldrrrrrrrlllllldrrrrrldrr",
+   "verified": true
+  },
+  "118": {
+   "solution": "ddrdlluurrrrrrruudddlddruuuudlllldrrddrdllllll",
+   "verified": true
+  },
+  "119": {
+   "solution": "rrrrrddddruudddlldldlluruuuddddruuuuuruullurrr",
+   "verified": true
+  },
+  "120": {
+   "solution": "duuldludddddddluluuuuddruuuudlllllrul",
+   "verified": true
+  }
+ }
+}

@@ -1,0 +1,132 @@
+/* Super Mushroom Rumble - presentation shell only. All game pixels are drawn on canvas. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  font-family: "Courier New", ui-monospace, monospace;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#frame {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+}
+
+#stage {
+  position: relative;
+  line-height: 0;
+  background: #000;
+  border: 2px solid #1c1c1c;
+  box-shadow: 0 0 0 2px #000, 0 8px 40px rgba(0, 0, 0, .9);
+  flex: 0 0 auto;
+}
+
+#screen {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #5c94fc;
+}
+
+/* CRT scanline overlay */
+#scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, .28) 0px,
+    rgba(0, 0, 0, .28) 1px,
+    rgba(0, 0, 0, 0) 1px,
+    rgba(0, 0, 0, 0) 3px
+  );
+  opacity: 1;
+  transition: opacity .15s linear;
+}
+#scanlines.off { opacity: 0; }
+
+#loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fcfcfc;
+  background: #000;
+  font-size: 12px;
+  letter-spacing: 3px;
+  line-height: 1;
+}
+#loading.gone { display: none; }
+
+/* ---- bottom info bar ---- */
+#bar {
+  width: 100%;
+  max-width: 768px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  color: #6f6f6f;
+  font-size: 10px;
+  letter-spacing: .5px;
+  line-height: 1.5;
+}
+#bar .hint b { color: #b9b9b9; }
+#bar .btns { display: flex; gap: 6px; }
+#bar button {
+  font: inherit;
+  letter-spacing: 1px;
+  color: #9a9a9a;
+  background: #101010;
+  border: 1px solid #2e2e2e;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+#bar button:hover { color: #fcfcfc; border-color: #5c94fc; }
+
+/* ---- touch controls ---- */
+#touch {
+  display: none;
+  width: 100%;
+  max-width: 768px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  user-select: none;
+  touch-action: none;
+}
+#touch .pad, #touch .acts { display: flex; gap: 10px; }
+.tbtn {
+  width: 54px;
+  height: 54px;
+  border-radius: 8px;
+  border: 2px solid #3a3a3a;
+  background: #141414;
+  color: #cfcfcf;
+  font: bold 16px/1 "Courier New", monospace;
+  cursor: pointer;
+}
+.tbtn.a { border-color: #7a1c00; background: #2a0a00; color: #ff8a6a; }
+.tbtn.b { border-color: #00501c; background: #00200c; color: #6ae08a; }
+.tbtn.down { width: 44px; height: 44px; align-self: center; }
+.tbtn:active, .tbtn.held { background: #2b2b2b; border-color: #5c94fc; color: #fff; }
+
+body.touch #touch { display: flex; }
+body.touch #bar .hint { display: none; }
+
+@media (max-width: 560px) {
+  #bar { font-size: 9px; }
+  .tbtn { width: 48px; height: 48px; }
+}

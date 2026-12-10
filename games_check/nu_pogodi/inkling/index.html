@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1c1430">
+<title>Ну, погоди! — Волк и Яйца</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#1c1430; font-family:'Segoe UI',system-ui,sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #wrap { position:relative; width:min(100vw, 480px); height:min(100dvh, 820px); }
+  canvas { width:100%; height:100%; display:block; border-radius:18px; background:#241a3d; touch-action:none; box-shadow:0 10px 50px rgba(0,0,0,.5); }
+  .overlay { position:absolute; inset:0; border-radius:18px; background:rgba(20,12,35,.86); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; padding:24px; z-index:5; }
+  .overlay.hidden { display:none; }
+  h1 { font-size:clamp(28px,8vw,44px); color:#ffd54a; letter-spacing:1px; text-shadow:0 3px 0 #7a4a00; }
+  .sub { color:#e8ddf5; font-size:14px; max-width:340px; line-height:1.45; }
+  .btn { background:#ffd54a; color:#3a2400; border:none; border-radius:14px; padding:14px 34px; font-size:18px; font-weight:800; cursor:pointer; font-family:inherit; box-shadow:0 4px 0 #b98a12; transition:transform .08s; }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 #b98a12; }
+  .btn.ghost { background:#3d2b5e; color:#e8ddf5; box-shadow:0 4px 0 #241636; font-size:15px; padding:12px 22px; }
+  .row { display:flex; gap:12px; }
+  .score-big { font-size:56px; font-weight:900; color:#fff; line-height:1; }
+  .score-lbl { color:#b9a8d8; font-size:13px; text-transform:uppercase; letter-spacing:2px; }
+  .best { color:#ffd54a; font-size:15px; font-weight:700; }
+  .hint { color:#9d8cc0; font-size:12px; line-height:1.5; }
+  #modeRow { display:flex; gap:10px; }
+  #modeRow button { flex:1; padding:10px; border-radius:12px; border:2px solid #3d2b5e; background:#2a1f45; color:#cfc2e8; font-weight:700; font-size:15px; cursor:pointer; font-family:inherit; }
+  #modeRow button.sel { border-color:#ffd54a; color:#ffd54a; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+
+  <div id="startOv" class="overlay">
+    <h1>Ну, погоди!</h1>
+    <div class="sub">Волк должен поймать яйца, скатывающиеся со всех лотков.<br>Попади корзиной под яйцо — но мимо зайца!</div>
+    <div id="modeRow">
+      <button data-mode="A" class="sel">Игра A<br><small>3 лотка</small></button>
+      <button data-mode="B">Игра B<br><small>4 лотка</small></button>
+    </div>
+    <button class="btn" id="startBtn">Играть</button>
+    <div class="hint">Свайп/тап по лотку — переместить Волка<br>← → или A/D на клавиатуре</div>
+  </div>
+
+  <div id="overOv" class="overlay hidden">
+    <h1>Яйцо разбилось!</h1>
+    <div class="score-big" id="finalScore">0</div>
+    <div class="score-lbl">яиц поймано</div>
+    <div class="best" id="bestLine">Рекорд: 0</div>
+    <button class="btn" id="retryBtn">Ещё раз</button>
+    <button class="btn ghost" id="menuBtn">Меню</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const startOv = document.getElementById('startOv');
+  const overOv = document.getElementById('overOv');
+  const modeRow = document.getElementById('modeRow');
+  const finalScoreEl = document.getElementById('finalScore');
+  const bestLine = document.getElementById('bestLine');
+
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const r = cv.getBoundingClientRect();
+    W = r.width; H = r.height;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+
+  const LANES = 4;
+  const laneCount = () => mode === 'A' ? 3 : 4;
+
+  let mode = 'A';
+  let state = 'menu'; // menu | playing | over
+  let score = 0, best = +(localStorage.getItem('nupogodi_best') || 0);
+  let wolfCol = 0, targetCol = 0;
+  let eggs = [], spawnTimer = 0, elapsed = 0, speed = 0, stun = 0, fracWolf = 0;
+  let laneSet = [0,1,2];
+  let particles = [];
+  let lastTs = 0;
+  let audioCtx = null;
+
+  function chooseLanes() {
+    if (mode === 'B') { laneSet = [0,1,2,3]; return; }
+    const off = Math.floor(Math.random() * 4);
+    laneSet = [0,1,2,3].filter(i => i !== off);
+  }
+
+  function startGame() {
+    chooseLanes();
+    score = 0; elapsed = 0; speed = 0; stun = 0; eggs = []; particles = [];
+    spawnTimer = 0.6;
+    wolfCol = laneSet[Math.floor(laneSet.length/2)];
+    targetCol = wolfCol;
+    fracWolf = wolfCol;
+    state = 'playing';
+    overOv.classList.add('hidden');
+    startOv.classList.add('hidden');
+    ensureAudio();
+  }
+
+  function endGame() {
+    state = 'over';
+    if (score > best) { best = score; localStorage.setItem('nupogodi_best', best); }
+    finalScoreEl.textContent = score;
+    bestLine.textContent = 'Рекорд: ' + best;
+    overOv.classList.remove('hidden');
+    beep(160, .35, 'sawtooth', .25);
+  }
+
+  // ---- audio ----
+  function ensureAudio() {
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function beep(freq, dur, type, vol) {
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || .2, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }
+
+  // ---- layout ----
+  function laneGeom(i) {
+    const n = LANES;
+    const margin = W * 0.06;
+    const usable = W - margin * 2;
+    const lw = usable / n;
+    return { x: margin + lw * i, w: lw, cx: margin + lw * (i + 0.5) };
+  }
+  const roostY = () => H * 0.09;
+  const wolfY = () => H * 0.82;
+
+  // ---- spawning ----
+  function spawnEgg() {
+    const col = laneSet[Math.floor(Math.random() * laneSet.length)];
+    const r = Math.random();
+    const isHare = r < 0.16; // distractor hare
+    eggs.push({ col, y: roostY() + 30, hare: isHare, speed: speed * (0.9 + Math.random() * 0.25), rot: 0 });
+  }
+
+  function update(dt) {
+    if (state !== 'playing') return;
+    elapsed += dt;
+    speed = 130 + Math.min(elapsed * 9, 330);
+    if (stun > 0) stun -= dt;
+
+    // wolf easing toward target column
+    fracWolf += (targetCol - fracWolf) * Math.min(1, dt * 14);
+    if (Math.abs(targetCol - fracWolf) < 0.02) fracWolf = targetCol;
+
+    spawnTimer -= dt;
+    const interval = Math.max(0.42, 0.95 - elapsed * 0.02);
+    if (spawnTimer <= 0) { spawnEgg(); spawnTimer = interval * (0.75 + Math.random() * 0.5); }
+
+    const wy = wolfY();
+    const catchY = wy - 10;
+    for (let i = eggs.length - 1; i >= 0; i--) {
+      const e = eggs[i];
+      e.y += e.speed * dt;
+      e.rot += dt * 3;
+      if (e.y >= catchY && e.y <= catchY + 60) {
+        // wolf's fractional column vs egg
+        if (Math.abs(fracWolf - e.col) < 0.5) {
+          if (e.hare) {
+            stun = 0.75;
+            beep(220, .3, 'square', .18);
+            spawnBurst(e.col, wy, '#e07040');
+            eggs.splice(i, 1);
+            continue;
+          } else {
+            score++;
+            beep(520 + Math.min(score * 12, 480), .12, 'sine', .22);
+            spawnBurst(e.col, wy, '#ffd54a');
+            eggs.splice(i, 1);
+            continue;
+          }
+        }
+      }
+      if (e.y > wy + 45) {
+        if (!e.hare) {
+          // miss!
+          spawnBurst(e.col, wy + 40, '#e05050');
+          endGame(); return;
+        } else {
+          eggs.splice(i, 1);
+        }
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+  function spawnBurst(col, y, color) {
+    const cx = laneGeom(col).cx;
+    for (let i = 0; i < 10; i++) {
+      particles.push({ x: cx, y: y, vx: (Math.random()-0.5)*260, vy: -Math.random()*260 - 60, life: 0.45 + Math.random()*0.3, color });
+    }
+  }
+
+  // ---- drawing ----
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // bg gradient
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#2b1f4d'); g.addColorStop(1, '#1a1230');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // decorative arcs
+    ctx.save();
+    ctx.globalAlpha = 0.05; ctx.fillStyle = '#ffd54a';
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(W*0.5, H*0.45, 60 + i*70, 0, Math.PI*2); ctx.fill(); }
+    ctx.restore();
+
+    for (let i = 0; i < LANES; i++) {
+      const { x, w, cx } = laneGeom(i);
+      const active = laneSet.includes(i);
+      // belt
+      ctx.fillStyle = active ? '#33254f' : '#241a38';
+      ctx.fillRect(x + 3, roostY() + 52, w - 6, wolfY() - roostY() - 60);
+      // belt ticks
+      ctx.strokeStyle = active ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.03)';
+      ctx.lineWidth = 2;
+      const off = (elapsed * speed * 0.6) % 26;
+      for (let y = roostY() + 52 + off - 26; y < wolfY() - 8; y += 26) {
+        ctx.beginPath(); ctx.moveTo(x + 6, y); ctx.lineTo(x + w - 6, y); ctx.stroke();
+      }
+      // roost (hen house)
+      if (active) drawRoost(cx, roostY());
+      else {
+        ctx.fillStyle = '#1a1230'; ctx.fillRect(cx - 16, roostY() - 14, 32, 22);
+      }
+    }
+
+    // eggs
+    for (const e of eggs) {
+      const cx = laneGeom(e.col).cx;
+      if (e.hare) drawHare(cx, e.y);
+      else drawEgg(cx, e.y, e.rot);
+    }
+
+    // particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life * 2);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // wolf
+    const wy = wolfY();
+    const wx = laneGeom(fracWolf).cx;
+    drawWolf(wx, wy, stun > 0);
+
+    // HUD
+    ctx.fillStyle = '#ffd54a';
+    ctx.font = '900 26px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(score, W/2, H * 0.045 + 6);
+    ctx.fillStyle = '#9d8cc0';
+    ctx.font = '600 11px system-ui';
+    ctx.fillText('РЕКОРД ' + best + '  ·  ИГРА ' + mode, W/2, H * 0.045 + 24);
+  }
+
+  function drawRoost(cx, y) {
+    ctx.fillStyle = '#6b3fa0';
+    ctx.beginPath();
+    ctx.moveTo(cx - 22, y + 12); ctx.lineTo(cx, y - 16); ctx.lineTo(cx + 22, y + 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4a2a73';
+    ctx.fillRect(cx - 18, y + 12, 36, 6);
+    ctx.fillStyle = '#ffd54a';
+    ctx.beginPath(); ctx.arc(cx, y + 4, 4, 0, Math.PI*2); ctx.fill();
+  }
+
+  function drawEgg(cx, y, rot) {
+    ctx.save();
+    ctx.translate(cx, y);
+    ctx.rotate(Math.sin(rot) * 0.4);
+    ctx.fillStyle = '#fff3d6';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9, 12, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = '#d9b96a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    ctx.beginPath(); ctx.ellipse(-3, -4, 2.6, 4, -0.4, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHare(cx, y) {
+    ctx.save();
+    ctx.translate(cx, y);
+    ctx.fillStyle = '#c9924f';
+    // ears
+    ctx.beginPath(); ctx.ellipse(-5, -16, 3.5, 11, -0.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5, -16, 3.5, 11, 0.2, 0, Math.PI*2); ctx.fill();
+    // body
+    ctx.beginPath(); ctx.ellipse(0, 2, 10, 11, 0, 0, Math.PI*2); ctx.fill();
+    // eye
+    ctx.fillStyle = '#221122';
+    ctx.beginPath(); ctx.arc(3, -2, 2, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWolf(wx, wy, dizzy) {
+    ctx.save();
+    ctx.translate(wx, wy);
+    // basket
+    ctx.fillStyle = '#8a5a2b';
+    ctx.beginPath();
+    ctx.moveTo(-26, 14); ctx.lineTo(26, 14); ctx.lineTo(18, 30); ctx.lineTo(-18, 30); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#5e3a17'; ctx.lineWidth = 2;
+    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i*11, 14); ctx.lineTo(i*8, 30); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-26, 20); ctx.lineTo(26, 20); ctx.stroke();
+    // body
+    ctx.fillStyle = dizzy ? '#8a7a96' : '#a89780';
+    ctx.beginPath(); ctx.ellipse(0, -4, 15, 18, 0, 0, Math.PI*2); ctx.fill();
+    // head
+    ctx.fillStyle = dizzy ? '#93829e' : '#b3a088';
+    ctx.beginPath(); ctx.arc(0, -26, 13, 0, Math.PI*2); ctx.fill();
+    // ears
+    ctx.beginPath(); ctx.moveTo(-11, -34); ctx.lineTo(-6, -46); ctx.lineTo(-1, -34); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(11, -34); ctx.lineTo(6, -46); ctx.lineTo(1, -34); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6f5b45';
+    ctx.beginPath(); ctx.moveTo(-9.5, -36); ctx.lineTo(-6.5, -43); ctx.lineTo(-4, -36); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(9.5, -36); ctx.lineTo(6.5, -43); ctx.lineTo(4, -36); ctx.closePath(); ctx.fill();
+    // snout
+    ctx.fillStyle = '#d8c8a8';
+    ctx.beginPath(); ctx.ellipse(0, -22, 6, 4.5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#221122';
+    ctx.beginPath(); ctx.arc(0, -24, 2.4, 0, Math.PI*2); ctx.fill();
+    // eyes
+    if (dizzy) {
+      ctx.strokeStyle = '#221122'; ctx.lineWidth = 1.6;
+      for (const ex of [-6, 6]) {
+        ctx.beginPath(); ctx.moveTo(ex-3, -30); ctx.lineTo(ex+3, -24); ctx.moveTo(ex+3, -30); ctx.lineTo(ex-3, -24); ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = '#221122';
+      ctx.beginPath(); ctx.arc(-5, -29, 2, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(5, -29, 2, 0, Math.PI*2); ctx.fill();
+    }
+    if (dizzy) {
+      ctx.fillStyle = '#ffd54a';
+      ctx.font = 'bold 14px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('★', -22, -40); ctx.fillText('★', 22, -40);
+    }
+    ctx.restore();
+  }
+
+  // ---- input ----
+  function wolfMoveTo(col) {
+    if (state !== 'playing') return;
+    if (stun > 0) return;
+    if (laneSet.includes(col)) targetCol = col;
+  }
+
+  function pointerToCol(clientX) {
+    const r = cv.getBoundingClientRect();
+    const x = clientX - r.left;
+    let best = 0, bd = 1e9;
+    for (let i = 0; i < LANES; i++) {
+      const d = Math.abs(laneGeom(i).cx - x);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    ensureAudio();
+    if (state !== 'playing') return;
+    wolfMoveTo(pointerToCol(e.clientX));
+  });
+  cv.addEventListener('pointermove', e => {
+    if (state !== 'playing' || e.buttons === 0) return;
+    wolfMoveTo(pointerToCol(e.clientX));
+  });
+
+  window.addEventListener('keydown', e => {
+    if (state !== 'playing') {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startGame(); }
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф') { e.preventDefault(); moveStep(-1); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'в' || e.key === 'В') { e.preventDefault(); moveStep(1); }
+  });
+
+  function moveStep(dir) {
+    const idx = laneSet.indexOf(targetCol);
+    const n = laneSet.indexOf(targetCol) + dir;
+    if (n >= 0 && n < laneSet.length) targetCol = laneSet[n];
+  }
+
+  // ---- UI wiring ----
+  modeRow.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    mode = b.dataset.mode;
+    modeRow.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+  });
+  document.getElementById('startBtn').addEventListener('click', () => { ensureAudio(); startGame(); });
+  document.getElementById('retryBtn').addEventListener('click', () => { ensureAudio(); startGame(); });
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    state = 'menu';
+    overOv.classList.add('hidden');
+    startOv.classList.remove('hidden');
+  });
+
+  // ---- loop ----
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+    lastTs = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  setTimeout(resize, 50);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

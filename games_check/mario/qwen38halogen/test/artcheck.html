@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>artcheck</title></head>
+<body><pre id="out">running</pre>
+<script>
+window.__ERR = [];
+window.onerror = function (m, s, l, c) { __ERR.push('ERR ' + m + ' @' + (s||'').split('/').pop() + ':' + l + ':' + c); };
+</script>
+<script src="../js/const.js"></script>
+<script src="../js/sprites.js"></script>
+<script src="../js/art_mario.js"></script>
+<script src="../js/art_enemies.js"></script>
+<script src="../js/art_tiles.js"></script>
+<script>
+(function () {
+  var log = [];
+  try {
+    var S = SMR.Sprites;
+    /* every character sprite in every palette it will be used with */
+    var names = ['m_small_stand','m_small_run0','m_small_run1','m_small_run2','m_small_jump','m_small_skid','m_small_dead',
+      'm_big_stand','m_big_run0','m_big_run1','m_big_run2','m_big_jump','m_big_skid','m_big_dead',
+      'goomba0','goomba1','goomba_squash','para0','para1','spkey0','spkey1','charger0','charger1',
+      'boss0','boss1','shroom','oneup','bloom','star','coin0','coin1','coin2','coin3','fire0','fire1','shard'];
+    var pals = ['mario','fire','luigi','star0','star5','field','cave','castle','spkey','wing','item','gold','ball','brick'];
+    var n = 0;
+    var WANT = {};
+    ['m_small_stand','m_small_run0','m_small_run1','m_small_run2','m_small_jump','m_small_skid','m_small_dead',
+     'goomba0','goomba1','goomba_squash','para0','para1','spkey0','spkey1','charger0','charger1',
+     'shroom','oneup','bloom','star','coin0','coin1','coin2','coin3'].forEach(function (k) { WANT[k] = [16, 16]; });
+    ['m_big_stand','m_big_run0','m_big_run1','m_big_run2','m_big_jump','m_big_skid','m_big_dead'].forEach(function (k) { WANT[k] = [16, 32]; });
+    ['boss0','boss1'].forEach(function (k) { WANT[k] = [32, 32]; });
+    ['fire0','fire1'].forEach(function (k) { WANT[k] = [8, 8]; });
+    WANT.shard = [8, 8];
+    names.forEach(function (nm) {
+      var sz = S.size(nm);
+      if (!sz) throw new Error('missing art: ' + nm);
+      if (WANT[nm] && (sz.w !== WANT[nm][0] || sz.h !== WANT[nm][1]))
+        throw new Error(nm + ' is ' + sz.w + 'x' + sz.h + ', want ' + WANT[nm].join('x'));
+      var wantPal = /^m_/.test(nm) ? ['mario','fire','luigi','star0','star5']
+        : /^(goomba|para|charger|boss)/.test(nm) ? ['field','cave','castle','wing']
+        : /^spkey/.test(nm) ? ['spkey']
+        : /^(shroom|oneup|bloom|star)/.test(nm) ? ['item']
+        : /^coin/.test(nm) ? ['gold']
+        : /^fire/.test(nm) ? ['ball'] : ['brick'];
+      wantPal.forEach(function (pl) { S.get(nm, pl); n++; });
+      log.push(nm + ' ' + sz.w + 'x' + sz.h);
+    });
+    /* tiles in all three themes */
+    var T = SMR.T, themes = ['overworld','underground','castle'];
+    ['GROUND','DIRT','BRICK','BRICKM','QUEST','QMUSH','QSTAR','QTEN','USED','STONE','CASTLE',
+     'PIPE_L','PIPE_R','PIPE_BL','PIPE_BR','WARP_L','WARP_R','LAVA','SPIKE','POLE','POLETOP','FLAG'].forEach(function (k) {
+      themes.forEach(function (th) { for (var f = 0; f < 4; f++) S.getTile(T[k], th, f); n++; });
+    });
+    /* decor */
+    themes.forEach(function (th) {
+      S.getDecor('hill', th, 80, 40); S.getDecor('bush', th, 48, 17);
+      S.getDecor('cloud', th, 48, 28); S.getDecor('rock', th, 48, 32);
+      S.getDecor('castle', th, 80, 80); S.getDecor('flagbig', th, 26, 20); n += 5;
+    });
+    log.push('baked ' + n + ' surfaces OK');
+  } catch (e) { __ERR.push('THROW ' + (e && e.message ? e.message : e)); }
+  document.getElementById('out').textContent =
+    (window.__ERR.length ? window.__ERR.join('\n') + '\n' : '') + log.join('\n') +
+    '\nRESULT ' + (window.__ERR.length ? 'FAIL' : 'PASS');
+  document.title = window.__ERR.length ? 'FAIL' : 'PASS';
+})();
+</script></body></html>

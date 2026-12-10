@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#202020}canvas{image-rendering:pixelated}</style></head>
+<body><canvas id="c"></canvas>
+<script src="../js/const.js"></script>
+<script src="../js/sprites.js"></script>
+<script src="../js/art_mario.js"></script>
+<script src="../js/art_enemies.js"></script>
+<script src="../js/art_tiles.js"></script>
+<script>
+var S = SMR.Sprites, P = SMR.PAL, c = document.getElementById('c'), x = c.getContext('2d');
+var Z = 4, ROWS = 9, CW = 12;
+c.width = CW * 20 * Z; c.height = ROWS * 22 * Z;
+x.imageSmoothingEnabled = false;
+function cell(col, row, label, draw) {
+  var px = col * 20 * Z, py = row * 22 * Z;
+  x.fillStyle = '#3a3a3a'; x.fillRect(px, py, 20 * Z, 22 * Z);
+  x.fillStyle = '#5c94fc'; x.fillRect(px + 2, py + 2, 20 * Z - 4, 17 * Z);
+  x.save(); x.translate(px + 2 * Z, py + 2 * Z); x.scale(Z, Z); draw(); x.restore();
+  x.fillStyle = '#ddd'; x.font = '9px monospace'; x.fillText(label, px + 3, py + 21 * Z - 2);
+}
+function spr(n, p) { return function () { x.drawImage(S.get(n, p), 0, 0); }; }
+function tile(t, th, f) { return function () { x.drawImage(S.getTile(t, th, f || 0), 0, 0); }; }
+function big(n, p) { return function () { x.save(); x.scale(1, 1); x.drawImage(S.get(n, p), 0, -8); x.restore(); }; }
+
+var i = 0;
+/* row of mario */
+[['m_small_stand','mario'],['m_small_run0','mario'],['m_small_run1','mario'],['m_small_run2','mario'],
+ ['m_small_jump','mario'],['m_small_skid','mario'],['m_small_dead','mario'],['m_small_stand','fire'],
+ ['m_small_stand','luigi'],['m_small_stand','star2'],['m_small_stand','star4'],['m_small_stand','gold']].forEach(function (a) {
+  cell(i++, 0, a[0].replace('m_small_','')+':'+a[1], spr(a[0], a[1]));
+});
+i = 0;
+[['m_big_stand','mario'],['m_big_run0','mario'],['m_big_run1','mario'],['m_big_run2','mario'],
+ ['m_big_jump','mario'],['m_big_skid','mario'],['m_big_stand','fire'],['m_big_stand','star0'],
+ ['m_big_stand','luigi'],['m_big_dead','mario'],['',''],['','']].forEach(function (a) {
+  if (a[0]) cell(i++, 1, a[0].replace('m_big_','')+':'+a[1], function(){ x.drawImage(S.get(a[0],a[1]), 0, -8); });
+  else { x.fillStyle='#3a3a3a'; x.fillRect(i*20*Z, 1*22*Z, 20*Z, 22*Z); i++; }
+});
+i = 0;
+[['goomba0','field'],['goomba1','field'],['goomba_squash','field'],['goomba0','cave'],['goomba0','castle'],
+ ['para0','wing'],['para1','wing'],['spkey0','spkey'],['spkey1','spkey'],['charger0','field'],['charger1','field'],
+ ['boss0','field']].forEach(function (a) { cell(i++, 2, a[0]+':'+a[1], spr(a[0], a[1])); });
+i = 0;
+[['shroom','item'],['oneup','item'],['bloom','item'],['star','gold'],['coin0','gold'],['coin1','gold'],
+ ['coin2','gold'],['coin3','gold'],['fire0','ball'],['fire1','ball'],['shard','brick'],['','']].forEach(function (a) {
+  if (a[0]) cell(i++, 3, a[0], spr(a[0], a[1])); else { x.fillStyle='#3a3a3a'; x.fillRect(i*20*Z,3*22*Z,20*Z,22*Z); i++; }
+});
+i = 0;
+[[SMR.T.GROUND,'overworld'],[SMR.T.BRICK,'overworld'],[SMR.T.QUEST,'overworld',0],[SMR.T.QUEST,'overworld',2],
+ [SMR.T.USED,'overworld'],[SMR.T.STONE,'overworld'],[SMR.T.PIPE_L,'overworld'],[SMR.T.PIPE_R,'overworld'],
+ [SMR.T.PIPE_BL,'overworld'],[SMR.T.CASTLE,'overworld'],[SMR.T.LAVA,'castle',0],[SMR.T.SPIKE,'castle']].forEach(function (a) {
+  cell(i++, 4, 'tile '+a[0]+' '+a[1], tile(a[0], a[1], a[2]));
+});
+i = 0;
+[[SMR.T.GROUND,'underground'],[SMR.T.BRICK,'underground'],[SMR.T.STONE,'underground'],[SMR.T.CASTLE,'castle'],
+ [SMR.T.POLE,'overworld'],[SMR.T.POLETOP,'overworld'],[SMR.T.FLAG,'overworld'],[SMR.T.DIRT,'overworld'],
+ ['',''],['',''],['',''],['','']].forEach(function (a) {
+  if (a[0]) cell(i++, 5, 'tile '+a[0]+' '+a[1], tile(a[0], a[1], 0)); else { x.fillStyle='#3a3a3a'; x.fillRect(i*20*Z,5*22*Z,20*Z,22*Z); i++; }
+});
+/* decor row */
+function dec(n, w, h, th) { return function () { x.drawImage(S.getDecor(n, th, w, h), 0, 0); }; }
+cell(0, 6, 'hill 80x40', dec('hill', 80, 40, 'overworld'));
+cell(5, 6, 'bush 48x17', dec('bush', 48, 17, 'overworld'));
+cell(0, 7, 'cloud 48x28', dec('cloud', 48, 28, 'overworld'));
+cell(5, 7, 'castle 80x80', dec('castle', 80, 80, 'overworld'));
+cell(0, 8, 'hill cave', dec('hill', 80, 40, 'underground'));
+cell(5, 8, 'bush castle', dec('bush', 48, 17, 'castle'));
+document.title = 'SHEET OK';
+</script></body></html>

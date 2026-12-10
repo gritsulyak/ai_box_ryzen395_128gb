@@ -12,7 +12,7 @@ start/stop/status/bench scripts:
 |---|---|---|
 | `qwen3.8-flash-next/` | Qwen3.8-Flash-Next UD-Q4_K_XL, Vulkan llama.cpp (port 8080) | `scripts/download_model.sh` |
 | `ornith-1.5-122b/` | Ornith-1.5-122B Q4_K_M (8081) | `scripts/download_model.sh` |
-| `qwen3.8-27b-opencode/` | Qwen3.8-27B + OpenCode LoRA, Gufo/ROCm (8082) | `scripts/download_model.sh` |
+| `qwen3.8-27b/` | Qwen3.8-27B UD-Q4_K_XL, Gufo/ROCm + DFlash2 (8082) | `scripts/download_model.sh` |
 | `qwen4-35b-a3b/` | Qwen4-35B-A3B, Gufo/ROCm (8083) | `scripts/download_model.sh` |
 | `qwen3.8-flash-next-halogen/` | Flash-Next on Gufo/Halogen (8731) | reuses Flash-Next GGUF, or `MODE=hgn` downloads its own |
 | `inkling-2-mini/` | Inkling-2-Mini, Gufo/ROCm (8084) | `scripts/download_model.sh` |

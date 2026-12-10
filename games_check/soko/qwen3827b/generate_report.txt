@@ -1,0 +1,7 @@
+seed=20261209
+workers=14
+levels=120
+optimal_pushes min=1 max=21 avg=12.5
+boxes per level min=1 max=6
+elapsed=554s
+all levels: A* optimal solution found + forward replay OK

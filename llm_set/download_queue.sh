@@ -32,7 +32,7 @@ run_one () {
   fi
 }
 
-run_one "Qwen3.8-27B+OpenCode-LoRA" "qwen3.8-27b-opencode" || true
+run_one "Qwen3.8-27B Q4" "qwen3.8-27b" || true
 run_one "Ornith-1.5-122B" "ornith-1.5-122b" || true
 
 echo "[$(date -Is)] QUEUE COMPLETE"

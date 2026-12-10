@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>scale</title></head>
+<body style="margin:0;background:#000">
+<iframe id="f" style="border:0;display:block" src="../index.html"></iframe>
+<pre id="out"></pre>
+<script>
+/* Checks the integer-scaling maths for a set of viewport sizes by loading the
+   real page in iframes of that size. */
+const SIZES = [[1280, 720], [1920, 1080], [800, 600], [500, 900], [320, 480], [257, 241]];
+const out = document.getElementById('out');
+const lines = [];
+let i = 0;
+function next() {
+  if (i >= SIZES.length) {
+    const bad = lines.filter(l => l.startsWith('FAIL'));
+    out.textContent = lines.join('\n') + '\n\n' +
+      (bad.length ? 'RESULT FAIL' : 'RESULT PASS');
+    document.title = bad.length ? 'FAIL' : 'PASS';
+    return;
+  }
+  const [w, h] = SIZES[i++];
+  const f = document.getElementById('f');
+  f.style.width = w + 'px'; f.style.height = h + 'px';
+  setTimeout(() => {
+    const d = f.contentDocument;
+    /* headless virtual time does not always deliver the resize, so ask
+       for one and force a layout first */
+    void d.body.offsetHeight;
+    f.contentWindow.dispatchEvent(new f.contentWindow.Event('resize'));
+    const cv = d.getElementById('screen');
+    const cw = parseFloat(cv.style.width), ch = parseFloat(cv.style.height);
+    const s = cw / 256;
+    const iw = f.contentWindow.innerWidth, ih = f.contentWindow.innerHeight;
+    const bar = d.getElementById('bar');
+    let want = Math.floor(Math.min(Math.max(160, iw - 20) / 256,
+      Math.max(150, ih - (bar ? bar.offsetHeight : 0) - 26) / 240));
+    want = Math.max(1, Math.min(6, want));
+    const ok = cw > 0 && s === Math.round(s) && ch === s * 240 && s === want;
+    lines.push((ok ? 'ok   ' : 'FAIL ') + w + 'x' + h +
+      ' -> inner ' + iw + 'x' + ih + ' css ' + cv.style.width + 'x' + cv.style.height +
+      ' scale ' + s + ' want ' + want +
+      ' errors=' + ((f.contentWindow.SMR && f.contentWindow.SMR.frameErrors) || 0));
+    next();
+  }, 700);
+}
+addEventListener('load', next);
+</script>
+</body>
+</html>

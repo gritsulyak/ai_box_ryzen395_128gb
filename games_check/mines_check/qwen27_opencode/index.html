@@ -243,9 +243,23 @@
     if (over) return;
     if (!minesPlaced) { placeMines(i); startTimer(); }
     const cell = cells[i];
-    if (cell.revealed || cell.flagged) return;
+    if (cell.flagged) return;
+    if (cell.revealed) { chord(i); return; }
     if (cell.mine) { lose(i); return; }
     reveal(i);
+    if (!checkWin()) render();
+  }
+
+  function chord(i) {
+    const r = Math.floor(i / SIZE), c = i % SIZE;
+    const ns = neighbors(r, c);
+    if (ns.filter(n => cells[n].flagged).length !== cells[i].adj) return;
+    for (const n of ns) {
+      const nc = cells[n];
+      if (nc.flagged || nc.revealed) continue;
+      if (nc.mine) { lose(n); return; }
+      reveal(n);
+    }
     if (!checkWin()) render();
   }
 

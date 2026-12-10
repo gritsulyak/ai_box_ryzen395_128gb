@@ -58,7 +58,7 @@ for p in 8080 8081 8082 8083; do
   if curl -sf --max-time 2 "http://127.0.0.1:$p/health" >/dev/null 2>&1; then
     echo "WARNING: a server is healthy on port $p. halogen needs ~92 GiB of the 122 GB pool."
     if [ "${STOP_OTHERS:-0}" = "1" ]; then
-      for d in qwen3.8-flash-next ornith-1.5-122b qwen3.8-27b-opencode qwen4-35b-a3b; do
+      for d in qwen3.8-flash-next ornith-1.5-122b qwen3.8-27b qwen4-35b-a3b; do
         if [ -x "$ROOT/../$d/scripts/stop.sh" ]; then "$ROOT/../$d/scripts/stop.sh" || true; fi
       done
       break

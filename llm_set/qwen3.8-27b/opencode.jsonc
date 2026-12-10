@@ -1,0 +1,32 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "qwen27-local": {
+      "name": "Qwen3.8-27B Q4 (local Gufo/ROCm + DFlash2)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8082/v1"
+      },
+      "models": {
+        "qwen3.8-27b": {
+          "name": "Qwen3.8-27B Q4 DFlash2 (fast)",
+          "settings": {
+            "reasoningEffort": "none"
+          },
+          "limit": {
+            "context": 262144,
+            "output": 8192
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content"
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"]
+          }
+        }
+      }
+    }
+  }
+}

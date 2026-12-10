@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>SokoBan</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:radial-gradient(1200px 800px at 50% -10%, #22304d, #101623 60%);
+  color:#eef2f8;display:flex;justify-content:center;overflow-x:hidden}
+#app{width:100%;max-width:760px;padding:16px;position:relative}
+.screen{display:none;flex-direction:column;align-items:center;gap:14px;
+  min-height:calc(100vh - 32px);padding-top:8px}
+.screen.active{display:flex}
+h1{font-size:clamp(40px,9vw,64px);letter-spacing:6px}
+h1 span{color:var(--acc,#ffd257)}
+h2{font-size:24px;letter-spacing:1px}
+.sub{opacity:.75;font-size:14px;text-align:center}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;cursor:pointer;border:none;border-radius:12px;padding:10px 18px;
+  background:#2a3550;color:#eef2f8;transition:transform .05s, background .15s}
+button:hover{background:#37456b}
+button:active{transform:scale(.96)}
+.big{background:var(--acc,#ffd257);color:#1a2030;font-weight:700;font-size:18px;padding:12px 34px}
+.back{position:absolute;top:10px;left:10px;width:40px;height:40px;border-radius:50%;font-size:20px;padding:0;z-index:2}
+#char-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;width:100%;padding:44px 0 0}
+.char{background:#1b2437;border:2px solid transparent;border-radius:16px;padding:12px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}
+.char:hover{background:#232f49}
+.char.sel{border-color:var(--acc,#ffd257)}
+.char canvas{width:76px;height:76px}
+.char .nm{font-weight:600;font-size:14px}
+.char .ds{font-size:11px;opacity:.65;text-align:center}
+#lvl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));
+  gap:8px;width:100%;padding-top:36px}
+.lvl{padding:8px 4px;border-radius:10px;font-weight:700;background:#222d47;
+  display:flex;flex-direction:column;align-items:center;gap:2px}
+.lvl:hover{background:#2d3b60}
+.lvl .st{font-size:10px;color:#ffd257;letter-spacing:1px}
+.lvl .st .off{color:#454f70}
+#hud{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hud-mid{display:flex;flex-direction:column;align-items:center}
+#hud-name{font-weight:700}
+.counters{font-size:12px;opacity:.85;display:flex;gap:12px}
+#canvas-wrap{display:flex;justify-content:center;flex:1;align-items:center;width:100%}
+canvas#cv{touch-action:none;border-radius:8px;box-shadow:0 10px 40px #0008}
+.overlay{position:fixed;inset:0;background:#000a;display:none;align-items:center;
+  justify-content:center;z-index:9}
+.overlay.on{display:flex}
+.panel{background:#1b2437;border-radius:18px;padding:26px 30px;display:flex;
+  flex-direction:column;align-items:center;gap:14px;box-shadow:0 20px 60px #000a}
+#win-stars{font-size:40px;color:#ffd257;letter-spacing:6px}
+#win-stats{font-size:14px;opacity:.85;text-align:center}
+.theme-line{font-size:13px;opacity:.7;padding-bottom:50px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="scr-home" class="screen active">
+    <h1>SOKO<span>BAN</span></h1>
+    <p class="sub">6 heroes &middot; 120 levels &middot; every level verified solvable</p>
+    <div class="btns">
+      <button class="big" id="b-play">&#9654; Play</button>
+      <button id="b-sound">&#128266; Sound</button>
+    </div>
+  </section>
+
+  <section id="scr-char" class="screen">
+    <h2>Choose your hero</h2>
+    <div id="char-grid"></div>
+    <button class="back" data-back="home" title="Back">&#8592;</button>
+  </section>
+
+  <section id="scr-levels" class="screen">
+    <h2>Choose a level</h2>
+    <div id="lvl-grid"></div>
+    <div class="theme-line" id="lvl-theme-line"></div>
+    <button class="back" data-back="char" title="Change hero">&#8592;</button>
+  </section>
+
+  <section id="scr-game" class="screen">
+    <div id="hud">
+      <button id="b-back" title="Levels">&#8592;</button>
+      <div id="hud-mid">
+        <span id="hud-name"></span>
+        <div class="counters">
+          <span id="hud-moves">moves 0</span>
+          <span id="hud-pushes">pushes 0</span>
+        </div>
+      </div>
+      <div class="btns">
+        <button id="b-undo" title="Undo (Z)">&#10226;</button>
+        <button id="b-restart" title="Restart (R)">&#8634;</button>
+      </div>
+    </div>
+    <div id="canvas-wrap"><canvas id="cv"></canvas></div>
+    <div id="win" class="overlay">
+      <div class="panel">
+        <div id="win-stars"></div>
+        <div id="win-stats"></div>
+        <div class="btns">
+          <button id="w-replay">&#8634; Replay</button>
+          <button id="w-next">Next &#8594;</button>
+          <button id="w-levels">Levels</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+"use strict";
+/* ---------------- level data (inlined by build.py) ---------------- */
+const LEVELS = [{"id":1,"name":"First Push","map":["#####","#@$.#","#####"],"optimal_pushes":1,"optimal_moves":1},{"id":2,"name":"Walk Around","map":["#######","#@    #","# $ . #","#######"],"optimal_pushes":2,"optimal_moves":3},{"id":3,"name":"Straight Shot","map":["########","#      #","#  .   #","#      #","#  $   #","#  @   #","#      #","########"],"optimal_pushes":2,"optimal_moves":2},{"id":4,"name":"Two Boxes","map":["########","#      #","# $  . #","# @    #","#  $ . #","#      #","########"],"optimal_pushes":5,"optimal_moves":11},{"id":5,"name":"Get Behind","map":["#########","#       #","# $ . @ #","# $ .   #","#       #","#########"],"optimal_pushes":4,"optimal_moves":14},{"id":6,"name":"Long Hall","map":["##########","#        #","# $    . #","#  @  #  #","# $    . #","#  #     #","#        #","##########"],"optimal_pushes":10,"optimal_moves":20},{"id":7,"name":"Three Down","map":["#########","#       #","# $ $ $ #","# . . . #","#   @   #","#       #","#########"],"optimal_pushes":3,"optimal_moves":14},{"id":8,"name":"Pillar Room","map":["#########","#       #","# $ # $ #","#   #   #","# . # . #","#   @   #","#   $ . #","#       #","#########"],"optimal_pushes":6,"optimal_moves":20},{"id":9,"name":"Crossing","map":["#########","#       #","# $ $ . #","# @     #","# . $ . #","#       #","#########"],"optimal_pushes":6,"optimal_moves":14},{"id":10,"name":"Four Lanes","map":["##########","#        #","# $    . #","#        #","# $    . #","#   @    #","# $    . #","#        #","# $    . #","##########"],"optimal_pushes":20,"optimal_moves":47},{"id":11,"name":"Center Four","map":["##########","#        #","# $    $ #","#   ..   #","#   ..   #","# $    $ #","#   @    #","#        #","##########"],"optimal_pushes":12,"optimal_moves":34},{"id":12,"name":"Grand Finale","map":["###########","#         #","# $ $ . . #","#   @     #","# . . $ $ #","#         #","###########"],"optimal_pushes":8,"optimal_moves":22},{"id":13,"name":"Level 13","map":["########","# . $@ #","#  #   #","#  $   #","#    . #","#      #","########"],"optimal_pushes":5,"optimal_moves":14},{"id":14,"name":"Level 14","map":["########","#  #   #","#.     #","#.  $  #","# $@## #","#      #","########"],"optimal_pushes":6,"optimal_moves":14},{"id":15,"name":"Level 15","map":["########","#    . #","###    #","#   .$@#","# $   ##","#      #","########"],"optimal_pushes":5,"optimal_moves":16},{"id":16,"name":"Level 16","map":["########","#      #","# $    #","#      #","# #@$ .#","##    .#","########"],"optimal_pushes":9,"optimal_moves":19},{"id":17,"name":"Level 17","map":["########","#      #","#  # $@#","# . .$##","#  #   #","#      #","########"],"optimal_pushes":7,"optimal_moves":18},{"id":18,"name":"Level 18","map":["########","#    . #","# @    #","# $    #","#    $ #","#   .  #","########"],"optimal_pushes":7,"optimal_moves":14},{"id":19,"name":"Level 19","map":["########","#.     #","#      #","# #$.# #","# $@ # #","#      #","########"],"optimal_pushes":7,"optimal_moves":13},{"id":20,"name":"Level 20","map":["########","# #   ##","#@$  $ #","#      #","# #.   #","#    . #","########"],"optimal_pushes":6,"optimal_moves":16},{"id":21,"name":"Level 21","map":["#########","#       #","#     . #","# $ # . #","# @ # $ #","#       #","#########"],"optimal_pushes":6,"optimal_moves":12},{"id":22,"name":"Level 22","map":["#########","#.    # #","#. $@ # #","#       #","# $     #","#       #","#########"],"optimal_pushes":6,"optimal_moves":13},{"id":23,"name":"Level 23","map":["#########","#  #    #","#     ..#","#       #","#    $$ #","#    @  #","#########"],"optimal_pushes":6,"optimal_moves":12},{"id":24,"name":"Level 24","map":["#########","#       #","#.$@  $ #","#       #","#       #","#   .   #","#########"],"optimal_pushes":6,"optimal_moves":13},{"id":25,"name":"Level 25","map":["#########","#       #","# @$ $  #","#   $.  #","#   . . #","#       #","#########"],"optimal_pushes":7,"optimal_moves":15},{"id":26,"name":"Level 26","map":["#########","# ...$  #","# @     #","# $  #  #","#       #","# $     #","#       #","#########"],"optimal_pushes":8,"optimal_moves":22},{"id":27,"name":"Level 27","map":["#########","#    . .#","#    $  #","#  .    #","#   #   #","# $  #$ #","#     @ #","#########"],"optimal_pushes":9,"optimal_moves":23},{"id":28,"name":"Level 28","map":["#########","#.     ##","#  $    #","#       #","#       #","# $ $. ##","# @   . #","#########"],"optimal_pushes":9,"optimal_moves":21},{"id":29,"name":"Level 29","map":["#########","#       #","#  . .  #","#  . $$ #","#   $ # #","#  #@   #","#       #","#########"],"optimal_pushes":7,"optimal_moves":18},{"id":30,"name":"Level 30","map":["#########","#       #","# @   . #","# $  $  #","# .     #","#       #","# $   .##","#########"],"optimal_pushes":7,"optimal_moves":15},{"id":31,"name":"Level 31","map":["#########","#       #","##      #","# $@    #","# .$    #","#       #","# $   ..#","#########"],"optimal_pushes":11,"optimal_moves":24},{"id":32,"name":"Level 32","map":["#########","#    .  #","#    .  #","# $     #","#    #  #","#   $   #","#   @ $.#","#########"],"optimal_pushes":10,"optimal_moves":20},{"id":33,"name":"Level 33","map":["#########","#       #","# $ $ . #","#    .$ #","#    .@ #","#       #","#       #","#########"],"optimal_pushes":8,"optimal_moves":19},{"id":34,"name":"Level 34","map":["#########","#       #","##      #","#    . .#","#       #","# $$    #","##@$ .  #","#########"],"optimal_pushes":13,"optimal_moves":23},{"id":35,"name":"Level 35","map":["#########","#       #","#   @$  #","# #    .#","#     $ #","# $   ..#","#       #","#########"],"optimal_pushes":9,"optimal_moves":22},{"id":36,"name":"Level 36","map":["#########","#    .  #","#   $  .#","#      .#","#     # #","#@$  $  #","#       #","#########"],"optimal_pushes":14,"optimal_moves":27},{"id":37,"name":"Level 37","map":["#########","# @     #","# $ #$#$#","# .     #","# .    .#","#     # #","#       #","#########"],"optimal_pushes":8,"optimal_moves":17},{"id":38,"name":"Level 38","map":["#########","#       #","# .     #","# . $ # #","#       #","# .$  $ #","#  @    #","#########"],"optimal_pushes":10,"optimal_moves":20},{"id":39,"name":"Level 39","map":["#########","#       #","#     $ #","#      ##","#  $  $@#","#  ...  #","#       #","#########"],"optimal_pushes":8,"optimal_moves":20},{"id":40,"name":"Level 40","map":["#########","#  .    #","#  $    #","# $@    #","#    $  #","#.      #","#.      #","#########"],"optimal_pushes":10,"optimal_moves":19},{"id":41,"name":"Level 41","map":["##########","#    #   #","# @      #","# $  . $ #","#  #     #","#   .  $ #","#   .    #","##########"],"optimal_pushes":10,"optimal_moves":23},{"id":42,"name":"Level 42","map":["##########","# $     .#","#    .   #","#     $  #","#     .$@#","#        #","# #      #","##########"],"optimal_pushes":9,"optimal_moves":23},{"id":43,"name":"Level 43","map":["##########","#    $  .#","# .      #","# $      #","# @   $  #","# .      #","# ##    ##","##########"],"optimal_pushes":9,"optimal_moves":18},{"id":44,"name":"Level 44","map":["##########","#  ..  $ #","#@$.     #","#        #","#     $  #","#        #","#        #","##########"],"optimal_pushes":10,"optimal_moves":25},{"id":45,"name":"Level 45","map":["##########","# .#  #  #","##$     .#","# @   .  #","#  $     #","#     $  #","#        #","##########"],"optimal_pushes":10,"optimal_moves":16},{"id":46,"name":"Level 46","map":["##########","# $  . . #","#    . $@#","#        #","#        #","#  $     #","#        #","##########"],"optimal_pushes":9,"optimal_moves":25},{"id":47,"name":"Level 47","map":["##########","#   ..   #","#    @$. #","#        #","# $      #","# $      #","#        #","##########"],"optimal_pushes":13,"optimal_moves":27},{"id":48,"name":"Level 48","map":["##########","#        #","#   $    #","#       .#","#      $ #","#        #","#  @$..  #","##########"],"optimal_pushes":9,"optimal_moves":19},{"id":49,"name":"Level 49","map":["##########","#        #","#        #","#    $   #","#        #","# $@$... #","# $   .  #","##########"],"optimal_pushes":13,"optimal_moves":29},{"id":50,"name":"Level 50","map":["##########","#    .   #","# #  . $ #","# @$.    #","# $#     #","#     .$ #","#        #","##########"],"optimal_pushes":10,"optimal_moves":31},{"id":51,"name":"Level 51","map":["##########","#       ##","# . ..   #","#        #","#      $ #","# @    $.#","# $    $ #","#   #    #","##########"],"optimal_pushes":16,"optimal_moves":37},{"id":52,"name":"Level 52","map":["##########","#        #","#    $   #","#      $ #","#        #","#        #","#  @$. . #","# .$ . # #","##########"],"optimal_pushes":10,"optimal_moves":27},{"id":53,"name":"Level 53","map":["##########","#        #","# $@$... #","# $ .    #","#        #","# $      #","#        #","#        #","##########"],"optimal_pushes":15,"optimal_moves":31},{"id":54,"name":"Level 54","map":["##########","#        #","#   $..  #","# $ #.  .#","#        #","#    $# $#","#    @   #","#        #","##########"],"optimal_pushes":10,"optimal_moves":29},{"id":55,"name":"Level 55","map":["##########","# $    . #","#   $    #","# #      #","#     #  #","#  .$    #","# .   @$ #","## .     #","##########"],"optimal_pushes":17,"optimal_moves":35},{"id":56,"name":"Level 56","map":["##########","#    .   #","#    $ $ #","# .  @   #","# . $    #","# .      #","# $      #","#        #","##########"],"optimal_pushes":10,"optimal_moves":22},{"id":57,"name":"Level 57","map":["##########","#        #","#@$      #","#$     $ #","# $      #","#.   .   #","#    .   #","#.       #","##########"],"optimal_pushes":17,"optimal_moves":33},{"id":58,"name":"Level 58","map":["##########","#        #","#     .. #","#   . $  #","# $ . @  #","#   $# # #","#  $     #","#     #  #","##########"],"optimal_pushes":13,"optimal_moves":28},{"id":59,"name":"Level 59","map":["##########","#    #   #","#      $@#","#        #","#   $ $  #","#. . .   #","#    $.  #","#    #   #","##########"],"optimal_pushes":14,"optimal_moves":27},{"id":60,"name":"Level 60","map":["##########","#        #","# $    $ #","#        #","# .  .   #","# .  . $ #","#    $   #","#    @   #","##########"],"optimal_pushes":12,"optimal_moves":31},{"id":61,"name":"Level 61","map":["###########","#   @     #","#   $   $.#","#         #","#        .#","#       $.#","#   $   . #","#         #","###########"],"optimal_pushes":13,"optimal_moves":26},{"id":62,"name":"Level 62","map":["###########","#         #","# .     # #","# $  $    #","# .  @    #","# .    $  #","# $.      #","#         #","###########"],"optimal_pushes":11,"optimal_moves":28},{"id":63,"name":"Level 63","map":["###########","#  #      #","#       $ #","# .       #","#  $ ..$  #","#         #","#  .  $@  #","#         #","###########"],"optimal_pushes":11,"optimal_moves":27},{"id":64,"name":"Level 64","map":["###########","#         #","#    $@ $ #","#.  $  .  #","#  .    # #","# $    .  #","#         #","#         #","###########"],"optimal_pushes":12,"optimal_moves":29},{"id":65,"name":"Level 65","map":["###########","#  @$  .  #","#        .#","#        .#","#        .#","#         #","#     $ $$#","#         #","###########"],"optimal_pushes":16,"optimal_moves":36},{"id":66,"name":"Level 66","map":["###########","#  ..     #","#         #","#       $ #","#   $ $.  #","#      .  #","#    $    #","#    @    #","###########"],"optimal_pushes":14,"optimal_moves":27},{"id":67,"name":"Level 67","map":["###########","#         #","#        ##","#  $      #","#         #","#       . #","#    $. # #","#  .. $@$ #","###########"],"optimal_pushes":15,"optimal_moves":28},{"id":68,"name":"Level 68","map":["###########","#         #","# .     . #","# $     . #","# @     $ #","# $       #","# .$      #","#         #","###########"],"optimal_pushes":12,"optimal_moves":24},{"id":69,"name":"Level 69","map":["###########","#     ..  #","#         #","#      $  #","# $  #    #","#  #    # #","#  @$  .$ #","#     .   #","###########"],"optimal_pushes":13,"optimal_moves":33},{"id":70,"name":"Level 70","map":["###########","#  .  .   #","# .    $  #","#   $@    #","#         #","#     # $ #","#  $      #","#        .#","###########"],"optimal_pushes":13,"optimal_moves":33},{"id":71,"name":"Level 71","map":["###########","# . . $@  #","#      #$ #","#         #","#     $   #","#         #","#  .$ #   #","#        .#","###########"],"optimal_pushes":16,"optimal_moves":30},{"id":72,"name":"Level 72","map":["###########","#  #      #","# $  .    #","#   .  $  #","#.  #     #","#  .      #","#  $  $   #","# #   @   #","###########"],"optimal_pushes":12,"optimal_moves":31},{"id":73,"name":"Level 73","map":["###########","#     .   #","#   $.    #","#    .$   #","# @ .     #","# $$      #","#         #","#.     $  #","###########"],"optimal_pushes":16,"optimal_moves":36},{"id":74,"name":"Level 74","map":["###########","#         #","#  .$@  $ #","#   #  #$ #","# $       #","#  $. .   #","# #       #","#  . .    #","###########"],"optimal_pushes":18,"optimal_moves":42},{"id":75,"name":"Level 75","map":["###########","#         #","#.. .   $ #","#   $ $ @ #","# $ .   $ #","#       . #","#         #","#         #","###########"],"optimal_pushes":14,"optimal_moves":25},{"id":76,"name":"Level 76","map":["###########","#         #","#  . $ .  #","#     ..  #","# $ @  $  #","#   $     #","# .       #","#   $     #","#         #","###########"],"optimal_pushes":13,"optimal_moves":34},{"id":77,"name":"Level 77","map":["###########","#..  $    #","# #       #","#      $ .#","#  @$  .  #","#     $   #","#     . $ #","#  #      #","#  #      #","###########"],"optimal_pushes":15,"optimal_moves":38},{"id":78,"name":"Level 78","map":["###########","#         #","#.      $ #","#.        #","#    .$ . #","#$#.    $ #","#         #","#   $     #","#   @     #","###########"],"optimal_pushes":14,"optimal_moves":34},{"id":79,"name":"Level 79","map":["###########","#    ..$ ##","#         #","#       # #","#         #","#         #","#  #   $  #","# $ $  .  #","#   .$@.  #","###########"],"optimal_pushes":14,"optimal_moves":43},{"id":80,"name":"Level 80","map":["###########","#   $ ..  #","#         #","# #       #","#        .#","#     $ $ #","# . $@    #","# .    $  #","#         #","###########"],"optimal_pushes":16,"optimal_moves":35},{"id":81,"name":"Level 81","map":["############","#          #","# @        #","# $        #","# .  .$ .. #","#  $       #","#   .      #","#  $  $    #","#          #","############"],"optimal_pushes":14,"optimal_moves":34},{"id":82,"name":"Level 82","map":["############","#          #","#  .$  .$  #","#  .   @   #","#      $   #","#          #","# $    . . #","# $        #","#          #","############"],"optimal_pushes":16,"optimal_moves":40},{"id":83,"name":"Level 83","map":["############","#          #","#  $       #","# .   @    #","#     $    #","#  $  . .. #","#     .    #","# $     $  #","#          #","############"],"optimal_pushes":16,"optimal_moves":42},{"id":84,"name":"Level 84","map":["############","#   $.  .  #","#   . $    #","# $ $      #","# @        #","# $        #","#    ..    #","#      #   #","#   #      #","############"],"optimal_pushes":16,"optimal_moves":33},{"id":85,"name":"Level 85","map":["############","#          #","# #  $@ $ $#","##.       .#","#          #","# $       .#","# .       .#","#   $      #","#          #","############"],"optimal_pushes":18,"optimal_moves":41},{"id":86,"name":"Level 86","map":["############","#          #","#.$  .$  $ #","##   . .   #","#    .  @  #","# $ #   $  #","#          #","#          #","#          #","############"],"optimal_pushes":14,"optimal_moves":38},{"id":87,"name":"Level 87","map":["############","#          #","#     $$ $ #","#          #","#     .@$  #","#     .    #","#     . .  #","#  $  .    #","#          #","############"],"optimal_pushes":18,"optimal_moves":47},{"id":88,"name":"Level 88","map":["############","# $.       #","# $ $      #","#          #","#..        #","#   $      #","#      @$..#","##        ##","#      #   #","############"],"optimal_pushes":16,"optimal_moves":37},{"id":89,"name":"Level 89","map":["############","#          #","#  .$@$  . #","#  . $     #","#  .       #","#  .       #","#          #","# $   $    #","#          #","############"],"optimal_pushes":15,"optimal_moves":33},{"id":90,"name":"Level 90","map":["############","#          #","#   $ $  . #","#          #","#   #      #","#  $ . #   #","#    ...   #","#  @$   $  #","#          #","############"],"optimal_pushes":15,"optimal_moves":42},{"id":91,"name":"Level 91","map":["############","# ...$     #","#    . $   #","#  #    $  #","#       #  #","#          #","# $        #","# @        #","# .    $   #","############"],"optimal_pushes":20,"optimal_moves":45},{"id":92,"name":"Level 92","map":["############","#          #","#     . $ $#","#    . ..$ #","#         .#","# $     #  #","# @$       #","#          #","#          #","############"],"optimal_pushes":17,"optimal_moves":35},{"id":93,"name":"Level 93","map":["############","#          #","#   .      #","#      .   #","# .  $     #","#      $$  #","#       .. #","#     $$   #","#      @   #","############"],"optimal_pushes":16,"optimal_moves":26},{"id":94,"name":"Level 94","map":["############","#          #","#   $. $   #","# $.  .    #","# @        #","# $   ..   #","#          #","# $        #","#          #","############"],"optimal_pushes":15,"optimal_moves":40},{"id":95,"name":"Level 95","map":["############","#          #","#          #","# .   $    #","#@         #","#$ .. $    #","#          #","#       $  #","#.     $.  #","############"],"optimal_pushes":17,"optimal_moves":41},{"id":96,"name":"Level 96","map":["############","#          #","#        ..#","#      $$  #","#    $ @   #","#      .   #","# $    .   #","#  $   .   #","#          #","############"],"optimal_pushes":18,"optimal_moves":44},{"id":97,"name":"Level 97","map":["############","#          #","#     .$@$ #","#      $ . #","#      .   #","#      .   #","# $$   . . #","#      $   #","#          #","############"],"optimal_pushes":16,"optimal_moves":39},{"id":98,"name":"Level 98","map":["############","#       @  #","#       $$ #","#          #","#        . #","# $ .    . #","#      .   #","#  $ .$    #","#  $   .   #","############"],"optimal_pushes":16,"optimal_moves":41},{"id":99,"name":"Level 99","map":["############","#          #","#$$     .. #","#   .    $ #","#        @ #","#.  . $  $ #","#.       # #","#   $      #","#          #","############"],"optimal_pushes":17,"optimal_moves":45},{"id":100,"name":"Level 100","map":["############","#          #","#.      $  #","#.         #","#     $@   #","#.    #$ $ #","#.     .   #","#$$      .##","#          #","############"],"optimal_pushes":20,"optimal_moves":46},{"id":101,"name":"Level 101","map":["#############","#       #   #","# @$  .     #","#       $   #","#      .   .#","#    ..   $.#","#          $#","#    $      #","#          $#","#           #","#############"],"optimal_pushes":16,"optimal_moves":41},{"id":102,"name":"Level 102","map":["#############","#  #        #","#  . . $    #","# $ . $@    #","# $         #","# $         #","#           #","#           #","# .$ ..     #","#           #","#############"],"optimal_pushes":17,"optimal_moves":38},{"id":103,"name":"Level 103","map":["#############","#           #","# $        $#","# .         #","#          .#","#           #","#  $       .#","#           #","#       . $$#","#       ..$@#","#############"],"optimal_pushes":16,"optimal_moves":44},{"id":104,"name":"Level 104","map":["#############","#           #","# .$        #","# $         #","#           #","#       @$  #","#  .     $  #","#     .  .$.#","# $     .   #","#           #","#############"],"optimal_pushes":16,"optimal_moves":44},{"id":105,"name":"Level 105","map":["#############","#   ..      #","#       $ . #","# $       $ #","# .      @  #","#  #     $  #","#        .  #","#  #   $    #","#  #    $   #","#       .   #","#############"],"optimal_pushes":17,"optimal_moves":36},{"id":106,"name":"Level 106","map":["#############","#           #","#        # ##","#         . #","#         $ #","#          .#","#.$       ..#","#         $ #","#$ $      @$#","#.          #","#############"],"optimal_pushes":17,"optimal_moves":34},{"id":107,"name":"Level 107","map":["#############","#         $.#","# . $   $   #","# .     @$  #","#           #","#        $..#","#           #","# #         #","#$          #","#.          #","#############"],"optimal_pushes":16,"optimal_moves":44},{"id":108,"name":"Level 108","map":["#############","#           #","#           #","#   $  @$.. #","#        .  #","#           #","#   $  . $  #","#      $ .  #","# $      .  #","#           #","#############"],"optimal_pushes":21,"optimal_moves":50},{"id":109,"name":"Level 109","map":["#############","#           #","#  $. ..    #","#           #","#      .    #","#    $$$#   #","#    .   $  #","#  .     @$ #","#   ##      #","#           #","#############"],"optimal_pushes":19,"optimal_moves":42},{"id":110,"name":"Level 110","map":["#############","#         # #","#$$         #","#..         #","#. .      $ #","#  .  $     #","#           #","#  #     #  #","#  $@.$     #","#           #","#############"],"optimal_pushes":19,"optimal_moves":49},{"id":111,"name":"Level 111","map":["#############","#           #","#           #","#           #","#  @ $ .    #","#  $        #","#   $$      #","#      .$   #","# .$.       #","#.  .       #","#############"],"optimal_pushes":16,"optimal_moves":38},{"id":112,"name":"Level 112","map":["#############","#           #","#    ..   $ #","#  $  .     #","#.    $     #","#.$@        #","# . $       #","#           #","#    $      #","#           #","#############"],"optimal_pushes":17,"optimal_moves":42},{"id":113,"name":"Level 113","map":["#############","#           #","#      $ .$@#","#           #","# $    $.   #","#        .. #","# .         #","#       $$  #","#           #","# .         #","#############"],"optimal_pushes":18,"optimal_moves":43},{"id":114,"name":"Level 114","map":["#############","# .      #  #","#       $   #","#           #","# $         #","#           #","#         $.#","# # $.  @   #","#   .  $$   #","#    . .    #","#############"],"optimal_pushes":18,"optimal_moves":39},{"id":115,"name":"Level 115","map":["#############","#  $       .#","#    #    $.#","#   $       #","#      #  . #","#  .$@      #","#         . #","#         $ #","#      $ .  #","#           #","#############"],"optimal_pushes":20,"optimal_moves":46},{"id":116,"name":"Level 116","map":["#############","#           #","# $.$ $     #","# @         #","# $. $.     #","#$          #","#.          #","#.          #","#           #","#.          #","#############"],"optimal_pushes":18,"optimal_moves":41},{"id":117,"name":"Level 117","map":["#############","#           #","#.          #","#$  $       #","#           #","#           #","#          .#","#@$. $    . #","#  #     $ .#","# $.        #","#############"],"optimal_pushes":20,"optimal_moves":44},{"id":118,"name":"Level 118","map":["#############","#      # #. #","#         . #","#   @     $ #","#   $       #","#     $$ .  #","# .   .   $ #","#          ##","# .     $   #","#           #","#############"],"optimal_pushes":19,"optimal_moves":46},{"id":119,"name":"Level 119","map":["#############","#      $  . #","#   @$    . #","#      .  . #","#  #  .     #","#         $ #","#           #","#     $     #","#     $ $   #","#       .   #","#############"],"optimal_pushes":20,"optimal_moves":46},{"id":120,"name":"Level 120","map":["#############","#       .. ##","# .$      $ #","# .        @#","#          $#","#       $  .#","#           #","#      $.   #","#       $   #","# #         #","#############"],"optimal_pushes":18,"optimal_moves":37}];
+
+/* ---------------- storage ---------------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let themeId = store.get("soko_theme", "classic");
+let best = store.get("soko_best", {});
+let muted = store.get("soko_mute", false);
+
+/* ---------------- sound ---------------- */
+let AC = null;
+function beep(f, dur, type, vol, when) {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime + (when || 0);
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "square"; o.frequency.value = f;
+    g.gain.setValueAtTime(vol || 0.04, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+const sMove = () => beep(320, 0.04, "square", 0.025);
+const sPush = () => beep(170, 0.07, "triangle", 0.05);
+const sWin = () => { beep(523, 0.12, "triangle", 0.06, 0); beep(659, 0.12, "triangle", 0.06, 0.12); beep(784, 0.22, "triangle", 0.07, 0.24); };
+
+/* ---------------- screens ---------------- */
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  if (id !== "scr-game") cancelAnimationFrame(raf);
+}
+document.querySelectorAll("[data-back]").forEach(b =>
+  b.addEventListener("click", () => show("scr-" + b.dataset.back)));
+function leaveGame() {
+  document.getElementById("win").classList.remove("on");
+  buildLevelGrid();
+  show("scr-levels");
+}
+document.getElementById("b-back").addEventListener("click", leaveGame);
+document.getElementById("b-play").addEventListener("click", () => { buildCharGrid(); show("scr-char"); });
+document.getElementById("b-sound").addEventListener("click", e => {
+  muted = !muted; store.set("soko_mute", muted);
+  e.target.textContent = (muted ? "🔇" : "🔊") + " Sound";
+});
+if (muted) document.getElementById("b-sound").textContent = "🔇 Sound";
+
+/* ---------------- theme registry ---------------- */
+/* each: {id, name, sub, acc, drawPlayer, drawBox, drawTarget, wall, floor} */
+const THEMES = [];
+function registerTheme(t) { THEMES.push(t); }
+
+/* ---------------- character screen ---------------- */
+function buildCharGrid() {
+  const grid = document.getElementById("char-grid");
+  grid.innerHTML = "";
+  for (const t of THEMES) {
+    const div = document.createElement("div");
+    div.className = "char" + (t.id === themeId ? " sel" : "");
+    const cv = document.createElement("canvas");
+    cv.width = 152; cv.height = 152;
+    const c = cv.getContext("2d");
+    // preview: floor, one target, one box, the hero
+    c.fillStyle = t.floor; c.fillRect(0, 0, 152, 152);
+    t.drawTarget(c, 100, 52, 40);
+    t.drawBox(c, 40, 100, 40, false);
+    t.drawPlayer(c, 76, 76, 64, "d");
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = t.name;
+    const ds = document.createElement("div"); ds.className = "ds"; ds.textContent = t.sub;
+    div.append(cv, nm, ds);
+    div.addEventListener("click", () => {
+      themeId = t.id; store.set("soko_theme", themeId);
+      applyTheme(); buildCharGrid(); buildLevelGrid(); show("scr-levels");
+    });
+    grid.appendChild(div);
+  }
+}
+
+/* ---------------- level screen ---------------- */
+function starsHtml(n) {
+  let s = "";
+  for (let i = 1; i <= 3; i++) s += i <= n ? "★" : '<span class="off">★</span>';
+  return s;
+}
+function buildLevelGrid() {
+  const grid = document.getElementById("lvl-grid");
+  grid.innerHTML = "";
+  for (const lv of LEVELS) {
+    const b = document.createElement("button");
+    b.className = "lvl";
+    const n = best[lv.id] ? best[lv.id].stars : 0;
+    b.innerHTML = lv.id + '<span class="st">' + starsHtml(n) + "</span>";
+    b.addEventListener("click", () => startLevel(lv.id - 1));
+    grid.appendChild(b);
+  }
+  const t = THEMES.find(x => x.id === themeId) || THEMES[0];
+  document.getElementById("lvl-theme-line").textContent =
+    "Hero: " + t.name + "  ·  3★ = optimal pushes";
+}
+
+/* ---------------- game state ---------------- */
+const cv = document.getElementById("cv");
+const cx2 = cv.getContext("2d");
+let G = null;        // current level state
+let anim = { t: 1, from: null, to: null, box: null };  // move lerp
+let raf = 0;
+
+function parseMap(rows) {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const walls = new Set(), targets = new Set(), boxes = new Set();
+  let player = null;
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    const p = x + "," + y;
+    if (ch === "#") walls.add(p);
+    else if (ch === ".") targets.add(p);
+    else if (ch === "@") player = p;
+    else if (ch === "+") { player = p; targets.add(p); }
+    else if (ch === "$") boxes.add(p);
+    else if (ch === "*") { boxes.add(p); targets.add(p); }
+  }));
+  return { w, h, walls, targets, boxes, player,
+           init: { player, boxes: new Set(boxes) } };
+}
+
+function startLevel(i) {
+  const lv = LEVELS[i];
+  G = parseMap(lv.map.slice());
+  G.id = lv.id; G.name = lv.name; G.opt = lv.optimal_pushes;
+  G.moves = 0; G.pushes = 0; G.undoStack = []; G.won = false;
+  anim = { t: 1, from: null, to: null, box: null };
+  document.getElementById("hud-name").textContent = G.name;
+  updateHud();
+  document.getElementById("win").classList.remove("on");
+  show("scr-game");
+  sizeCanvas();
+  loop();
+}
+
+function updateHud() {
+  document.getElementById("hud-moves").textContent = "moves " + G.moves;
+  document.getElementById("hud-pushes").textContent = "pushes " + G.pushes;
+}
+
+function sizeCanvas() {
+  const wrap = document.getElementById("canvas-wrap");
+  const maxW = Math.min(720, window.innerWidth - 40);
+  const maxH = Math.max(280, window.innerHeight - 190);
+  const s = Math.floor(Math.min(maxW / G.w, maxH / G.h));
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = G.w * s * dpr; cv.height = G.h * s * dpr;
+  cv.style.width = G.w * s + "px"; cv.style.height = G.h * s + "px";
+  G.s = s * dpr; G.dpr = dpr;
+}
+window.addEventListener("resize", () => { if (G && document.getElementById("scr-game").classList.contains("active")) { sizeCanvas(); } });
+
+/* ---------------- movement ---------------- */
+function tryMove(dx, dy) {
+  if (!G || G.won || anim.t < 1) return;
+  const [px, py] = G.player.split(",").map(Number);
+  const nx = px + dx, ny = py + dy;
+  const np = nx + "," + ny;
+  if (G.walls.has(np)) return;
+  let pushed = null;
+  if (G.boxes.has(np)) {
+    const bx = nx + dx, by = ny + dy;
+    const bp = bx + "," + by;
+    if (G.walls.has(bp) || G.boxes.has(bp)) return;
+    pushed = { from: np, to: bp };
+  }
+  G.undoStack.push({ player: G.player, pushed });
+  if (G.undoStack.length > 2000) G.undoStack.shift();
+  if (pushed) { G.boxes.delete(pushed.from); G.boxes.add(pushed.to); G.pushes++; sPush(); }
+  else sMove();
+  G.player = np; G.moves++;
+  anim = { t: 0, from: { x: px, y: py }, to: { x: nx, y: ny }, box: pushed };
+  updateHud();
+  if (pushed && [...G.boxes].every(b => G.targets.has(b))) win();
+}
+
+function undo() {
+  if (!G || G.won || !G.undoStack.length) return;
+  const u = G.undoStack.pop();
+  if (u.pushed) { G.boxes.delete(u.pushed.to); G.boxes.add(u.pushed.from); G.pushes--; }
+  G.player = u.player; G.moves--;
+  anim = { t: 1, from: null, to: null, box: null };
+  updateHud();
+}
+
+function win() {
+  G.won = true;
+  sWin();
+  const p = G.pushes, o = G.opt || 1;
+  const stars = p <= o ? 3 : (p <= Math.ceil(o * 1.5) ? 2 : 1);
+  const old = best[G.id];
+  if (!old || stars > old.stars || (stars === old.stars && p < old.pushes))
+    best[G.id] = { stars, pushes: p, moves: G.moves };
+  store.set("soko_best", best);
+  document.getElementById("win-stars").textContent =
+    "★".repeat(stars) + "☆".repeat(3 - stars);
+  document.getElementById("win-stats").innerHTML =
+    "Level " + G.id + " solved!<br>" + G.moves + " moves · " + p +
+    " pushes · optimal " + G.opt;
+  setTimeout(() => document.getElementById("win").classList.add("on"), 350);
+}
+
+document.getElementById("b-undo").addEventListener("click", undo);
+document.getElementById("b-restart").addEventListener("click", () => startLevel(G.id - 1));
+document.getElementById("w-replay").addEventListener("click", () => startLevel(G.id - 1));
+document.getElementById("w-levels").addEventListener("click", leaveGame);
+document.getElementById("w-next").addEventListener("click", () => {
+  if (G.id < LEVELS.length) startLevel(G.id);
+  else leaveGame();
+});
+
+/* ---------------- input ---------------- */
+const DIRKEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+                  w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+document.addEventListener("keydown", e => {
+  if (!document.getElementById("scr-game").classList.contains("active")) return;
+  if (e.key === "z" || e.key === "Z") { undo(); e.preventDefault(); return; }
+  if (e.key === "r" || e.key === "R") { startLevel(G.id - 1); e.preventDefault(); return; }
+  if (e.key === "Escape") { leaveGame(); return; }
+  const d = DIRKEYS[e.key];
+  if (d) { e.preventDefault(); if (!document.getElementById("win").classList.contains("on")) tryMove(...d); }
+});
+let pDown = null;
+cv.addEventListener("pointerdown", e => { pDown = [e.clientX, e.clientY]; });
+window.addEventListener("pointerup", e => {
+  if (!pDown) return;
+  const dx = e.clientX - pDown[0], dy = e.clientY - pDown[1];
+  pDown = null;
+  if (document.getElementById("win").classList.contains("on")) return;
+  if (!document.getElementById("scr-game").classList.contains("active")) return;
+  if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+  if (Math.abs(dx) > Math.abs(dy)) tryMove(Math.sign(dx), 0);
+  else tryMove(0, Math.sign(dy));
+});
+cv.addEventListener("pointercancel", () => { pDown = null; });
+
+/* ---------------- render loop ---------------- */
+function loop() {
+  cancelAnimationFrame(raf);
+  const step = () => {
+    if (!G) return;
+    if (anim.t < 1) anim.t = Math.min(1, anim.t + 0.18);
+    render();
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+
+function render() {
+  const t = THEMES.find(x => x.id === themeId) || THEMES[0];
+  const s = G.s;
+  cx2.clearRect(0, 0, cv.width, cv.height);
+  cx2.fillStyle = "#0c111c";
+  cx2.fillRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) {
+    const p = x + "," + y, cx = x * s + s / 2, cy = y * s + s / 2;
+    if (G.walls.has(p)) { t.wall(cx2, cx, cy, s); continue; }
+    cx2.fillStyle = t.floor;
+    cx2.fillRect(x * s, y * s, s, s);
+    if (t.floorDeco) t.floorDeco(cx2, x, y, s);
+    if (G.targets.has(p)) t.drawTarget(cx2, cx, cy, s);
+  }
+  // boxes
+  for (const b of G.boxes) {
+    let [bx, by] = b.split(",").map(Number);
+    if (anim.t < 1 && anim.box) {
+      const fb = anim.box.from.split(",").map(Number), tb = anim.box.to.split(",").map(Number);
+      if ((bx === fb[0] && by === fb[1]) || (bx === tb[0] && by === tb[1])) {
+        bx = fb[0] + (tb[0] - fb[0]) * anim.t;
+        by = fb[1] + (tb[1] - fb[1]) * anim.t;
+      }
+    }
+    const on = G.targets.has(bx + "," + by);
+    t.drawBox(cx2, bx * s + s / 2, by * s + s / 2, s, on);
+  }
+  // player
+  let [px, py] = G.player.split(",").map(Number);
+  if (anim.t < 1 && anim.from) {
+    px = anim.from.x + (anim.to.x - anim.from.x) * anim.t;
+    py = anim.from.y + (anim.to.y - anim.from.y) * anim.t;
+  }
+  let dir = "d";
+  if (anim.t < 1) dir = anim.to.x < anim.from.x ? "l" : anim.to.x > anim.from.x ? "r" : anim.to.y < anim.from.y ? "u" : "d";
+  t.drawPlayer(cx2, px * s + s / 2, py * s + s / 2, s, dir);
+}
+
+/* ---------------- themes / sprites ---------------- */
+function circle(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+function rrect(c, x, y, w, h, r, col) {
+  c.fillStyle = col; c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.fill();
+}
+function starPath(c, x, y, r, col) {
+  c.fillStyle = col; c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+    i ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  c.closePath(); c.fill();
+}
+function heart(c, x, y, s, col) {
+  c.fillStyle = col; c.beginPath();
+  c.moveTo(x, y + s * 0.32);
+  c.bezierCurveTo(x - s * 0.58, y - s * 0.14, x - s * 0.22, y - s * 0.55, x, y - s * 0.2);
+  c.bezierCurveTo(x + s * 0.22, y - s * 0.55, x + s * 0.58, y - s * 0.14, x, y + s * 0.32);
+  c.fill();
+}
+function eyes(c, x, y, s, dir, col) {
+  const e = s * 0.05;
+  let ox = 0, oy = 0;
+  if (dir === "l") ox = -s * 0.05; else if (dir === "r") ox = s * 0.05;
+  else if (dir === "u") oy = -s * 0.05; else oy = s * 0.04;
+  col = col || "#1c2333";
+  circle(c, x - s * 0.12 + ox, y - s * 0.02 + oy, e, col);
+  circle(c, x + s * 0.12 + ox, y - s * 0.02 + oy, e, col);
+}
+
+registerTheme({
+  id: "classic", name: "Classic", sub: "The original warehouse", acc: "#ffd257",
+  floor: "#c9a97a",
+  floorDeco(c, x, y, s) { if ((x + y) % 2) { c.fillStyle = "rgba(0,0,0,0.05)"; c.fillRect(x * s, y * s, s, s); } },
+  wall(c, x, y, s) { rrect(c, x - s / 2, y - s / 2, s, s, 2, "#495468"); rrect(c, x - s * 0.42, y - s * 0.42, s * 0.84, s * 0.3, 2, "#5d6a82"); },
+  drawTarget(c, x, y, s) { circle(c, x, y, s * 0.16, "#e8842c"); circle(c, x, y, s * 0.08, "#ffd257"); },
+  drawBox(c, x, y, s, on) {
+    const m = s * 0.12, w = s - 2 * m;
+    rrect(c, x - w / 2, y - w / 2, w, w, s * 0.08, on ? "#2fae62" : "#3b6fd4");
+    rrect(c, x - w / 2 + m * 0.6, y - w / 2 + m * 0.6, w - m * 1.2, w - m * 1.2, s * 0.05, on ? "#48c97f" : "#5b8ae8");
+    c.strokeStyle = on ? "#2fae62" : "#3b6fd4"; c.lineWidth = s * 0.04;
+    c.beginPath(); c.moveTo(x - w / 2 + m, y - w / 2 + m); c.lineTo(x + w / 2 - m, y + w / 2 - m);
+    c.moveTo(x + w / 2 - m, y - w / 2 + m); c.lineTo(x - w / 2 + m, y + w / 2 - m); c.stroke();
+  },
+  drawPlayer(c, x, y, s, dir) {
+    rrect(c, x - s * 0.26, y - s * 0.02, s * 0.52, s * 0.34, s * 0.08, "#d64545"); // body
+    circle(c, x, y - s * 0.18, s * 0.22, "#f2c99a"); // head
+    rrect(c, x - s * 0.24, y - s * 0.42, s * 0.48, s * 0.14, s * 0.05, "#3b6fd4"); // cap
+    rrect(c, x - s * 0.3, y - s * 0.31, s * 0.6, s * 0.05, s * 0.02, "#3b6fd4");
+    eyes(c, x, y - s * 0.16, s, dir);
+    rrect(c, x - s * 0.2, y + s * 0.32, s * 0.16, s * 0.08, s * 0.03, "#333c50");
+    rrect(c, x + s * 0.04, y + s * 0.32, s * 0.16, s * 0.08, s * 0.03, "#333c50");
+  }
+});
+
+registerTheme({
+  id: "tom", name: "Tom & Jerry", sub: "Catch the cheese, Tom!", acc: "#7fb2f0",
+  floor: "#a9814e",
+  floorDeco(c, x, y, s) { c.fillStyle = "rgba(80,45,15,0.25)"; c.fillRect(x * s, y * s + s * 0.48, s, s * 0.05); },
+  wall(c, x, y, s) {
+    rrect(c, x - s / 2, y - s / 2, s, s, 2, "#7c3a2c");
+    c.fillStyle = "rgba(50,20,12,0.5)";
+    c.fillRect(x - s / 2, y - s * 0.03, s, s * 0.06);
+    c.fillRect(x - s * 0.03, y - s / 2, s * 0.06, s * 0.5);
+    c.fillRect(x + s * 0.1, y, s * 0.06, s * 0.5);
+  },
+  drawTarget(c, x, y, s) { // mouse hole
+    c.fillStyle = "#4a3320"; c.beginPath(); c.ellipse(x, y + s * 0.06, s * 0.3, s * 0.24, 0, 0, 7); c.fill();
+    c.fillStyle = "#17100a"; c.beginPath(); c.ellipse(x, y + s * 0.02, s * 0.22, s * 0.18, 0, 0, 7); c.fill();
+  },
+  drawBox(c, x, y, s, on) { // cheese
+    const w = s * 0.62;
+    rrect(c, x - w / 2, y - w * 0.4, w, w * 0.8, s * 0.1, on ? "#ffe08a" : "#f4b63f");
+    circle(c, x - w * 0.22, y - w * 0.08, s * 0.06, on ? "#e8b34f" : "#d69427");
+    circle(c, x + w * 0.18, y + w * 0.12, s * 0.05, on ? "#e8b34f" : "#d69427");
+    circle(c, x + w * 0.05, y - w * 0.2, s * 0.04, on ? "#e8b34f" : "#d69427");
+  },
+  drawPlayer(c, x, y, s, dir) { // Tom
+    rrect(c, x - s * 0.24, y - s * 0.04, s * 0.48, s * 0.32, s * 0.12, "#5f7396"); // body
+    circle(c, x, y - s * 0.18, s * 0.24, "#6d81a4"); // head
+    // ears
+    c.fillStyle = "#5f7396";
+    c.beginPath(); c.moveTo(x - s * 0.3, y - s * 0.28); c.lineTo(x - s * 0.18, y - s * 0.5); c.lineTo(x - s * 0.06, y - s * 0.36); c.fill();
+    c.beginPath(); c.moveTo(x + s * 0.3, y - s * 0.28); c.lineTo(x + s * 0.18, y - s * 0.5); c.lineTo(x + s * 0.06, y - s * 0.36); c.fill();
+    circle(c, x, y - s * 0.1, s * 0.14, "#f4f6fa"); // muzzle
+    circle(c, x, y - s * 0.16, s * 0.04, "#e26a6a"); // nose
+    eyes(c, x, y - s * 0.22, s, dir, "#173a24");
+    rrect(c, x - s * 0.18, y + s * 0.28, s * 0.14, s * 0.1, s * 0.04, "#f4f6fa");
+    rrect(c, x + s * 0.04, y + s * 0.28, s * 0.14, s * 0.1, s * 0.04, "#f4f6fa");
+  }
+});
+
+registerTheme({
+  id: "wolf", name: "Ну, погоди!", sub: "Volk after the cabbages", acc: "#ff8c42",
+  floor: "#69b851",
+  floorDeco(c, x, y, s) {
+    c.fillStyle = "rgba(30,90,25,0.3)";
+    const k = (x * 7 + y * 13) % 5;
+    if (k < 2) c.fillRect(x * s + s * 0.2, y * s + s * 0.6, s * 0.08, s * 0.08);
+    if (k === 3) c.fillRect(x * s + s * 0.65, y * s + s * 0.25, s * 0.08, s * 0.08);
+  },
+  wall(c, x, y, s) { // picket fence
+    c.fillStyle = "#8a5a2b"; c.fillRect(x - s / 2, y - s / 2, s, s);
+    c.fillStyle = "#a9743c";
+    const px = s * 0.44;
+    c.fillRect(x - px / 2, y - s / 2 + s * 0.06, px, s * 0.88);
+    c.beginPath(); c.moveTo(x - px / 2, y - s * 0.44); c.lineTo(x, y - s * 0.56); c.lineTo(x + px / 2, y - s * 0.44); c.fill();
+    c.fillStyle = "rgba(60,35,10,0.35)";
+    c.fillRect(x - s / 2, y - s * 0.08, s, s * 0.05);
+  },
+  drawTarget(c, x, y, s) { // red pennant
+    c.strokeStyle = "#6b4a1f"; c.lineWidth = s * 0.05;
+    c.beginPath(); c.moveTo(x - s * 0.14, y + s * 0.3); c.lineTo(x - s * 0.14, y - s * 0.3); c.stroke();
+    c.fillStyle = "#e23b3b";
+    c.beginPath(); c.moveTo(x - s * 0.14, y - s * 0.3); c.lineTo(x + s * 0.3, y - s * 0.16); c.lineTo(x - s * 0.14, y - s * 0.02); c.fill();
+  },
+  drawBox(c, x, y, s, on) { // cabbage
+    const r = s * 0.3;
+    circle(c, x, y, r, on ? "#bfe89a" : "#8fcf5f");
+    c.strokeStyle = on ? "#7fbf57" : "#5d9e3c"; c.lineWidth = s * 0.045;
+    c.beginPath(); c.arc(x, y, r * 0.62, 0.4, 3.6); c.stroke();
+    c.beginPath(); c.arc(x, y, r * 0.3, 2.4, 5.4); c.stroke();
+    c.strokeStyle = on ? "#7fbf57" : "#5d9e3c";
+    c.beginPath(); c.moveTo(x, y - r); c.lineTo(x, y - r * 0.2); c.stroke();
+  },
+  drawPlayer(c, x, y, s, dir) { // Volk
+    rrect(c, x - s * 0.24, y - s * 0.02, s * 0.48, s * 0.32, s * 0.12, "#7d92b5"); // body
+    circle(c, x, y - s * 0.18, s * 0.22, "#8fa3c4"); // head
+    // pointed ears
+    c.fillStyle = "#7d92b5";
+    c.beginPath(); c.moveTo(x - s * 0.28, y - s * 0.3); c.lineTo(x - s * 0.22, y - s * 0.52); c.lineTo(x - s * 0.08, y - s * 0.38); c.fill();
+    c.beginPath(); c.moveTo(x + s * 0.28, y - s * 0.3); c.lineTo(x + s * 0.22, y - s * 0.52); c.lineTo(x + s * 0.08, y - s * 0.38); c.fill();
+    // white snout
+    circle(c, x, y - s * 0.08, s * 0.12, "#f2f4f8");
+    circle(c, x, y - s * 0.12, s * 0.035, "#2a2f3a"); // nose
+    eyes(c, x, y - s * 0.22, s, dir, "#20304a");
+    rrect(c, x - s * 0.18, y + s * 0.28, s * 0.14, s * 0.1, s * 0.04, "#7d92b5");
+    rrect(c, x + s * 0.04, y + s * 0.28, s * 0.14, s * 0.1, s * 0.04, "#7d92b5");
+  }
+});
+
+registerTheme({
+  id: "popeye", name: "Popeye", sub: "Feeding on spinach", acc: "#58c26e",
+  floor: "#9c6b3c",
+  floorDeco(c, x, y, s) { c.fillStyle = "rgba(60,32,10,0.3)"; c.fillRect(x * s, y * s + s * 0.7, s, s * 0.05); },
+  wall(c, x, y, s) { // riveted steel
+    rrect(c, x - s / 2, y - s / 2, s, s, 2, "#3d4c63");
+    rrect(c, x - s * 0.4, y - s * 0.4, s * 0.8, s * 0.8, 2, "#4c5e7a");
+    circle(c, x - s * 0.3, y - s * 0.3, s * 0.04, "#2c3850");
+    circle(c, x + s * 0.3, y - s * 0.3, s * 0.04, "#2c3850");
+    circle(c, x - s * 0.3, y + s * 0.3, s * 0.04, "#2c3850");
+    circle(c, x + s * 0.3, y + s * 0.3, s * 0.04, "#2c3850");
+  },
+  drawTarget(c, x, y, s) { // anchor
+    c.strokeStyle = "#d8e2ee"; c.lineWidth = s * 0.055;
+    circle(c, x, y - s * 0.24, s * 0.07, "rgba(0,0,0,0)");
+    c.beginPath(); c.arc(x, y - s * 0.24, s * 0.07, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(x, y - s * 0.17); c.lineTo(x, y + s * 0.26); c.stroke();
+    c.beginPath(); c.moveTo(x - s * 0.14, y - s * 0.08); c.lineTo(x + s * 0.14, y - s * 0.08); c.stroke();
+    c.beginPath(); c.arc(x, y + s * 0.08, s * 0.2, 0.25, Math.PI - 0.25); c.stroke();
+  },
+  drawBox(c, x, y, s, on) { // spinach can
+    const w = s * 0.52, h = s * 0.62;
+    rrect(c, x - w / 2, y - h / 2, w, h, s * 0.06, on ? "#4f9e4a" : "#3c7d3c");
+    c.fillStyle = on ? "#9fd49a" : "#79b26a";
+    c.fillRect(x - w / 2, y - h * 0.1, w, h * 0.24);
+    c.fillStyle = on ? "#35663a" : "#2a5a2e";
+    c.fillRect(x - w * 0.32, y - h * 0.02, w * 0.64, h * 0.08);
+    c.beginPath(); c.ellipse(x, y - h / 2, w / 2, s * 0.07, 0, 0, 7);
+    c.fillStyle = on ? "#8fd08a" : "#6ea862"; c.fill();
+  },
+  drawPlayer(c, x, y, s, dir) { // Popeye
+    rrect(c, x - s * 0.26, y - s * 0.04, s * 0.52, s * 0.3, s * 0.1, "#f2f4f8"); // sailor shirt
+    // pipe
+    c.strokeStyle = "#6b4a1f"; c.lineWidth = s * 0.06;
+    c.beginPath(); c.moveTo(x + s * 0.16, y - s * 0.06); c.lineTo(x + s * 0.34, y - s * 0.06); c.stroke();
+    rrect(c, x + s * 0.3, y - s * 0.16, s * 0.08, s * 0.12, s * 0.02, "#6b4a1f");
+    circle(c, x, y - s * 0.18, s * 0.2, "#f2c99a"); // head
+    // sailor hat
+    rrect(c, x - s * 0.26, y - s * 0.4, s * 0.52, s * 0.12, s * 0.05, "#f2f4f8");
+    c.fillStyle = "#c9d4e4"; c.fillRect(x - s * 0.26, y - s * 0.31, s * 0.52, s * 0.04);
+    // red bow tie
+    c.fillStyle = "#d64545";
+    c.beginPath(); c.moveTo(x, y + s * 0.02); c.lineTo(x - s * 0.14, y - s * 0.04); c.lineTo(x - s * 0.14, y + s * 0.08); c.fill();
+    c.beginPath(); c.moveTo(x, y + s * 0.02); c.lineTo(x + s * 0.14, y - s * 0.04); c.lineTo(x + s * 0.14, y + s * 0.08); c.fill();
+    eyes(c, x - s * 0.02, y - s * 0.2, s, dir);
+    rrect(c, x - s * 0.2, y + s * 0.26, s * 0.16, s * 0.1, s * 0.04, "#2e6db4");
+    rrect(c, x + s * 0.04, y + s * 0.26, s * 0.16, s * 0.1, s * 0.04, "#2e6db4");
+  }
+});
+
+registerTheme({
+  id: "sailor", name: "Sailor Moon", sub: "Moon crystal, power!", acc: "#f7a8c8",
+  floor: "#1d2b55",
+  floorDeco(c, x, y, s) {
+    c.fillStyle = "rgba(255,255,255,0.5)";
+    const k = (x * 11 + y * 7) % 7;
+    if (k === 0) c.fillRect(x * s + s * 0.3, y * s + s * 0.3, s * 0.05, s * 0.05);
+    if (k === 3) c.fillRect(x * s + s * 0.7, y * s + s * 0.6, s * 0.05, s * 0.05);
+    if (k === 5) c.fillRect(x * s + s * 0.5, y * s + s * 0.15, s * 0.04, s * 0.04);
+  },
+  wall(c, x, y, s) {
+    rrect(c, x - s / 2, y - s / 2, s, s, 2, "#4a3d78");
+    rrect(c, x - s * 0.4, y - s * 0.4, s * 0.8, s * 0.8, 2, "#5b4c95");
+    starPath(c, x + s * 0.18, y - s * 0.16, s * 0.07, "rgba(255,240,200,0.7)");
+  },
+  drawTarget(c, x, y, s) { // crescent moon
+    circle(c, x, y, s * 0.22, "#ffd97a");
+    c.fillStyle = "#1d2b55";
+    circle(c, x + s * 0.1, y - s * 0.06, s * 0.18, "#1d2b55");
+  },
+  drawBox(c, x, y, s, on) { // heart brooch
+    heart(c, x, y - s * 0.02, s * 0.62, on ? "#ff8fc0" : "#ef5da2");
+    circle(c, x, y - s * 0.2, s * 0.08, "#fff3c4"); // brooch
+    c.strokeStyle = "#fff3c4"; c.lineWidth = s * 0.035;
+    c.beginPath(); c.moveTo(x, y - s * 0.13); c.lineTo(x, y + s * 0.1); c.stroke();
+  },
+  drawPlayer(c, x, y, s, dir) { // sailor hero
+    // dress
+    c.fillStyle = "#3d6fd4";
+    c.beginPath(); c.moveTo(x, y - s * 0.06); c.lineTo(x - s * 0.3, y + s * 0.34); c.lineTo(x + s * 0.3, y + s * 0.34); c.fill();
+    c.fillStyle = "#f2f4f8";
+    c.beginPath(); c.moveTo(x - s * 0.1, y - s * 0.04); c.lineTo(x + s * 0.1, y - s * 0.04); c.lineTo(x, y + s * 0.1); c.fill();
+    circle(c, x, y - s * 0.02, s * 0.05, "#d64545"); // chest brooch
+    circle(c, x, y - s * 0.2, s * 0.19, "#f6d7b0"); // face
+    // blonde hair + side buns
+    c.fillStyle = "#f7d354";
+    c.beginPath(); c.arc(x, y - s * 0.24, s * 0.2, Math.PI, 0); c.fill();
+    circle(c, x - s * 0.24, y - s * 0.14, s * 0.1, "#f7d354");
+    circle(c, x + s * 0.24, y - s * 0.14, s * 0.1, "#f7d354");
+    eyes(c, x, y - s * 0.18, s, dir, "#33507a");
+    rrect(c, x - s * 0.16, y + s * 0.34, s * 0.13, s * 0.09, s * 0.03, "#d64545");
+    rrect(c, x + s * 0.03, y + s * 0.34, s * 0.13, s * 0.09, s * 0.03, "#d64545");
+  }
+});
+
+registerTheme({
+  id: "mickey", name: "Mickey Mouse", sub: "Oh boy, the crates!", acc: "#ff5757",
+  floor: "#f0d492",
+  floorDeco(c, x, y, s) {
+    c.fillStyle = "rgba(160,110,30,0.18)";
+    const k = (x * 5 + y * 3) % 4;
+    if (k === 0) circle(c, x * s + s * 0.5, y * s + s * 0.5, s * 0.06, "rgba(160,110,30,0.18)");
+    if (k === 2) circle(c, x * s + s * 0.3, y * s + s * 0.3, s * 0.05, "rgba(160,110,30,0.18)");
+  },
+  wall(c, x, y, s) {
+    rrect(c, x - s / 2, y - s / 2, s, s, 2, "#7e2a2a");
+    rrect(c, x - s * 0.38, y - s * 0.38, s * 0.76, s * 0.76, 2, "#a03636");
+    starPath(c, x, y, s * 0.14, "#f5d76e");
+  },
+  drawTarget(c, x, y, s) { starPath(c, x, y, s * 0.26, "#ffc93c"); },
+  drawBox(c, x, y, s, on) { // crate with mouse ears
+    const w = s * 0.66;
+    rrect(c, x - w / 2, y - w / 2, w, w, s * 0.06, on ? "#c98d4e" : "#a9713a");
+    c.strokeStyle = on ? "#a06a34" : "#8a5a2b"; c.lineWidth = s * 0.04;
+    c.strokeRect(x - w / 2 + s * 0.04, y - w / 2 + s * 0.04, w - s * 0.08, w - s * 0.08);
+    circle(c, x - s * 0.1, y - s * 0.12, s * 0.05, "#241a12");
+    circle(c, x + s * 0.1, y - s * 0.12, s * 0.05, "#241a12");
+    circle(c, x, y - s * 0.04, s * 0.11, "#241a12");
+  },
+  drawPlayer(c, x, y, s, dir) { // Mickey
+    circle(c, x - s * 0.2, y - s * 0.42, s * 0.14, "#191919"); // ears
+    circle(c, x + s * 0.2, y - s * 0.42, s * 0.14, "#191919");
+    circle(c, x, y - s * 0.24, s * 0.22, "#191919"); // head
+    circle(c, x, y - s * 0.16, s * 0.15, "#f6d7b0"); // face
+    eyes(c, x, y - s * 0.2, s * 0.8, dir, "#191919");
+    rrect(c, x - s * 0.22, y - s * 0.02, s * 0.44, s * 0.22, s * 0.08, "#d63030"); // body
+    rrect(c, x - s * 0.24, y + s * 0.18, s * 0.48, s * 0.1, s * 0.04, "#d63030"); // shorts
+    rrect(c, x - s * 0.24, y + s * 0.28, s * 0.18, s * 0.1, s * 0.04, "#ffc93c"); // shoes
+    rrect(c, x + s * 0.06, y + s * 0.28, s * 0.18, s * 0.1, s * 0.04, "#ffc93c");
+  }
+});
+
+/* ---------------- boot ---------------- */
+function applyTheme() {
+  const t = THEMES.find(x => x.id === themeId) || THEMES[0];
+  document.documentElement.style.setProperty("--acc", t.acc);
+}
+if (!THEMES.some(x => x.id === themeId)) themeId = "classic";
+applyTheme();
+buildLevelGrid();
+
+</script>
+</body>
+</html>
