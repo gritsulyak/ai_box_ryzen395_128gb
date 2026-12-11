@@ -247,6 +247,16 @@ All three pass scripted Chrome tests (first-click safety, flood reveal, flags/co
 restart, loss with all 10 mines shown). Win paths were code-reviewed, not driven (random layout).
 Full write-up: `~/mines_check/report.md`.
 
+## Qwen3-Coder-Next (80B-A3B, alternative)
+
+Qwen3-Next MoE coder (80B total / 3B active, 512 experts, native 262144 ctx,
+non-thinking only) in `qwen3-coder-next/`, port 8085, provider
+`qwen3coder-local`. Weights: `unsloth/Qwen3-Coder-Next-GGUF`, default
+UD-Q4_K_XL 49.6 GB; `IQ4_XS` 42.7 GB is the ~44 GB 4-bit option. Engine is the
+upstream llama.cpp `b13004` Vulkan bundle; Gufo v0.41.0 has no `qwen3_next`
+extension yet. **Pending:** first start, `test_api.sh` and `decode_speed.sh`
+on this host; record measured numbers here.
+
 ## Practical notes
 
 * Flash-Next is the fastest measured here (47.8 t/s decode with MTP on Vulkan, **50–53 t/s

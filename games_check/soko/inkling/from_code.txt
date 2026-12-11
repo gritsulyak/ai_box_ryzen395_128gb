@@ -1,0 +1,1 @@
+>1h, compacted session in the middle, ~30 tok/sec; 2 prompts: 1 make, second - fix to work

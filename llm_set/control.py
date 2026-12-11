@@ -32,6 +32,7 @@ MODELS = [
     ("qwen4-35b-a3b",               "Qwen4-35B-A3B (Gufo)",         8083, "gufo-qwen4"),
     ("qwen3.8-flash-next-halogen",  "Flash-Next (Halogen)",         8731, "qwen3.8-flash-next-halogen"),
     ("inkling-2-mini",              "Inkling-2-Mini",               8084, "gufo-inkling"),
+    ("qwen3-coder-next",            "Qwen3-Coder-Next",             8085, ""),
 ]
 
 # Old names kept as aliases so existing commands keep working.
@@ -46,6 +47,9 @@ ALIASES = {
     "halogen_flash_next": "qwen3.8-flash-next-halogen",
     "halogen-flash-next": "qwen3.8-flash-next-halogen",
     "inkling2_mini": "inkling-2-mini",
+    "qwen3_coder_next": "qwen3-coder-next",
+    "qwen3coder_next": "qwen3-coder-next",
+    "coder_next": "qwen3-coder-next",
 }
 
 

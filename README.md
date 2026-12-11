@@ -16,6 +16,7 @@ start/stop/status/bench scripts:
 | `qwen4-35b-a3b/` | Qwen4-35B-A3B, Gufo/ROCm (8083) | `scripts/download_model.sh` |
 | `qwen3.8-flash-next-halogen/` | Flash-Next on Gufo/Halogen (8731) | reuses Flash-Next GGUF, or `MODE=hgn` downloads its own |
 | `inkling-2-mini/` | Inkling-2-Mini, Gufo/ROCm (8084) | `scripts/download_model.sh` |
+| `qwen3-coder-next/` | Qwen3-Coder-Next 80B-A3B UD-Q4_K_XL, Vulkan llama.cpp (8085) | `scripts/download_model.sh` |
 
 * `control.py` — terminal panel to monitor, start and stop all models.
 * `COMPARISON.md` — measured throughput, quant sizes, MTP notes and ports.
@@ -29,7 +30,7 @@ cd llm_set
 ./control.py            # interactive panel
 ```
 
-Weights, runtime binaries and logs are excluded from git. Five stacks fetch their weights
+Weights, runtime binaries and logs are excluded from git. Six stacks fetch their weights
 with `scripts/download_model.sh`; the halogen stack reuses the Flash-Next GGUF (or downloads
 its native checkpoint on first `MODE=hgn` start). Each folder's README has the exact flags.
 
