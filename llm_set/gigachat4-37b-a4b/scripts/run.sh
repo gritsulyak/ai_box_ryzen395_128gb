@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # GigaChat4-37B-A4B (37B-A4B hybrid GDN + DSA/MLA MoE, 256K daily context,
-# 1M override, MTP) on llama.cpp/Vulkan (gfx1151). Q4_K_M weights and q8_0 KV
-# cache by default; Q8_0 remains available via QUANT=Q8_0.
+# 1M override, MTP) on llama.cpp/Vulkan (gfx1151). Q4_K_M weights; q8_0 KV
+# daily, f16 KV at CTX >= 524288 (measured +27% deep prefill); Q8_0 weights
+# remain available via QUANT=Q8_0.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -21,11 +22,12 @@ THREADS="${THREADS:-8}"
 THREADS_BATCH="${THREADS_BATCH:-32}"
 NCMOE="${NCMOE:-0}"
 ALIAS="${ALIAS:-gigachat4}"
-# q8 preserves the model-card quality at 256K; q4 reduces long-context
-# bandwidth and cache pressure at the native 1M window.
+# Measured on gfx1151 at d65536 (PR #32767 build, ub 1024): f16 prefill is
+# 100.4 t/s vs 79.2 for q8_0 (+27%), decode is within 3%, and q4_0 is slower
+# on both (80.1 / 14.2). Use f16 for deep prefill-heavy windows, q8_0 daily.
 KV_TYPE="${KV_TYPE:-}"
 if [ -z "$KV_TYPE" ]; then
-  if [ "$CTX" -ge 524288 ]; then KV_TYPE="q4_0"; else KV_TYPE="q8_0"; fi
+  if [ "$CTX" -ge 524288 ]; then KV_TYPE="f16"; else KV_TYPE="q8_0"; fi
 fi
 # Built-in recurrent MTP drafter (EAGLE-3 style). n-max 3 matches the model card.
 MTP="${MTP:-1}"

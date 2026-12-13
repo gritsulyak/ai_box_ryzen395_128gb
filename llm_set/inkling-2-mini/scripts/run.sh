@@ -28,12 +28,10 @@ SPEC="${SPEC:-none}"            # none | dspark
 SPEC_NMAX="${SPEC_NMAX:-5}"
 NGLD="${NGLD:-99}"
 REASONING_FORMAT="${REASONING_FORMAT:-auto}"
-# Keep q8 quality for ordinary sessions, but avoid wasting cache bandwidth
-# when the fallback server is explicitly run at 512K or more.
-KV_TYPE="${KV_TYPE:-}"
-if [ -z "$KV_TYPE" ]; then
-  if [ "$CTX" -ge 524288 ]; then KV_TYPE="q4_0"; else KV_TYPE="q8_0"; fi
-fi
+# Keep q8 quality by default; the GigaChat4 KV A/B does not transfer to this
+# fallback stack (no measured data here), so override explicitly with
+# KV_TYPE=q4_0 if cache size/bandwidth matters more than cache quality.
+KV_TYPE="${KV_TYPE:-q8_0}"
 LOG="${LOG:-$ROOT/logs/llama-server.log}"
 PIDFILE="$ROOT/logs/llama-server.pid"
 

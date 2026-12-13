@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "qwen4-local/qwen4-35b-a3b",
   "providers": {
     "qwen4-local": {
       "name": "Qwen4-35B-A3B (local Gufo)",
@@ -21,7 +22,54 @@
             "tools": true,
             "input": ["text"],
             "output": ["text"]
-          }
+          },
+          "variants": [
+            {
+              "id": "fast",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "deep",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            }
+          ]
+        },
+        // Repo-scale profile: start the server with CTX=1048576 first
+        // (ENGINE=llama CTX=1048576 ./scripts/start.sh). Same weights/alias;
+        // this entry only raises the context budget OpenCode plans against.
+        "qwen4-35b-a3b-1m": {
+          "modelID": "qwen4-35b-a3b",
+          "name": "Qwen4-35B-A3B · 1M ctx (server CTX=1048576)",
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content"
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"]
+          },
+          "variants": [
+            {
+              "id": "fast",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "deep",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            }
+          ]
         }
       }
     }

@@ -17,7 +17,12 @@ HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8083}"
 CTX="${CTX:-262144}"           # native is 1048576; raise only if you need it
 BATCH="${BATCH:-8192}"
-UBATCH="${UBATCH:-2048}"
+# ubatch 2048 is fastest shallow, but on gfx1151 large ubatches can trip the
+# amdgpu compute-ring watchdog at deep context (measured on GigaChat4 from
+# ~64K). Default to the measured-safe 1024 for 512K+ windows.
+if [ -z "${UBATCH:-}" ]; then
+  if [ "$CTX" -ge 524288 ]; then UBATCH=1024; else UBATCH=2048; fi
+fi
 THREADS="${THREADS:-16}"
 THREADS_BATCH="${THREADS_BATCH:-32}"
 NCMOE="${NCMOE:-0}"

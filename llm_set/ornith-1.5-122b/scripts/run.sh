@@ -17,12 +17,11 @@ THREADS="${THREADS:-16}"
 THREADS_BATCH="${THREADS_BATCH:-32}"
 NCMOE="${NCMOE:-0}"
 ALIAS="${ALIAS:-ornith-1.5-122b}"
-# q8 is the quality default; q4 is materially lighter for 512K+ sessions and
-# is supported by this Vulkan build's quantized-KV flash-attention path.
-KV_TYPE="${KV_TYPE:-}"
-if [ -z "$KV_TYPE" ]; then
-  if [ "$CTX" -ge 524288 ]; then KV_TYPE="q4_0"; else KV_TYPE="q8_0"; fi
-fi
+# q8_0 is the quality default. The GigaChat4 KV A/B (f16 prefill +27% vs q8,
+# q4 slower on both) is architecture-specific and measured on a different
+# runtime; there is no equivalent data for this stack, so do not auto-downgrade.
+# Override explicitly with KV_TYPE=q4_0 when cache size/bandwidth matters more.
+KV_TYPE="${KV_TYPE:-q8_0}"
 VISION="${VISION:-0}"
 # MTP: the GGUF embeds a nextn draft head (blk.48.nextn.*), so no sidecar is needed.
 # n-max 2 + a 64k draft vocabulary measured fastest on this box; see README §MTP.

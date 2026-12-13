@@ -7,9 +7,9 @@ GigaChat 4 37B-A4B on this machine (AMD Strix Halo / Ryzen AI MAX+ 395, gfx1151,
 checkpoint serves both instant and reasoning modes, in Russian and English.
 
 **Default profile: Q4_K_M weights + q8_0 KV cache + 262,144 context + MTP-3.**
-At `CTX >= 524288`, the launcher automatically uses q4_0 KV to reduce
-large-context bandwidth and cache pressure; override with `KV_TYPE=q8_0` when
-cache quality matters more than throughput.
+At `CTX >= 524288` the launcher switches to **f16 KV**, which measured +27 %
+prefill at depth vs q8_0 (see KV table below); override with `KV_TYPE=q8_0`
+for a smaller footprint or `KV_TYPE=q4_0` for a lighter cache.
 Q4_K_M (23.25 GB) is the measured-fastest profile on this GPU: 56 t/s at zero
 depth versus 42 t/s for Q8_0, and the whole stack sits at ~29 GiB GTT at 256K.
 Q8_0 remains the quality/rollback quant (`QUANT=Q8_0`), Q6_K the middle ground.
@@ -65,11 +65,12 @@ Rough budget for the default profile, with `-ctk q8_0 -ctv q8_0`:
 | **Total before compute buffers** | **~23.2 GiB** | **~27.6 GiB** |
 
 Measured GTT with the server, compute buffers and MTP drafter at 262,144:
-**28.8 GiB**. The full 1M override adds ~4.4 GiB of KV, still comfortably
-inside the ~120 GiB GTT pool. q8_0 KV halves the cache versus f16 (the model
-card's benchmarks also use q8_0 KV) and costs no measurable quality at these
-depths. Q8_0 weights add ~16 GiB on top of the table if you switch back with
-`QUANT=Q8_0`; Q6_K adds ~8 GiB.
+**28.8 GiB**. The full 1M override adds ~4.4 GiB of q8_0 KV (~33 GiB GTT) or
+~11.7 GiB of f16 KV (~39 GiB GTT with the launcher's deep-context default),
+still comfortably inside the ~120 GiB GTT pool. q8_0 KV halves the cache
+versus f16 (the model card's benchmarks also use q8_0 KV) and costs no
+measurable quality at these depths. Q8_0 weights add ~16 GiB on top of the
+table if you switch back with `QUANT=Q8_0`; Q6_K adds ~8 GiB.
 
 ## Layout
 
@@ -165,6 +166,29 @@ llama-bench `tg128` (no MTP), same flags:
 
 Prompt processing is quant-independent (compute-bound): ~1,160 t/s at 0
 depth, ~630 at 4K, ~250 at 16K, ~141 at 32K, ~78 at 64K.
+
+### KV cache type at depth
+
+The DSA lightning indexer and sparse-FA kernels have a type-specific fast path,
+so KV quantization is not free. Measured with `llama-bench` on the PR #32767
+build (`-p 512 -n 128 -d 65536 -b 8192 -ub 1024 -fa on`, 2026-12-13):
+
+| KV type | pp512 @ 64K | tg128 @ 64K | vs q8_0 prefill |
+|---|---:|---:|---:|
+| q8_0 | 79.2 t/s | 16.2 t/s | — |
+| **f16** | **100.4 t/s** | 15.7 t/s | **+27 %** |
+| q4_0 | 80.1 t/s | 14.2 t/s | +1 % (decode −12 %) |
+
+f16 costs ~5.8 GiB more KV at 1M but is the fastest deep-prefill choice; the
+launcher therefore selects f16 at `CTX >= 524288` and q8_0 for daily 256K
+work. q4_0 is not worth it on this stack: it saves cache but loses decode and
+gains nothing on prefill.
+
+The same `llama-bench` run at `-d 131072` trips the gfx1151 compute-ring
+watchdog (`vk::DeviceLostError`) even with `-ub 1024`, so KV A/Bs beyond 64K
+depth are only reliable through the server path: a 128K server prefill
+completed at 72.9 t/s with q8_0 KV (29 min, needle PASS — see Long-context
+test). Do not raise `-ub` to chase llama-bench depth numbers.
 
 Parameter sweeps at 256K, instant mode, 300 tokens (code / prose / agentic):
 

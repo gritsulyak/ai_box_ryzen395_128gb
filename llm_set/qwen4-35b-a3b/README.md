@@ -149,7 +149,7 @@ Tunables in `run_gufo.sh`: `IMAGE`, `CTX`, `SESSIONS`, `PORT`, `QUANT`, `ALIAS`,
 | `-ot per_layer_token_embd.weight=CPU` | keep the 11.5 GB n-gram table in system RAM |
 | `-fa on --no-repack --fit off` | flash attention, no repack, keep the requested context |
 | `-ctk q8_0 -ctv q8_0` | 8-bit KV cache |
-| `-b 8192 -ub 2048` | large prefill batch (this runtime is faster this way on 128 GB boxes) |
+| `-b 8192 -ub 2048` | large prefill batch (fastest shallow); auto-drops to `-ub 1024` at `CTX >= 524288` to stay under the amdgpu compute-ring watchdog |
 | `--cache-reuse 256` | reuse long cached prefixes across agent turns (`CACHE_REUSE=0` disables); the b13004 runtime logs that this hybrid context does not support it and disables it |
 | `--parallel 1` | required by this runtime for long-context correctness |
 | `--jinja --reasoning-format deepseek` | tool calls + split thinking into `reasoning_content` |
@@ -224,6 +224,35 @@ The identical follow-up prompt reused 2,070 cached tokens on Gufo and generated
 at 93.43 t/s. `test_api.sh` passes plain chat, reasoning separation and tool
 calling; the known code-fence-plus-tool-call repro also passed in the local
 check. Gufo v0.40.0 is new, so keep the fallback available for agent regressions.
+
+### Long context: 700k-token repo test (2026-12-13, llama.cpp/Vulkan)
+
+Profile: `ENGINE=llama CTX=1048576 UBATCH=1024 ./scripts/start.sh` (b13004,
+q8_0 KV, MTP + ngram-mod, one slot). `scripts/test_longctx.py` builds a
+694,385-token corpus from 135 tracked repo files (real `/tokenize` counts),
+plants one operator bug (`mines_check/qwen27_opencode/game.js` line 100,
+`- MINES` → `+ MINES`, at ~125k token depth) and asks the model to find it.
+
+| Prompt range | Prefill t/s | Decode t/s (MTP) |
+|---|---:|---:|
+| 0 → 130k (cold) | **775.7** | 40–43 |
+| 130k → 350k | **468.9** | 31.5–33.6 |
+| 354k → 695k | **302.8** | **30.3** |
+
+* LCP prefix reuse works on this hybrid context (353,902 tokens reused, 0 s);
+  `--cache-reuse` hole-skipping is not supported and disables itself.
+* Full bug-fix task at ~695k depth: TTFT **18.7 min** (340,490 new tokens),
+  then 7,741 generated tokens at 30.3 t/s (7,376 reasoning + a 4-line answer),
+  **23 min total**, natural stop. MTP draft acceptance 47.6 %.
+* **Verdict: PASS** — file, line number, buggy line and fixed line all exact.
+  The model cross-checked `index.html` against `game.js` before answering.
+* Memory at 1M: ~53 GB GTT (weights + KV + buffers); the 11.5 GB engram table
+  stays in host RAM. Fits the 120 GiB pool with room to spare.
+* Reasoning effort defaults to high; the 7.4k thinking tokens are thorough but
+  cost ~4 min. Use `#fast` (low effort) in OpenCode for short turns.
+* For repo-scale work prefer this stack over GigaChat4, whose DSA indexer
+  decays to ~7.5 t/s decode at 128K (see its README). Keep `UBATCH=1024` at
+  512K+ windows (run.sh now defaults to it there).
 
 ## Troubleshooting
 

@@ -24,13 +24,13 @@ has not been run yet and anything from a model card is labelled as such.
 | Weights on disk | 19.73 GB (16.45 GiB target + 1.14 GB draft + 0.93 GB mmproj) | 75.84 GB | 111.33 GB (4 shards) | 36.24 GB (2 shards) |
 | Mn-proj / MTP extras | mmproj 0.93 GB; DFlash2 1.14 GB | mmproj 0.91 GB; MTP embedded (nextn head) | MTP 2.79 GB; mmproj 0.91 GB | engram table in shard 2; MTP embedded; mmproj 0.90 GB |
 | Architecture | dense hybrid `qwen35`, 27B | MoE `qwen35moe`, ~10–15B active | MoE `qwen4exp`, 6B active + n-gram table | MoE `qwen4exp`, 3B active + n-gram table |
-| Context (served) | 262144 (native, per session) | 262144 | 262144 | 262144 (native 1048576) |
+| Context (served) | 262144 (native, per session) | 262144 | 262144 | 262144 daily; **1048576 profile tested** (`CTX=1048576 UBATCH=1024`) |
 | Port | 8082 | 8081 | 8080 | 8083 |
 | Provider / model | `qwen27-local/qwen3.8-27b` | `ornith-local/ornith-1.5-122b` | `qwen-local/qwen3.8-flash-next` | `qwen4-local/qwen4-35b-a3b` |
 | Thinking | off (`--think off`) | on (`<think>` → `reasoning_content`) | on (`preserve_thinking`) | on (`reasoning_effort`) |
 | MTP | Gufo: DFlash2 (separate 1.14 GB drafter) | on (embedded nextn, n-max 2 + 64k draft vocab) | on (n-max 3 + 64k draft vocab) | on (embedded, multi-step trained) |
 | Download | ✅ verified (official `gufo model install qwen27-q4`, 19.73 GB) | ✅ verified | ✅ verified | ✅ 36.24 GB (UD-Q4_K_XL both shards + mmproj) |
-| Local speed | ✅ measured **57.5 t/s decode** (400-token code answer), **47.1 t/s** tool call, **301 t/s** prefill on a 288-token tool prompt; cached prefixes prefilled 0 tokens | ✅ 40–42 t/s (MTP) | ✅ 47.8 t/s (MTP, Vulkan) / 50–53 t/s on halogen | ⚠️ **not runnable yet**: GGUF is fine (shards + mmproj, 36.24 GB), but this llama.cpp 0.8.0 (629d2f7) has no `qwen4` pre-tokenizer → `llama-server` fails at load |
+| Local speed | ✅ measured **57.5 t/s decode** (400-token code answer), **47.1 t/s** tool call, **301 t/s** prefill on a 288-token tool prompt; cached prefixes prefilled 0 tokens | ✅ 40–42 t/s (MTP) | ✅ 47.8 t/s (MTP, Vulkan) / 50–53 t/s on halogen | ✅ runs on b13004 + Gufo: **70 t/s** code (Vulkan), 98.7 (Gufo); **30.3 t/s decode at 695k depth**, 700k repo bug-fix PASS (see below) |
 | Minesweeper test | — (official weights, rerun pending) | ✅ 170 s | ✅ 165 s | — |
 
 File checks (exact bytes):
@@ -163,12 +163,30 @@ so only the first turn of an agent session pays the prefill.
   19.4, agentic 31.4 t/s**, draft acceptance 95.5 % / 74.9 % / 58.7 %. That beats
   Q8_0 in every column (21.4 / 14.3 / 25.2) with 6.6 GB less file, so `run.sh`
   defaults to `Q6_K` now (Q8_0 stays the fallback path).
-* Qwen4-35B-A3B download completed (UD-Q4_K_XL both shards + mmproj, 36.24 GB,
-  GGUF header valid) but the shared llama.cpp 0.8.0 (`629d2f7`) has no `qwen4`
-  pre-tokenizer — `llama-server` refuses the vocabulary at load, so there is no
-  benchmark yet. The `qwen4-local` provider (127.0.0.1:8083) and `run.sh` are
-  wired for when a runtime with the tokenizer ships; `qwen3.8-flash-next-halogen/` already
-  serves the same `qwen4exp` family on its ROCm engine.
+* Qwen4-35B-A3B download completed (UD-Q4_K_XL both shards + mmproj, 36.24 GB).
+  The old fork payload could not load it; the folder now ships upstream
+  `b13004` (qwen4 pre-tokenizer + `qwen4exp` layout) and Gufo is the default
+  engine. Shallow Vulkan numbers: code 70.2 / prose 55.2 / agentic 78.2 t/s,
+  2k prefill 1,171 t/s (Gufo: 98.7 / 87.0 / 125.6, prefill 3,038 t/s).
+
+### Qwen4 at 700k: repo-scale bug-fix test (2026-12-13, Vulkan b13004)
+
+`ENGINE=llama CTX=1048576 UBATCH=1024`, q8 KV, MTP+ngram-mod, one slot.
+`qwen4-35b-a3b/scripts/test_longctx.py` feeds 694,385 tokens of this repo
+(135 files) with one planted operator bug at ~125k depth and asks for the fix.
+
+| Prompt range | Prefill t/s | Decode t/s |
+|---|---:|---:|
+| 0 → 130k | 775.7 | 40–43 |
+| 130k → 350k | 468.9 | 31.5–33.6 |
+| 354k → 695k | 302.8 | 30.3 |
+
+LCP prefix reuse restored 353,902 cached tokens for free; the 340k suffix
+prefilled in 18.7 min; the model then thought for 7,376 tokens and returned
+the exact file/line/buggy/fixed answer (**PASS**, 23 min total, MTP acceptance
+47.6 %, ~53 GB GTT). This is the repo-scale stack: GigaChat4's DSA indexer
+decays to ~7.5 t/s at 128K, while Qwen4's sparse attention + GDN keeps decode
+at ~30 t/s even at 700k.
 
 ## Historical: Qwen27 OpenCode adapter on Gufo (ROCm, 2026-12-06)
 
@@ -282,9 +300,11 @@ modes; license is **Noncommercial 1.0**. Served at **262,144** by default;
 cache (8 DSA layers × 576 values/token) **~1.2 GiB** + DSA indexer cache
 (8 layers × 128 values/token) **~0.3 GiB** + GDN recurrent state **<0.1 GiB**
 ≈ **23.2 GiB** before compute buffers; measured GTT with the running server is
-**28.8 GiB**. The 1M override adds ~4.4 GiB of KV (~27.6 GiB before buffers),
-still comfortable in the ~120 GiB GTT pool. q8_0 KV halves the cache versus
-f16 and matches the card's benchmarks.
+**28.8 GiB**. The 1M override adds ~4.4 GiB of q8_0 KV (~33 GiB GTT) or
+~11.7 GiB of f16 KV (~39 GiB GTT) — the launcher now auto-selects f16 at
+`CTX >= 524288` because it measured +27% prefill at depth (79.2 → 100.4 t/s
+pp512 at d65536; q4_0 only reached 80.1 and lost 12% decode). Still
+comfortable in the ~120 GiB GTT pool; q8_0 stays the daily 256K choice.
 
 **Runtime:** `gigachat4` is llama.cpp **PR #32767** (head `b7d68b6`), still
 open; b13004/b13171 do not contain the architecture. Built with Vulkan into

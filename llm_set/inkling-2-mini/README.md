@@ -139,8 +139,9 @@ Fallback tunables: `CTX`, `PORT`, `QUANT`, `BATCH`, `UBATCH`, `THREADS`,
 `THREADS_BATCH`, `NGL`, `ALIAS`, `KV_TYPE`, `VISION=1`, `SPEC`, `SPEC_NMAX`, `NGLD`,
 `REASONING_FORMAT`.
 
-The fallback launcher uses q8_0 KV through 256K and q4_0 automatically at
-512K+; set `KV_TYPE=q8_0` to retain the higher-precision cache.
+The fallback launcher defaults to q8_0 KV at every depth; no KV-type
+measurement exists for this stack, so it does not auto-downgrade. Set
+`KV_TYPE=q4_0` explicitly if cache size/bandwidth matters more than quality.
 
 ### Other quants
 
