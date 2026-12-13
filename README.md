@@ -41,7 +41,13 @@ GigaChat4's runtime is built from an open llama.cpp PR by its `scripts/get_runti
 Same prompt, same machine, one model at a time. Models build a self-contained browser game;
 their output, test harness results, screenshots and reports are kept for comparison.
 
+**Play them online:** <https://gritsulyak.github.io/ai_box_ryzen395_128gb/> — the index page
+(`games_check/index.html`) is deployed to GitHub Pages by `.github/workflows/pages.yml` on
+every push that touches `games_check/`.
+
+* `mario/` — Mario-style platformer
 * `mines_check/` — minesweeper, with static/DOM checks and `report.md`
+* `nu_pogodi/` — «Ну, погоди!» egg-catching arcade
 * `monopoly/` — classic Monopoly in Russian + English, touch-friendly
 * `soko/` — Sokoban with solver-verified levels
 
