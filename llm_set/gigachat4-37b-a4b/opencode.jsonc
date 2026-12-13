@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "gigachat4-local/gigachat4-37b-a4b",
   "providers": {
     "gigachat4-local": {
       "name": "GigaChat4-37B-A4B (local llama.cpp)",
@@ -12,8 +13,31 @@
           "name": "GigaChat4-37B-A4B Q4_K_M · 256K ctx",
           "limit": {
             "context": 262144,
-            "output": 65536
+            "output": 32768
           },
+          "body": {
+            "chat_template_kwargs": {
+              "reasoning": false
+            }
+          },
+          "variants": [
+            {
+              "id": "fast",
+              "body": {
+                "chat_template_kwargs": {
+                  "reasoning": false
+                }
+              }
+            },
+            {
+              "id": "deep",
+              "body": {
+                "chat_template_kwargs": {
+                  "reasoning": true
+                }
+              }
+            }
+          ],
           "compatibility": {
             "reasoningField": "reasoning_content"
           },

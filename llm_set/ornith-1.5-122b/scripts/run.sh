@@ -17,6 +17,12 @@ THREADS="${THREADS:-16}"
 THREADS_BATCH="${THREADS_BATCH:-32}"
 NCMOE="${NCMOE:-0}"
 ALIAS="${ALIAS:-ornith-1.5-122b}"
+# q8 is the quality default; q4 is materially lighter for 512K+ sessions and
+# is supported by this Vulkan build's quantized-KV flash-attention path.
+KV_TYPE="${KV_TYPE:-}"
+if [ -z "$KV_TYPE" ]; then
+  if [ "$CTX" -ge 524288 ]; then KV_TYPE="q4_0"; else KV_TYPE="q8_0"; fi
+fi
 VISION="${VISION:-0}"
 # MTP: the GGUF embeds a nextn draft head (blk.48.nextn.*), so no sidecar is needed.
 # n-max 2 + a 64k draft vocabulary measured fastest on this box; see README §MTP.
@@ -39,7 +45,7 @@ args=(
   --no-mmap
   -fa on --no-repack --fit off
   -c "$CTX" -b "$BATCH" -ub "$UBATCH"
-  -ctk q8_0 -ctv q8_0
+  -ctk "$KV_TYPE" -ctv "$KV_TYPE"
   -t "$THREADS" -tb "$THREADS_BATCH" --cpu-strict 1
   --parallel 1
   --jinja --reasoning-format deepseek
@@ -65,7 +71,7 @@ fi
 echo $$ > "$PIDFILE"
 trap 'rm -f "$PIDFILE"' EXIT
 echo "=== Ornith-1.5-122B Q4_K_M ==="
-echo "listen: http://$HOST:$PORT/v1   alias: $ALIAS   ctx: $CTX   vision: $VISION"
+echo "listen: http://$HOST:$PORT/v1   alias: $ALIAS   ctx: $CTX   KV: $KV_TYPE   vision: $VISION"
 if [ "$MTP" = "1" ]; then
   echo "MTP   : on (n-max $MTP_NMAX, p-min $MTP_PMIN, draft vocab $MTP_VOCAB, ngram $MTP_NGRAM)"
 else

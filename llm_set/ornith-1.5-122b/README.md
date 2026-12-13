@@ -109,9 +109,13 @@ cleanly.
 | `--jinja --reasoning-format deepseek` | template tools + split `<think>` into `reasoning_content` |
 | `--metrics` | expose `/metrics` for monitoring |
 
-Tunables (env vars): `CTX`, `PORT`, `BATCH`, `UBATCH`, `THREADS`,
+Tunables (env vars): `CTX`, `KV_TYPE`, `PORT`, `BATCH`, `UBATCH`, `THREADS`,
 `THREADS_BATCH`, `NCMOE`, `ALIAS`, `VISION=1`, `MTP=0`, `MTP_NMAX`,
 `MTP_PMIN`, `MTP_VOCAB`, `MTP_NGRAM=0`.
+
+The launcher keeps q8_0 KV through 256K for quality and automatically selects
+q4_0 at 512K and above for lower cache bandwidth. Set `KV_TYPE=q8_0` to
+override that choice.
 
 `./scripts/decode_speed.sh` times the running server on three prompt classes
 (code / prose / agentic edit) and prints the draft acceptance for each request,

@@ -136,8 +136,11 @@ Tunables in `run_gufo.sh`: `IMAGE`, `CTX`, `SESSIONS`, `PORT`, `QUANT`, `ALIAS`,
 | `--spec-type draft-dspark --spec-draft-n-max 5` | DSpark drafter (`SPEC=dspark`) |
 
 Fallback tunables: `CTX`, `PORT`, `QUANT`, `BATCH`, `UBATCH`, `THREADS`,
-`THREADS_BATCH`, `NGL`, `ALIAS`, `VISION=1`, `SPEC`, `SPEC_NMAX`, `NGLD`,
+`THREADS_BATCH`, `NGL`, `ALIAS`, `KV_TYPE`, `VISION=1`, `SPEC`, `SPEC_NMAX`, `NGLD`,
 `REASONING_FORMAT`.
+
+The fallback launcher uses q8_0 KV through 256K and q4_0 automatically at
+512K+; set `KV_TYPE=q8_0` to retain the higher-precision cache.
 
 ### Other quants
 

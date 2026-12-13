@@ -28,6 +28,12 @@ SPEC="${SPEC:-none}"            # none | dspark
 SPEC_NMAX="${SPEC_NMAX:-5}"
 NGLD="${NGLD:-99}"
 REASONING_FORMAT="${REASONING_FORMAT:-auto}"
+# Keep q8 quality for ordinary sessions, but avoid wasting cache bandwidth
+# when the fallback server is explicitly run at 512K or more.
+KV_TYPE="${KV_TYPE:-}"
+if [ -z "$KV_TYPE" ]; then
+  if [ "$CTX" -ge 524288 ]; then KV_TYPE="q4_0"; else KV_TYPE="q8_0"; fi
+fi
 LOG="${LOG:-$ROOT/logs/llama-server.log}"
 PIDFILE="$ROOT/logs/llama-server.pid"
 
@@ -41,7 +47,7 @@ args=(
   -ngl "$NGL" --no-mmap
   -fa on --no-repack --fit off
   -c "$CTX" -b "$BATCH" -ub "$UBATCH"
-  -ctk q8_0 -ctv q8_0
+  -ctk "$KV_TYPE" -ctv "$KV_TYPE"
   -t "$THREADS" -tb "$THREADS_BATCH" --cpu-strict 1
   --parallel 1
   --jinja
@@ -72,6 +78,6 @@ fi
 echo $$ > "$PIDFILE"
 trap 'rm -f "$PIDFILE"' EXIT
 echo "=== Inkling-2-Mini $QUANT (mainline llama.cpp) ==="
-echo "listen: http://$HOST:$PORT/v1   alias: $ALIAS   ctx: $CTX   vision: $VISION"
+echo "listen: http://$HOST:$PORT/v1   alias: $ALIAS   ctx: $CTX   KV: $KV_TYPE   vision: $VISION"
 echo "spec  : $SPEC"
 "$BUNDLE/llama-server" "${args[@]}" "$@" 2>&1 | tee -a "$LOG"

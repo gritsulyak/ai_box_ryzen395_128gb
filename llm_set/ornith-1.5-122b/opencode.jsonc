@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "ornith-local/ornith-1.5-122b",
   "providers": {
     "ornith-local": {
       "name": "Ornith-1.5-122B (local llama.cpp)",
@@ -10,6 +11,9 @@
       "models": {
         "ornith-1.5-122b": {
           "name": "Ornith-1.5-122B Q4_K_M",
+          "settings": {
+            "reasoningEffort": "medium"
+          },
           "limit": {
             "context": 262144,
             "output": 32768
@@ -21,7 +25,21 @@
             "tools": true,
             "input": ["text"],
             "output": ["text"]
-          }
+          },
+          "variants": [
+            {
+              "id": "fast",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "deep",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            }
+          ]
         }
       }
     }

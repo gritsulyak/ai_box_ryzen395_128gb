@@ -7,6 +7,9 @@ GigaChat 4 37B-A4B on this machine (AMD Strix Halo / Ryzen AI MAX+ 395, gfx1151,
 checkpoint serves both instant and reasoning modes, in Russian and English.
 
 **Default profile: Q4_K_M weights + q8_0 KV cache + 262,144 context + MTP-3.**
+At `CTX >= 524288`, the launcher automatically uses q4_0 KV to reduce
+large-context bandwidth and cache pressure; override with `KV_TYPE=q8_0` when
+cache quality matters more than throughput.
 Q4_K_M (23.25 GB) is the measured-fastest profile on this GPU: 56 t/s at zero
 depth versus 42 t/s for Q8_0, and the whole stack sits at ~29 GiB GTT at 256K.
 Q8_0 remains the quality/rollback quant (`QUANT=Q8_0`), Q6_K the middle ground.

@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "inkling-local/inkling-2-mini",
   "providers": {
     "inkling-local": {
       "name": "Inkling-2-Mini (local Gufo)",
@@ -10,10 +11,27 @@
       "models": {
         "inkling-2-mini": {
           "name": "Gufo · Inkling-2-Mini UD-Q4_K_XL",
+          "settings": {
+            "reasoningEffort": "medium"
+          },
           "limit": {
             "context": 262144,
             "output": 32768
           },
+          "variants": [
+            {
+              "id": "fast",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "deep",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            }
+          ],
           "compatibility": {
             "reasoningField": "reasoning_content"
           },

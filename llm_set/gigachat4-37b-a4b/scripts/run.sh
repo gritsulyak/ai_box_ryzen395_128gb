@@ -21,6 +21,12 @@ THREADS="${THREADS:-8}"
 THREADS_BATCH="${THREADS_BATCH:-32}"
 NCMOE="${NCMOE:-0}"
 ALIAS="${ALIAS:-gigachat4}"
+# q8 preserves the model-card quality at 256K; q4 reduces long-context
+# bandwidth and cache pressure at the native 1M window.
+KV_TYPE="${KV_TYPE:-}"
+if [ -z "$KV_TYPE" ]; then
+  if [ "$CTX" -ge 524288 ]; then KV_TYPE="q4_0"; else KV_TYPE="q8_0"; fi
+fi
 # Built-in recurrent MTP drafter (EAGLE-3 style). n-max 3 matches the model card.
 MTP="${MTP:-1}"
 MTP_NMAX="${MTP_NMAX:-3}"
@@ -67,7 +73,7 @@ args=(
   -fa on
   --load-mode mmap --no-host --no-repack --fit off
   -c "$CTX" -b "$BATCH" -ub "$UBATCH"
-  -ctk q8_0 -ctv q8_0
+  -ctk "$KV_TYPE" -ctv "$KV_TYPE"
   -t "$THREADS" -tb "$THREADS_BATCH" --cpu-strict 1
   --parallel 1
   --cache-ram "$CACHE_RAM"
@@ -91,7 +97,7 @@ echo $$ > "$PIDFILE"
 trap 'rm -f "$PIDFILE"' EXIT
 echo "=== GigaChat4-37B-A4B ($QUANT) ==="
 echo "model : $MODEL"
-echo "ctx   : $CTX   KV: q8_0   batch: $BATCH/$UBATCH   cache-reuse: $CACHE_REUSE   cache-ram: $CACHE_RAM"
+echo "ctx   : $CTX   KV: $KV_TYPE   batch: $BATCH/$UBATCH   cache-reuse: $CACHE_REUSE   cache-ram: $CACHE_RAM"
 echo "MTP   : $([ "$MTP" = "1" ] && echo "draft-mtp n-max $MTP_NMAX p-min $MTP_PMIN" || echo off)"
 echo "mode  : ${REASONING:-template default} (false=instant, true=reasoning)"
 echo "listen: http://$HOST:$PORT/v1   alias: $ALIAS"
