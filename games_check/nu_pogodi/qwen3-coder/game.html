@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nu Pogodi! Volk Catch the Eggs</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 100%);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        h1 {
+            color: #333;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+
+        #gameContainer {
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 4px solid #654321;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 70%, #228B22 100%);
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            font-weight: bold;
+            color: #333;
+            font-size: 18px;
+            text-shadow: 1px 1px 2px white;
+        }
+
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        #gameOverScreen h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #FF6347;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #gameOverScreen p {
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 20px;
+            background: linear-gradient(to bottom, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: 'Arial', sans-serif;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(0,0,0,0.4);
+            background: linear-gradient(to bottom, #66BB6A, #55a049);
+        }
+
+        button:active {
+            transform: translateY(1px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .controls {
+            margin-top: 20px;
+            color: #333;
+            text-align: center;
+        }
+
+        .key {
+            display: inline-block;
+            padding: 5px 12px;
+            margin: 0 3px;
+            background: #eee;
+            border: 2px solid #999;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🐰 Nu Pogodi! Volk Catch the Eggs 🐺</h1>
+    
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div id="ui">
+            <div>Score: <span id="score">0</span></div>
+            <div>Level: <span id="level">1</span></div>
+        </div>
+        
+        <div id="gameOverScreen">
+            <h2>Game Over!</h2>
+            <p>You missed an egg! The wolf is sad.</p>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button id="restartBtn">Play Again</button>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <p>Use <span class="key">←</span> and <span class="key">→</span> arrows to move Volk</p>
+        <p>Catch all the eggs before they fall!</p>
+        <p>Speed increases with each caught egg!</p>
+    </div>
+
+    <script>
+        // Game setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const finalScoreElement = document.getElementById('finalScore');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // Game state
+        let gameState = {
+            score: 0,
+            level: 1,
+            speed: 3,
+            isGameOver: false,
+            eggs: [],
+            particles: [],
+            keys: {}
+        };
+
+        // Volk (the wolf) character
+        const volk = {
+            x: canvas.width / 2 - 40,
+            y: canvas.height - 80,
+            width: 80,
+            height: 60,
+            speed: 8,
+            color: '#654321' // Brown for the wolf
+        };
+
+        // Input handling
+        window.addEventListener('keydown', (e) => {
+            gameState.keys[e.key] = true;
+            gameState.keys[e.code] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            gameState.keys[e.key] = false;
+            gameState.keys[e.code] = false;
+        });
+
+        // Egg class
+        class Egg {
+            constructor() {
+                this.radius = 20;
+                this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+                this.y = -this.radius;
+                this.speed = gameState.speed;
+                this.color = '#FFFDD0'; // Cream color
+                this.markedForDeletion = false;
+            }
+
+            update() {
+                this.y += this.speed;
+                
+                // Check if egg fell to the bottom
+                if (this.y > canvas.height) {
+                    this.markedForDeletion = true;
+                    endGame();
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y, this.radius, this.radius * 1.2, 0, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.strokeStyle = '#F0E68C';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.closePath();
+
+                // Add egg spots
+                ctx.fillStyle = '#F0E68C';
+                ctx.beginPath();
+                ctx.arc(this.x - 5, this.y - 5, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x + 6, this.y + 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x, this.y + 8, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Particle class for effects
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 5 + 2;
+                this.speedX = Math.random() * 6 - 3;
+                this.speedY = Math.random() * 6 - 3;
+                this.color = `hsl(${Math.random() * 360}, 100%, 70%)`;
+                this.life = 100;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= 2;
+                this.size *= 0.95;
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Draw Volk (simplified wolf character)
+        function drawVolk(x, y, width, height) {
+            // Body
+            ctx.fillStyle = volk.color;
+            ctx.beginPath();
+            ctx.ellipse(x + width/2, y + height/2, width/2, height/2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ears
+            ctx.beginPath();
+            ctx.moveTo(x + width/2 - 30, y + height/2 - 20);
+            ctx.lineTo(x + width/2 - 45, y + height/2 - 45);
+            ctx.lineTo(x + width/2 - 15, y + height/2 - 30);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(x + width/2 + 30, y + height/2 - 20);
+            ctx.lineTo(x + width/2 + 45, y + height/2 - 45);
+            ctx.lineTo(x + width/2 + 15, y + height/2 - 30);
+            ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(x + width/2 - 20, y + height/2 - 10, 8, 0, Math.PI * 2);
+            ctx.arc(x + width/2 + 20, y + height/2 - 10, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(x + width/2 - 20, y + height/2 - 10, 3, 0, Math.PI * 2);
+            ctx.arc(x + width/2 + 20, y + height/2 - 10, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Nose
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(x + width/2, y + height/2 + 5, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Paws
+            ctx.fillStyle = '#543210';
+            ctx.beginPath();
+            ctx.ellipse(x + width/2 - 25, y + height, 15, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.ellipse(x + width/2 + 25, y + height, 15, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Draw background elements
+        function drawBackground() {
+            // Draw grass at bottom
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+            
+            // Draw some decorative grass blades
+            ctx.strokeStyle = '#32CD32';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < canvas.width; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(i, canvas.height - 50);
+                ctx.lineTo(i + 5, canvas.height - 65);
+                ctx.stroke();
+            }
+
+            // Draw clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            const cloudPositions = [(Date.now() / 50) % (canvas.width + 200) - 100, 
+                                   ((Date.now() / 30) + 400) % (canvas.width + 200) - 100];
+            
+            cloudPositions.forEach((cloudX, index) => {
+                const y = 50 + index * 40;
+                ctx.beginPath();
+                ctx.arc(cloudX, y, 30, 0, Math.PI * 2);
+                ctx.arc(cloudX + 40, y - 10, 40, 0, Math.PI * 2);
+                ctx.arc(cloudX + 80, y, 30, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Create explosion effect
+        function createExplosion(x, y) {
+            for (let i = 0; i < 20; i++) {
+                gameState.particles.push(new Particle(x, y));
+            }
+        }
+
+        // Check for collisions
+        function checkCollisions() {
+            gameState.eggs.forEach(egg => {
+                if (!egg.markedForDeletion) {
+                    // Simple collision detection
+                    const dx = egg.x - (volk.x + volk.width / 2);
+                    const dy = egg.y - (volk.y + volk.height / 2);
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < volk.width / 2 + egg.radius) {
+                        // Egg caught!
+                        egg.markedForDeletion = true;
+                        gameState.score++;
+                        createExplosion(egg.x, egg.y);
+                        
+                        // Increase difficulty
+                        gameState.level = Math.floor(gameState.score / 5) + 1;
+                        gameState.speed = 3 + Math.floor(gameState.score / 5) * 0.5;
+                        
+                        // Update UI
+                        scoreElement.textContent = gameState.score;
+                        levelElement.textContent = gameState.level;
+                    }
+                }
+            });
+        }
+
+        // Update game state
+        function update() {
+            if (gameState.isGameOver) return;
+
+            // Move Volk
+            if ((gameState.keys['ArrowLeft'] || gameState.keys['KeyA']) && volk.x > 0) {
+                volk.x -= volk.speed;
+            }
+            if ((gameState.keys['ArrowRight'] || gameState.keys['KeyD']) && volk.x < canvas.width - volk.width) {
+                volk.x += volk.speed;
+            }
+
+            // Spawn eggs
+            if (Math.random() < 0.02 + gameState.level * 0.005) {
+                gameState.eggs.push(new Egg());
+            }
+
+            // Update eggs
+            gameState.eggs.forEach(egg => egg.update());
+            gameState.eggs = gameState.eggs.filter(egg => !egg.markedForDeletion);
+
+            // Update particles
+            gameState.particles.forEach(particle => particle.update());
+            gameState.particles = gameState.particles.filter(particle => particle.life > 0);
+
+            checkCollisions();
+        }
+
+        // Draw everything
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawBackground();
+            
+            // Draw eggs
+            gameState.eggs.forEach(egg => egg.draw());
+            
+            // Draw particles
+            gameState.particles.forEach(particle => particle.draw());
+            
+            // Draw Volk
+            drawVolk(volk.x, volk.y, volk.width, volk.height);
+        }
+
+        // Game loop
+        function gameLoop() {
+            update();
+            draw();
+            
+            if (!gameState.isGameOver) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // End game function
+        function endGame() {
+            gameState.isGameOver = true;
+            finalScoreElement.textContent = gameState.score;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // Restart game
+        function restartGame() {
+            gameState.score = 0;
+            gameState.level = 1;
+            gameState.speed = 3;
+            gameState.isGameOver = false;
+            gameState.eggs = [];
+            gameState.particles = [];
+            
+            volk.x = canvas.width / 2 - 40;
+            
+            scoreElement.textContent = '0';
+            levelElement.textContent = '1';
+            gameOverScreen.style.display = 'none';
+            
+            gameLoop();
+        }
+
+        // Start the game
+        restartBtn.addEventListener('click', restartGame);
+        
+        // Start game loop
+        gameLoop();
+    </script>
+</body>
+</html>

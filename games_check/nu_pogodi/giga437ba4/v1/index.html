@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Волк ловит яйца</title>
+<style>
+  :root{
+    --bg:#1a1e2b; --panel:#22283a; --text:#e8ecf7; --muted:#93a0bd;
+    --accent:#f5b942; --good:#4ade80; --bad:#f87171;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex; flex-direction:column; align-items:center; padding:12px;
+    user-select:none; -webkit-user-select:none;
+  }
+  h1{font-size:18px; letter-spacing:.5px; margin-bottom:8px; color:#fff}
+  h1 small{color:var(--muted); font-size:12px}
+  #wrap{width:100%; max-width:640px}
+  canvas{
+    width:100%; height:auto; background:#141721; border-radius:12px;
+    box-shadow:0 10px 40px rgba(0,0,0,.5); touch-action:none; outline:none;
+    display:block; cursor:crosshair;
+  }
+  #hud{
+    display:flex; gap:16px; flex-wrap:wrap; justify-content:center;
+    margin-top:14px; font-size:14px;
+  }
+  #hud div{display:flex; gap:6px; align-items:center}
+  #hud span{font-weight:700; color:var(--accent)}
+  #hud .rec span{color:var(--good)}
+  .btn{
+    margin-top:14px; padding:10px 20px; font-size:14px; border:none; border-radius:10px;
+    background:var(--accent); color:#1a1408; font-weight:700; cursor:pointer;
+    box-shadow:0 4px 14px rgba(245,185,66,.35);
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent; color:var(--text); box-shadow:none; margin-top:8px}
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px);
+    background:#2a2f42; border:1px solid var(--accent); color:#fff;
+    padding:10px 18px; border-radius:10px; font-size:13px; opacity:0;
+    transition:opacity .25s; pointer-events:none; z-index:10; text-align:center;
+    max-width:88%;
+  }
+  #toast.show{opacity:1}
+  #overlay{
+    position:fixed; inset:0; background:rgba(12,15,24,.82); z-index:20;
+    display:none; align-items:center; justify-content:center; padding:16px;
+  }
+  #overlay.show{display:flex}
+  #overlay .card{
+    background:var(--panel); border:1px solid #333c52; border-radius:16px;
+    padding:28px 32px; max-width:420px; width:100%; text-align:center;
+  }
+  #overlay h2{margin-bottom:8px}
+  #overlay p{color:var(--muted); font-size:14px; margin:12px 0 18px}
+  #overlay .big{font-size:44px; margin:14px 0}
+  #overlay .row{margin:8px 0}
+  #overlay .row b{color:var(--accent)}
+  #replay{display:block; margin:20px auto}
+</style>
+</head>
+<body>
+<h1>Волк ловит яйца <small>— касайся экрана или жми ПРОБЕЛ / ↑ / ↓</small></h1>
+<div id="wrap">
+  <canvas id="game" width="640" height="420"></canvas>
+  <div id="hud">
+    <div>Счёт <span id="score">0</span></div>
+    <div>Рекорд <span id="rec">0</span></div>
+    <div>Яйца <span id="eggs">0</span></div>
+    <div>Промахов <span id="miss">0</span></div>
+    <div>Полос <span id="lanes">5</span></div>
+  </div>
+  <button class="btn" id="startBtn">▶ Играть</button>
+  <button class="btn ghost" id="soundBtn">🔊 Звук: вкл</button>
+  <div id="toast"></div>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <h2>Волк ловит яйца</h2>
+    <p>8-битная мини-игра в духе «Ну, погоди!». Яйца летят сверху вниз в 5 полос. Волк внизу ловит их прыжком.</p>
+    <div class="big">🐺🥚</div>
+    <div class="row"><b>Управление:</b> пробел / ↑ / ↓ — прыжок; тап по экрану тоже прыгает; A/D или ←/→ — движение</div>
+    <div class="row"><b>Цель:</b> поймать яйцо, когда оно в полосе волка. Пропущенное яйцо в нижнем ряду — промах.</div>
+    <div class="row"><b>Скорость растёт.</b></div>
+    <div class="row">Рекорд сохраняется в localStorage.</div>
+    <button class="btn" id="replay">Играть снова</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------- Элементы ----------
+const cv  = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const $   = id => document.getElementById(id);
+const scoreEl=$('score'), recEl=$('rec'), eggsEl=$('eggs'), missEl=$('miss');
+const toastEl=$('toast');
+let SOUND=true;
+
+// ---------- Константы ----------
+const LANES=5;
+const W=cv.width, H=cv.height;
+const GROUND= H - 74;            // линия земли (нижняя полоса)
+const WOLF_W=40, WOLF_H=44;      // размеры волка
+const EGG_TYPES=3;               // 0-обычное,1-золотое,2-украшенное
+const BASE_SPEED=2.6;            // стартовая скорость падения
+const MAX_SPEED=7.5;
+const SPAWN_MIN=450, SPAWN_MAX=1300; // интервал появления (мс)
+
+// ---------- Звук (генерация, без файлов) ----------
+let actx=null;
+function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx && actx.state==='suspended'){ actx.resume(); } return actx; }
+function beep(freq,dur,type,vol){
+  if(!SOUND||!audio()) return;
+  try{
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type=type||'square'; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.08, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime+dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+const SFX={ jump:()=>beep(320,0.12,'square',0.07), catch:()=>beep(880,0.14,'sine',0.14), miss:()=>beep(160,0.22,'sawtooth',0.10), pop:()=>beep(520,0.09,'triangle',0.06) };
+
+// ---------- Состояние ----------
+let state={
+  run:false,                     // играет ли игра
+  started:false,
+  over:false,
+  t:0,                           // время игры, сек
+  score:0, eggs:[], miss:0,
+  eggCount:0,
+  just:{},
+  best:0,
+  wolf:{ x:0, y:0, vx:0, vy:0, onGround:true, dir:1 },   // волк
+  laneGap:0, laneTop:0,          // полосы
+  eggs:[],
+  particles:[],
+  spawnTimer:0, spawnInt:SPAWN_MIN,
+  speed:BASE_SPEED,
+  keys:{}, touch:{ down:false, x:0, y:0 },
+  bestKey:'wolf_egg_record',
+};
+// ---------- Self-test (автопроверка при загрузке страницы) ----------
+(function(){
+  try{
+    if(typeof location==='undefined'||location.search.indexOf('selftest')<0)return;
+    const start=performance.now();
+    resetGame();
+    state.keys['ArrowRight']=true;
+    let maxEggs=0;
+    for(let i=0;i<300;i++){ update(1/60); if(state.eggs.length>maxEggs)maxEggs=state.eggs.length; }
+    const before=state.score;
+    const lidx=Math.round((state.wolf.x-state.laneTop)/state.laneGap);
+    state.eggs.push({x:state.wolf.x,y:state.wolf.y-10,vy:3,laneIdx:lidx,kind:0,rot:0,rotSp:1,size:12,frame:0,wobble:0});
+    update(1/60);
+    const caughtHit=(state.score>before);
+    let nanCount=0;function scan(o){for(const k in o){const v=o[k];if(v&&typeof v==='object'){scan(v);}else if(typeof v==='number'&&isNaN(v))nanCount++;}}
+    scan(state);
+    const el=document.createElement('div');el.id='selftest-out';el.textContent='SELFTEST OK frames=300 caughtHit='+caughtHit+' nan='+(nanCount>0?'YES':'no');
+    document.body.appendChild(el);
+  }catch(e){ const el=document.createElement('div');el.id='selftest-out';el.textContent='SELFTEST FAIL '+e.message;document.body.appendChild(el);}
+})();
+
+
+// ---------- Вспомогательные ----------
+function rand(a,b){ return a+Math.random()*(b-a); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function dist2(ax,ay,bx,by){ const dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; }
+function save(){ try{ localStorage.setItem(state.bestKey, String(state.best)); }catch(e){} }
+function load(){ try{ const v=localStorage.getItem(state.bestKey); if(v!==null) state.best=Number(v)||0; }catch(e){} }
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastEl._t); toastEl._t=setTimeout(()=>toastEl.classList.remove('show'),1800); }
+function fmt(n){ return n.toLocaleString('ru-RU'); }
+
+// ---------- Инициализация ----------
+function resetGame(){
+  state.run=true; state.over=false; state.t=0;
+  state.score=0; state.eggs=[]; state.eggCount=0; state.miss=0;
+  state.just={};
+  state.speed=BASE_SPEED;
+  state.spawnTimer=rand(SPAWN_MIN*0.6, SPAWN_MAX*0.8);
+  state.eggs=[];
+  state.particles=[];
+  // волк по центру нижней полосы
+  const gap=(W-40)/ (LANES+1);
+  state.laneGap=gap;
+  state.laneTop= GROUND - (LANES-1)*gap; // верхняя полоса начинается выше земли
+  state.wolf.x= gap*(LANES/2);           // центральная полоса
+  state.wolf.y= GROUND;
+  state.wolf.vx=0; state.wolf.vy=0; state.wolf.onGround=true; state.wolf.dir=1;
+  state.spawnInt=SPAWN_MIN;
+}
+
+// ---------- Физика ----------
+function update(dt){
+  state.t+=dt;
+  // движение волка (управление)
+  const w=state.wolf;
+  const spd=460*dt;
+  if(state.keys['ArrowLeft']||state.keys['KeyA']){ w.x-=spd; w.dir=-1; }
+  if(state.keys['ArrowRight']||state.keys['KeyD']){ w.x+=spd; w.dir=1; }
+  // ограничения по полосам
+  const gap=state.laneGap;
+  const laneIdx=Math.round((w.x - state.laneTop)/gap);
+  w.x=clamp(w.x, state.laneTop+8, state.laneTop+LANES*gap-8);
+  // прыжок только по фронту нажатия (одиночный прыжок при удерживании)
+  const justPressed=!!state.just.Space||!!state.just.ArrowUp||!!state.just.ArrowDown||!!state.just.KeyW||!!state.just.touch;
+  if(justPressed&&w.onGround){
+    w.vy=-560; w.onGround=false;
+    w.x+=w.dir*6;              // лёгкий шаг
+    SFX.jump();
+    addParticles(w.x, w.y+WOLF_H, 6, '#f5b942', 1.4);
+    // сбрасываем фронт, чтобы удерживание не давало повторных прыжков
+    for(const k in state.just) delete state.just[k];
+  }
+  // гравитация
+  if(!w.onGround){ w.vy+=1500*dt; w.vy=Math.min(w.vy, 1200); }
+  w.y+=w.vy*dt;
+  // приземление
+  if(w.y>=GROUND){ w.y=GROUND; w.vy=0; w.onGround=true; }
+  // границы экрана по горизонтали уже в clamp
+
+  // яйца
+  for(let i=state.eggs.length-1;i>=0;i--){
+    const e=state.eggs[i];
+    e.y+=e.vy*dt;
+    e.rot+=e.rotSp*dt;
+    if(e.y> GROUND){ // яйцо упало мимо волка -> промах
+      if(e.laneIdx>=0){ state.miss++; SFX.miss(); addParticles(e.x,e.y,8,'#f87171',1.2); }
+      state.eggs.splice(i,1);
+      continue;
+    }
+    // столкновение с волком: яйцо в полосе волка И в пределах его высоты
+    if(e.laneIdx>=0){
+      const lx=state.laneGap*(e.laneIdx+1); // центр полосы
+      const d2=dist2(e.x, e.y, w.x, w.y);
+      const hit= d2 < (26*26) && Math.abs(e.y - (w.y - WOLF_H*0.35)) < 22;
+      if(hit){
+        state.score+= (e.kind===1?3:1);
+        state.eggs.splice(i,1);
+        SFX.catch();
+        addParticles(e.x,e.y,10,e.kind===1?'#fbbf24':'#4ade80',1.5);
+        continue;
+      }
+    }
+  }
+
+  // спавн
+  state.spawnTimer-=dt*1000;
+  if(state.spawnTimer<=0){
+    spawnEgg();
+    state.spawnTimer=rand(state.spawnInt*0.7, state.spawnInt*1.35);
+    state.spawnInt=clamp(state.spawnInt*1.018, 280, SPAWN_MIN);
+  }
+
+  // частицы
+  for(let i=state.particles.length-1;i>=0;i--){
+    const p=state.particles[i];
+    p.life-=dt*6;
+    if(p.life<=0){ state.particles.splice(i,1); continue; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=180*dt;
+  }
+
+  // скорость растёт
+  state.speed=Math.min(MAX_SPEED, BASE_SPEED + state.t*0.032 + state.score*0.004);
+
+  // рестарт при пустом поле и паузе не нужен — игра идёт
+}
+
+function spawnEgg(){
+  // выбираем полосу; на поздних этапах чаще нижние
+  const gap=state.laneGap;
+  let laneIdx;
+  if(Math.random()<0.35){
+    laneIdx=Math.floor(Math.random()*LANES);          // любая полоса
+  } else {
+    // смещаем вниз (полосы считаются от верха)
+    laneIdx=Math.floor(Math.random()*(LANES*0.55))+Math.floor(LANES*0.45);
+    laneIdx=Math.min(laneIdx,LANES-1);
+  }
+  const x=state.laneTop + gap*(laneIdx+1) + rand(-gap*0.25, gap*0.25);
+  const y=rand(-30, -150);
+  const kind=Math.random()<0.12?1:(Math.random()<0.22?2:0);
+  const vy=clamp(state.speed* rand(0.75,1), 2.2, state.speed);
+  state.eggs.push({
+    x,y, vy, laneIdx,
+    kind, rot:rand(0,Math.PI*2), rotSp:rand(0.8,2.2),
+    wobble:rand(0,Math.PI*2), size:kind===2?18:kind===1?15:12,
+    frame:0
+  });
+  state.eggCount++;
+}
+
+// ---------- Отрисовка ----------
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // фон-градиент
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#202639'); g.addColorStop(1,'#131621');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  // полосы
+  const gap=state.laneGap;
+  ctx.fillStyle='rgba(255,255,255,0.04)';
+  for(let i=0;i<LANES;i++){
+    const y=state.laneTop + i*gap;
+    ctx.fillRect(0,y,W,gap+2);
+  }
+  // тонкие линии между полосами
+  ctx.strokeStyle='rgba(245,185,66,0.14)';
+  ctx.lineWidth=1;
+  for(let i=1;i<LANES;i++){
+    const y=state.laneTop + i*gap;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+
+  // яйца
+  for(const e of state.eggs){
+    const bx= e.x - e.wobble*0.5*Math.sin(state.t*3+e.rot);
+    ctx.save();
+    ctx.translate(bx,e.y);
+    ctx.rotate(e.rot);
+    const col=e.kind===1?'#fbbf24': e.kind===2?'#f472b6':'#fde68a';
+    ctx.fillStyle=col;
+    // тень
+    ctx.shadowColor='rgba(0,0,0,0.5)'; ctx.shadowBlur=6;
+    ctx.beginPath();
+    ctx.ellipse(0,0,e.size,e.size*0.82,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur=0;
+    // скорлупа: светлый блик
+    ctx.fillStyle='rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.ellipse(e.size*0.35,-e.size*0.28,e.size*0.42,e.size*0.32,-0.3,0,Math.PI*2); ctx.fill();
+    // трещина у золотых
+    if(e.kind===1){
+      ctx.strokeStyle='#fde047'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(e.size*0.2,-e.size*0.1);
+      ctx.lineTo(e.size*0.55, e.size*0.05); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // волк
+  drawWolf();
+
+  // земля
+  ctx.fillStyle='#2a3144';
+  ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle='#3b4560';
+  ctx.fillRect(0,GROUND,W,4);
+
+  // частицы
+  for(const p of state.particles){
+    const a=clamp(p.life/600,0,1);
+    ctx.globalAlpha=a;
+    ctx.fillStyle=p.col;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // HUD внутри канваса (счёт)
+  ctx.fillStyle='rgba(14,18,30,0.82)';
+  ctx.fillRect(8,8,150,34);
+  ctx.fillStyle='#fff';
+  ctx.font='bold 15px sans-serif';
+  ctx.fillText('Счёт: '+fmt(state.score),14,26);
+
+  // если игра не запущена — подсказка поверх
+  if(!state.started){
+    ctx.fillStyle='rgba(14,18,30,0.55)';
+    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff';
+    ctx.font='15px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('Нажми «Играть» или пробел, чтобы начать', W/2,H/2-12);
+    ctx.font='13px sans-serif'; ctx.fillStyle='#c3cbe0';
+    ctx.fillText('Пробел/↑/↓ — прыжок · касайся экрана — прыжок', W/2,H/2+20);
+    ctx.textAlign='left';
+  }
+}
+
+function drawWolf(){
+  const w=state.wolf;
+  const bob= w.onGround? Math.sin(state.t*6)*1.5 : 0;
+  const x=w.x, y=w.y+bob;
+  ctx.save();
+  ctx.translate(x,y);
+  // направление
+  if(w.dir<0) ctx.scale(-1,1);
+  ctx.fillStyle='#2b2f42';
+  // тело
+  ctx.beginPath();
+  ctx.ellipse(0,8,WOLF_W*0.55,WOLF_H*0.55,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle='#3f4563';
+  // голова
+  ctx.beginPath(); ctx.ellipse(WOLF_W*0.38,-WOLF_H*0.28,WOLF_W*0.34,WOLF_H*0.32,-0.2,0,Math.PI*2); ctx.fill();
+  // уши
+  ctx.fillStyle='#5a6280';
+  ctx.beginPath(); ctx.moveTo(WOLF_W*0.42,-WOLF_H*0.5); ctx.lineTo(WOLF_W*0.58,-WOLF_H*0.74); ctx.lineTo(WOLF_W*0.22,-WOLF_H*0.68); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-WOLF_W*0.1,-WOLF_H*0.45); ctx.lineTo(-WOLF_W*0.28,-WOLF_H*0.7); ctx.lineTo(-WOLF_W*0.46,-WOLF_H*0.5); ctx.closePath(); ctx.fill();
+  // морда
+  ctx.fillStyle='#f6c9a0';
+  ctx.beginPath(); ctx.ellipse(WOLF_W*0.52,-WOLF_H*0.14,WOLF_W*0.22,WOLF_H*0.16,-0.15,0,Math.PI*2); ctx.fill();
+  // глаз
+  ctx.fillStyle='#1a1e2b';
+  ctx.beginPath(); ctx.arc(WOLF_W*0.6,-WOLF_H*0.26,3.2,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.arc(WOLF_W*0.62,-WOLF_H*0.27,1.3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1a1e2b';
+  ctx.beginPath(); ctx.arc(WOLF_W*0.65,-WOLF_H*0.28,0.8,0,Math.PI*2); ctx.fill();
+  // рот
+  ctx.strokeStyle='#8a5a3a'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.arc(WOLF_W*0.58,-WOLF_H*0.06,6,0.2,Math.PI-0.2); ctx.stroke();
+  // лапы
+  ctx.fillStyle='#222638';
+  ctx.fillRect(-WOLF_W*0.32, WOLF_H*0.46, 10, 6);
+  ctx.fillRect( WOLF_W*0.22, WOLF_H*0.46, 10, 6);
+  // хвост
+  ctx.fillStyle='#3f4563';
+  ctx.beginPath(); ctx.moveTo(-WOLF_W*0.42,8); ctx.lineTo(-WOLF_W*0.72,16); ctx.lineTo(-WOLF_W*0.5,10); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function addParticles(x,y,n,col,life){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2;
+    const sp=rand(60,320);
+    state.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40,r:rand(1.5,4),col,life});
+  }
+}
+
+// ---------- Цикл ----------
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(state.run){
+    if(!state.over) update(dt);
+    draw();
+  } else {
+    draw(); // статичный кадр
+  }
+  requestAnimationFrame(loop);
+}
+
+// ---------- Управление ----------
+function setKeys(e,down){
+  const k=e.key;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW','Escape'].includes(k)){
+    e.preventDefault();
+  }
+  state.keys[k]=down;
+  if(down){ state.just[k]=true; }      // фронт нажатия
+  else { delete state.just[k]; }       // фронт сбрасывается при отпускании
+}
+window.addEventListener('keydown',e=>{ setKeys(e,true); });
+window.addEventListener('keyup',e=>{ setKeys(e,false); });
+window.addEventListener('blur',()=>{ for(const k in state.keys) state.keys[k]=false; });
+
+// тап = прыжок
+cv.addEventListener('touchstart',e=>{ e.preventDefault(); state.touch.down=true; state.just.touch=true; if(state.run && !state.over){ jumpNow(); } },{passive:false});
+cv.addEventListener('touchend',e=>{ e.preventDefault(); state.touch.down=false; delete state.just.touch; },{passive:false});
+cv.addEventListener('touchcancel',e=>{ e.preventDefault(); state.touch.down=false; delete state.just.touch; },{passive:false});
+function jumpNow(){
+  const w=state.wolf;
+  if(!w.onGround) return;
+  w.vy=-560; w.onGround=false; w.x+=w.dir*6;
+  SFX.jump();
+  addParticles(w.x,w.y+WOLF_H,6,'#f5b942',1.4);
+}
+
+// ---------- Кнопки ----------
+$('startBtn').addEventListener('click',start);
+$('replay').addEventListener('click',start);
+function start(){
+  resetGame();
+  state.started=true; state.over=false;
+  SOUND=true;
+  $('overlay').classList.remove('show');
+  toast('Начали! Лови яйца.');
+}
+
+$('soundBtn').addEventListener('click',()=>{
+  SOUND=!SOUND;
+  $('soundBtn').textContent='🔊 Звук: '+(SOUND?'вкл':'выкл');
+});
+
+function endGame(){
+  state.run=false; state.over=true;
+  if(state.score>state.best){ state.best=state.score; save(); }
+  recEl.textContent=fmt(state.best);
+  renderHud();
+  toast('Игра окончена! Счёт: '+fmt(state.score)+' · Рекорд: '+fmt(state.best));
+}
+
+function renderHud(){
+  scoreEl.textContent=fmt(state.score);
+  eggsEl.textContent=fmt(state.eggs.length);
+  missEl.textContent=fmt(state.miss);
+}
+
+// ---------- Запуск ----------
+load();
+recEl.textContent=fmt(state.best);
+resetGame();
+state.started=true;
+draw();
+requestAnimationFrame(loop);
+
+
+setInterval(()=>{
+  if(state.run && state.eggs.length===0 && !state.over){
+    // небольшая пауза не нужна, спавн сам всё запустит
+  }
+},2000);
+</script>
+</body>
+</html>

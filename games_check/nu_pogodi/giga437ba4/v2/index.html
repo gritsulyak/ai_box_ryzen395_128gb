@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Ну, погоди! — Волк ловит яйца</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#10141b;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;}
+  #game{display:block;width:100vw;height:100vh;background:#16213e;cursor:none;}
+  .hidden{display:none!important;}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#16213e;z-index:10;}
+  h1{color:#f5c542;font-size:clamp(24px,6vw,52px);margin:0 0 8px;}
+  h2{color:#f5c542;font-size:clamp(20px,5vw,42px);margin:0 0 16px;}
+  p{color:#ccc;margin:8px 0;text-align:center;max-width:74%;line-height:1.6;}
+  button{background:#f5c542;color:#1a1a2e;border:none;padding:14px 36px;font-size:18px;font-weight:700;border-radius:10px;cursor:pointer;margin:6px;transition:transform .1s;}
+  button:active{transform:scale(.96);}
+  .controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px 0;}
+  .key{background:#0f3460;color:#fff;padding:4px 10px;border-radius:6px;font-size:14px;}
+  #scoreBox{color:#fff;font-size:20px;margin:10px;}
+  #msg{font-size:20px;font-weight:700;color:#f5c542;min-height:28px;text-align:center;}
+  #hint{color:#9aa;font-size:14px;margin-top:22px;}
+  #touchHint{position:fixed;right:14px;bottom:14px;font-size:12px;color:#889;background:#0f3460;padding:6px 10px;border-radius:8px;z-index:9;opacity:.85;}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="menuScreen" class="screen">
+  <h1>Ну, погоди!</h1>
+  <p>Яйца падают из четырёх лотков сверху.<br>Волк внизу подставляет корзину и ловит их.<br>Уронишь яйцо — игра остановится.</p>
+  <div class="controls">
+    <span><span class="key">← →</span> или <span class="key">A D</span> — движение</span>
+    <span><span class="key">↑</span> / <span class="key">Space</span> — прыжок</span>
+    <span><span class="key">←</span> / <span class="key">→</span> тап — движение</span>
+  </div>
+  <button id="startBtn">Играть</button>
+  <div id="recordBox">Рекорд: <span id="recordValue">0</span></div>
+  <div id="hint">Яйца падают из 4 лотков. Волк ловит их корзиной. Одно упало — конец игры.</div>
+</div>
+
+<div id="gameScreen" class="screen hidden">
+  <div id="scoreBox">Счёт: <span id="scoreValue">0</span></div>
+  <div id="msg"></div>
+  <button id="pauseBtn">Пауза</button>
+  <button id="restartBtn">Заново</button>
+</div>
+
+<div id="endScreen" class="screen hidden">
+  <h2>Яйцо разбилось!</h2>
+  <p>Счёт: <span id="finalScore">0</span></p>
+  <div>Упущено яиц: <span id="missedValue">0</span></div>
+  <div id="recordBox">Рекорд: <span id="finalRecord">0</span></div>
+  <button id="againBtn">Играть снова</button>
+  <div id="hint">Нажми «Играть снова» или вернись в меню.</div>
+</div>
+
+<div id="touchHint">← → смахивание</div>
+
+<script>
+(function(){
+"use strict";
+var canvas=document.getElementById('game');
+var ctx=canvas.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  var vw=Math.min(window.innerWidth,window.innerHeight*1.6);
+  var vh=window.innerHeight;
+  canvas.width=vw*DPR;canvas.height=vh*DPR;
+  canvas.style.width=vw+'px';canvas.style.height=vh+'px';
+  W=vw;H=vh;
+  if(wolf)wolf.baseY=H-96;
+  if(lanes){laneW=Math.max(40,W/4-20);}
+}
+window.addEventListener('resize',resize);
+resize();
+
+var LS_KEY='wolf_egg_record';
+function getRecord(){var v=localStorage.getItem(LS_KEY);return v===null?0:parseInt(v,10)||0;}
+function setRecord(n){localStorage.setItem(LS_KEY,String(n));}
+
+var screens={menu:document.getElementById('menuScreen'),game:document.getElementById('gameScreen'),end:document.getElementById('endScreen')};
+function show(name){for(var k in screens){screens[k].classList.toggle('hidden',k!==name);}}
+
+var state={status:'menu',score:0,missed:0,record:getRecord(),running:false,paused:false,frame:0};
+var wolf=null;
+var eggs=[];
+var particles=[];
+var laneCount=4;                 // 4 лотка
+var laneW=0;
+var input={left:false,right:false,jump:false};
+var swipe={active:false,lastX:0,lastY:0,dx:0};
+var lastTime=0;
+var spawnTimer=0;
+var gameOver=false;
+
+var LOT_Y=150;                  // высота, где висят лотки
+var BASKET_H=46;                // высота корзины волка
+
+wolf={x:0,w:54,h:52,baseY:0,y:0,vy:0,onGround:true};
+
+var keys={};
+window.addEventListener('keydown',function(e){
+  keys[e.code]=true;
+  if(e.code==='ArrowLeft'||e.code==='KeyA'){input.left=true;}
+  if(e.code==='ArrowRight'||e.code==='KeyD'){input.right=true;}
+  if(e.code==='Space'||e.code==='ArrowUp'){if(state.status==='game'&&state.running&&!state.paused&&!gameOver){input.jump=true;}}
+  if(e.code==='Escape'){if(state.status==='game'){togglePause();}}
+  e.preventDefault();
+});
+window.addEventListener('keyup',function(e){
+  keys[e.code]=false;
+  if(e.code==='ArrowLeft'||e.code==='KeyA'){input.left=false;}
+  if(e.code==='ArrowRight'||e.code==='KeyD'){input.right=false;}
+  if(e.code==='Space'||e.code==='ArrowUp'){input.jump=false;}
+});
+
+canvas.addEventListener('touchstart',function(e){
+  var t=e.touches[0];e.preventDefault();
+  swipe.active=true;swipe.lastX=t.clientX;swipe.lastY=t.clientY;swipe.dx=0;
+},{passive:false});
+canvas.addEventListener('touchmove',function(e){
+  var t=e.touches[0];e.preventDefault();
+  if(!swipe.active)return;
+  var dx=t.clientX-swipe.lastX;
+  swipe.dx+=dx;swipe.lastX=t.clientX;
+},{passive:false});
+canvas.addEventListener('touchend',function(e){
+  e.preventDefault();
+  if(!swipe.active){swipe.dx=0;return;}
+  swipe.active=false;
+  if(swipe.dx>44)input.right=true;else if(swipe.dx<-44)input.left=true;
+  setTimeout(function(){input.left=false;input.right=false;},90);
+  swipe.dx=0;
+},{passive:false});
+canvas.addEventListener('touchcancel',function(e){e.preventDefault();swipe.active=false;swipe.dx=0;},{passive:false});
+
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('againBtn').addEventListener('click',startGame);
+document.getElementById('restartBtn').addEventListener('click',function(){startGame();});
+document.getElementById('pauseBtn').addEventListener('click',togglePause);
+
+function togglePause(){
+  if(state.status!=='game'||!state.running||gameOver)return;
+  state.paused=!state.paused;
+  document.getElementById('pauseBtn').textContent=state.paused?'Продолжить':'Пауза';
+}
+
+function startGame(){
+  state.score=0;state.missed=0;
+  state.running=true;state.paused=false;gameOver=false;
+  wolf.x=W/2-wolf.w/2;wolf.baseY=H-96;wolf.y=wolf.baseY;wolf.vy=0;wolf.onGround=true;
+  eggs=[];
+  particles=[];
+  laneW=Math.max(40,W/4-20);
+  for(var i=0;i<laneCount;i++){lanes[i]={x:i*laneW+10,center:i*laneW+laneW/2};}
+  spawnTimer=0;
+  updateHUD();
+  show('game');
+  document.getElementById('pauseBtn').textContent='Пауза';
+  document.getElementById('msg').textContent='';
+}
+
+// 4 лотка: в каждом лотке может висеть не более одного яйца (в оригинале — лотки, из которых падают яйца)
+var trays=[0,0,0,0];
+function spawnEgg(){
+  // выбираем лоток, из которого ещё нет яйца в полёте (либо пустые)
+  var empty=[];
+  for(var i=0;i<4;i++){if(trays[i]===0)empty.push(i);}
+  if(empty.length===0){return;} // все лотки заняты — ничего не спавним
+  var t=empty[Math.floor(Math.random()*empty.length)];
+  trays[t]=1; // лоток занят яйцом
+  var lane=Math.floor(Math.random()*laneCount);
+  var cx=lanes[lane].center;
+  var ty=LOT_Y;
+  eggs.push({x:cx-14,y:ty,w:28,h:30,lane:lane,speed:170+Math.random()*70+Math.min(160,state.score*8),caught:false,spawned:state.frame});
+}
+
+function update(dt){
+  state.frame++;
+  if(!state.running||state.paused||gameOver)return;
+
+  // горизонтальное движение
+  var move=0;
+  if(input.left)move-=1;
+  if(input.right)move+=1;
+  if(move!==0){wolf.x=Math.max(4,Math.min(W-wolf.w-4,wolf.x+move*8*dt*60));}
+
+  // физика прыжка
+  if(input.jump&&wolf.onGround){wolf.vy=-620;wolf.onGround=false;}
+  if(!wolf.onGround){
+    wolf.vy+=1900*dt;
+    wolf.y+=wolf.vy*dt;
+    if(wolf.y>=wolf.baseY){wolf.y=wolf.baseY;wolf.vy=0;wolf.onGround=true;}
+  }
+
+  // спавн: лотки выпускают яйца по очереди
+  spawnTimer+=dt;
+  var spawnInterval=Math.max(0.55,1.15-Math.min(0.55,state.score*0.028));
+  if(spawnTimer>spawnInterval&&eggs.length<4){spawnTimer=0;spawnEgg();}
+
+  // движение яиц + ловля
+  var catchRadius=24;
+  var basketTop=wolf.y+8;
+  var basketBot=wolf.y+BASKET_H-4;
+  for(var i=0;i<eggs.length;i++){
+    var e=eggs[i];
+    if(e.caught)continue;
+    e.y+=e.speed*dt;
+    // яйцо уронено: упало ниже корзины (ниже нижней кромки корзины) — промах, игра останавливается
+    if(e.y>wolf.y+BASKET_H+14){
+      missEgg(i);continue;
+    }
+    // ловля: пересечение вертикальной зоны корзины
+    if(e.y+e.h>=basketTop&&e.y<=basketBot&&Math.abs(e.x+e.w/2-(wolf.x+wolf.w/2))<(wolf.w/2+catchRadius)){
+      e.caught=true;
+      state.score++;
+      for(var p=0;p<12;p++){
+        particles.push({x:e.x+e.w/2,y:e.y+e.h/2,size:4+Math.random()*5,vx:(Math.random()-0.5)*150,vy:-(Math.random()*200+50),life:0.5,alpha:1});
+      }
+      // освободить лоток
+      for(var t=0;t<4;t++){if(trays[t]===1){trays[t]=0;break;}}
+      updateHUD();
+    }
+  }
+  for(var c=eggs.length-1;c>=0;c--){if(eggs[c].caught)eggs.splice(c,1);}
+
+  // частицы
+  for(var q=particles.length-1;q>=0;q--){
+    var pt=particles[q];
+    pt.life-=dt;
+    if(pt.life<=0){particles.splice(q,1);continue;}
+    pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=620*dt;
+    pt.alpha=Math.max(0,pt.life/0.5);
+  }
+}
+
+function missEgg(index){
+  if(gameOver)return;
+  var e=eggs[index];
+  if(e.caught)return;
+  e.caught=true;
+  gameOver=true;
+  state.running=false;
+  state.missed++;
+  particles.push({x:e.x+e.w/2,y:e.y+e.h/2,size:18,vx:(Math.random()-0.5)*170,vy:-(Math.random()*220+70),life:0.6,alpha:1});
+  setTimeout(function(){
+    show('end');
+    document.getElementById('finalScore').textContent=state.score;
+    document.getElementById('missedValue').textContent=state.missed;
+    var rec=getRecord();
+    if(state.score>rec){setRecord(state.score);rec=state.score;}
+    document.getElementById('finalRecord').textContent=rec;
+    updateHUD();
+  },500);
+}
+
+function updateHUD(){
+  document.getElementById('scoreValue').textContent=state.score;
+  document.getElementById('recordValue').textContent=getRecord();
+}
+
+function drawWolf(){
+  var bx=wolf.x+wolf.w/2, by=wolf.y+wolf.h;
+  ctx.save();
+  ctx.translate(bx,by);
+  // тень
+  ctx.fillStyle='rgba(0,0,0,.35)';
+  ctx.beginPath();ctx.ellipse(0,wolf.h/2-2,24,9,0,0,Math.PI*2);ctx.fill();
+  // корзина (основная зона ловли)
+  ctx.fillStyle='#3a5a7a';
+  ctx.beginPath();ctx.roundRect(-24,0,48,BASKET_H-8,6);ctx.fill();
+  // край корзины
+  ctx.strokeStyle='#f5c542';ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect(-26,-2,52,BASKET_H-4,6);ctx.stroke();
+  // волк
+  ctx.fillStyle='#e85d3a';
+  ctx.beginPath();ctx.ellipse(0,-30,22,20,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#d9482c';
+  ctx.beginPath();ctx.ellipse(0,-40,18,16,0,0,Math.PI*2);ctx.fill();
+  // голова
+  ctx.fillStyle='#f07a55';
+  ctx.beginPath();ctx.arc(0,-48,14,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#c23a22';
+  ctx.beginPath();ctx.arc(0,-50,12,0,Math.PI*2);ctx.fill();
+  // уши
+  ctx.fillStyle='#e05235';
+  ctx.beginPath();ctx.moveTo(-10,-62);ctx.lineTo(-5,-48);ctx.lineTo(-15,-52);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(10,-62);ctx.lineTo(5,-48);ctx.lineTo(15,-52);ctx.closePath();ctx.fill();
+  // глаза
+  ctx.fillStyle='#111';
+  ctx.beginPath();ctx.arc(-5,-50,2.8,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(5,-50,2.8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(6,-51,1,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#000';
+  ctx.beginPath();ctx.arc(0,-44,2.4,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawEgg(e){
+  ctx.save();
+  ctx.translate(e.x+e.w/2,e.y+e.h/2);
+  ctx.fillStyle=e.caught?'#8a8aa0':'#fde24d';
+  ctx.beginPath();ctx.ellipse(0,0,14,18,0.15,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#c9a227';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(0,0,14,18,0.15,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#b5891f';
+  ctx.beginPath();ctx.moveTo(-5,-3);ctx.lineTo(0,-8);ctx.lineTo(5,-3);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
+function drawParticles(){
+  for(var i=0;i<particles.length;i++){
+    var p=particles[i];
+    ctx.globalAlpha=p.alpha;
+    ctx.fillStyle='#fde24d';
+    ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size*0.6);
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawBackground(){
+  ctx.fillStyle='#16213e';
+  ctx.fillRect(0,0,W,H);
+  // лотки
+  ctx.fillStyle='#23324a';
+  ctx.fillRect(4,4,4,4); // заглушка
+  for(var i=0;i<4;i++){
+    var tx=lanes[i].x;
+    ctx.fillStyle='#2a3a55';
+    ctx.fillRect(tx,34,24,14);
+    ctx.strokeStyle='#4a6a9a';ctx.lineWidth=2;
+    ctx.strokeRect(tx+3,37,18,8);
+    ctx.fillStyle='#f5c542';
+    ctx.font='bold 13px system-ui';ctx.textAlign='center';
+    ctx.fillText('ЛОТОК '+String(i+1),tx+12,28);
+  }
+  ctx.textAlign='center';
+  ctx.fillStyle='#f5c542';
+  ctx.font='bold 15px system-ui';
+  ctx.fillText('ЯЙЦА ПАДАЮТ ИЗ ЛОТКОВ',W/2,22);
+  // линии дорожек
+  for(var i=0;i<laneCount;i++){
+    var cx=lanes[i].center;
+    ctx.strokeStyle='rgba(255,255,255,0.08)';
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(cx,40);ctx.lineTo(cx,H-100);ctx.stroke();
+  }
+}
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBackground();
+  if(state.status==='game'||state.status==='end'){
+    drawParticles();
+    // рисуем яйца, которые ещё не упали и не пойманы
+    for(var i=0;i<eggs.length;i++){
+      var e=eggs[i];
+      if(!e.caught&&e.y<=wolf.y+BASKET_H+14)drawEgg(e);
+    }
+    drawWolf();
+  }
+  if(state.status==='menu'||state.status==='end'){
+    ctx.fillStyle='rgba(255,255,255,.5)';
+    ctx.font='13px system-ui';ctx.textAlign='center';
+    ctx.fillText('← → или A D — движение · ↑ / Space — прыжок · тап экрана — движение',W/2,H-16);
+  }
+}
+
+function loop(t){
+  var dt=Math.min(0.05,(t-lastTime)/1000||0.016);
+  lastTime=t;
+  if(state.status==='game'){update(dt);}
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.addEventListener('beforeunload',function(){setRecord(state.record);});
+show('menu');
+})();
+</script>
+</body>
+</html>

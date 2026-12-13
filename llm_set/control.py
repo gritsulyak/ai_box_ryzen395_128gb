@@ -6,7 +6,7 @@
   ./control.py start NAME   start one model (waits for health), then exit
   ./control.py stop NAME    stop one model, then exit
 
-NAME = model folder name, model name, or its number (1..7).  Env: REFRESH=seconds (default 2).
+NAME = model folder name, model name, or its number (1..8).  Env: REFRESH=seconds (default 2).
 """
 import curses
 import glob
@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import urlopen
 
@@ -33,6 +34,7 @@ MODELS = [
     ("qwen3.8-flash-next-halogen",  "Flash-Next (Halogen)",         8731, "qwen3.8-flash-next-halogen"),
     ("inkling-2-mini",              "Inkling-2-Mini",               8084, "gufo-inkling"),
     ("qwen3-coder-next",            "Qwen3-Coder-Next",             8085, ""),
+    ("gigachat4-37b-a4b",           "GigaChat4-37B-A4B",            8086, ""),
 ]
 
 # Old names kept as aliases so existing commands keep working.
@@ -50,6 +52,9 @@ ALIASES = {
     "qwen3_coder_next": "qwen3-coder-next",
     "qwen3coder_next": "qwen3-coder-next",
     "coder_next": "qwen3-coder-next",
+    "gigachat4": "gigachat4-37b-a4b",
+    "gigachat4_37b_a4b": "gigachat4-37b-a4b",
+    "gigachat": "gigachat4-37b-a4b",
 }
 
 
@@ -108,16 +113,96 @@ def container_running(name):
         return False
 
 
+def _fmt_etime(seconds):
+    """Format seconds like ps etime: [[DD-]hh:]mm:ss."""
+    s = int(max(0, seconds))
+    days, s = divmod(s, 86400)
+    hours, s = divmod(s, 3600)
+    mins, secs = divmod(s, 60)
+    if days:
+        return f"{days}-{hours:02d}:{mins:02d}:{secs:02d}"
+    if hours:
+        return f"{hours:02d}:{mins:02d}:{secs:02d}"
+    return f"{mins:02d}:{secs:02d}"
+
+
+def container_uptime(name):
+    """Running time of a container (e.g. '01:23:45'), or '' if unknown."""
+    engine = _container_engine()
+    if not name or not engine:
+        return ""
+    try:
+        out = subprocess.run(
+            [engine, "inspect", "--format", "{{.State.StartedAt}}", name],
+            capture_output=True, text=True, timeout=5).stdout.strip()
+        if not out or out.startswith("0001-01-01"):
+            return ""
+        # RFC3339 with optional fraction and Z/offset; normalise so fromisoformat
+        # accepts it on every Python version.
+        m = re.match(
+            r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?"
+            r"(Z|[+-]\d{2}:\d{2})?$", out)
+        if not m:
+            return ""
+        frac = (m.group(2) or "0")[:6].ljust(6, "0")
+        tz = m.group(3)
+        off = "+00:00" if tz in (None, "Z") else tz
+        started = datetime.fromisoformat(f"{m.group(1)}.{frac}{off}")
+        return _fmt_etime(time.time() - started.timestamp())
+    except Exception:
+        return ""
+
+
+def _proc_rss(pid):
+    """Resident set size of a pid in KiB from /proc, or 0 if unreadable."""
+    try:
+        with open(f"/proc/{pid}/status") as fh:
+            for line in fh:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1])
+    except Exception:
+        pass
+    return 0
+
+
+def _main_pid(pid):
+    """Pid of the heaviest live descendant: pid files name the wrapper script
+    (run.sh, RSS a few MB), while the real llama-server is its child."""
+    if not pid:
+        return pid
+    best, seen, stack = (-1, pid), set(), [pid]
+    while stack:
+        p = stack.pop()
+        if p in seen:
+            continue
+        seen.add(p)
+        rss = _proc_rss(p)
+        if rss > best[0]:
+            best = (rss, p)
+        try:
+            for tid in os.listdir(f"/proc/{p}/task"):
+                try:
+                    with open(f"/proc/{p}/task/{tid}/children") as fh:
+                        stack.extend(int(k) for k in fh.read().split())
+                except (OSError, ValueError):
+                    continue
+        except OSError:
+            continue
+    return best[1]
+
+
 def proc_info(pid):
-    """(uptime, cpu%, rss) for a pid via ps; empty strings if unknown."""
+    """(uptime, cpu%, mem) for a pid via ps; empty strings if unknown."""
     if not pid:
         return ("", "", "")
+    pid = _main_pid(pid)
     try:
         out = subprocess.run(
             ["ps", "-o", "etime=", "-o", "pcpu=", "-o", "rss=", "-p", str(pid)],
             capture_output=True, text=True, timeout=5).stdout.split()
         et, cpu, rss = (out + ["", "", ""])[:3]
-        gib = f"{int(rss) / 1048576:.1f}G" if rss.isdigit() else ""
+        # ps reports RSS in KiB; convert KiB -> GiB.
+        gib = f"{int(rss) / 2**20:.1f}G" if rss.isdigit() else ""
         return (et, cpu, gib)
     except Exception:
         return ("", "", "")
@@ -290,6 +375,10 @@ def probe(entry):
     running = health_ok(port)
     ctr_up = bool(cont) and container_running(cont)
     if ctr_up:  # containerized server: prefer container stats over wrapper pid
+        # Container uptime works even without a pid file (halogen keeps none).
+        cup = container_uptime(cont)
+        if cup:
+            up = cup
         ccpu, cmem = container_stats(cont)
         if ccpu or cmem:
             cpu, mem = ccpu, cmem

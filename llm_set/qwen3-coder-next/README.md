@@ -99,8 +99,22 @@ memory pool is shared with the other stacks.
 
 ## Benchmarks
 
-Not measured yet on this host — run `./scripts/decode_speed.sh` after the first
-start and record the numbers here and in `../COMPARISON.md`.
+Measured on this host on 2026-12-11, one session, 262144 ctx, q8_0 KV.
+
+| Workload | Decode |
+|---|---:|
+| code (250 tok) | **51.81 t/s** |
+| prose (250 tok) | **51.49 t/s** |
+| agentic edit (112 tok, length-limited) | **51.35 t/s** |
+
+Warm-up reply (16-token prompt, 5 tok) decoded at 38.5 t/s, so expect ~50 t/s
+once the prompt cache is warm. At 262144 ctx the server sits at **52.3 GiB GPU
+memory** (57.6 GiB host RSS+GTT). `test_api.sh` passes plain chat and tool
+calling, and the OpenCode round-trip (`opencode run -m
+qwen3coder-local/qwen3-coder-next`) works.
+
+`NGRAM=1` is untested here; it is a no-op on novel text but may help repetitive
+agentic edits (same trade-off as the other stacks).
 
 ## Troubleshooting
 

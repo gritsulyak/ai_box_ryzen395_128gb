@@ -15,6 +15,7 @@ llm_set/*/runtime/*.zip
 llm_set/*/logs/
 llm_set/logs/
 llm_set/.scratch/
+llm_set/*/.scratch/
 *.log
 **/container.id
 

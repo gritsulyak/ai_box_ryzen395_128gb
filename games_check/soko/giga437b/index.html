@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sokoban</title>
+<style>
+  :root{
+    --bg:#10141c; --panel:#1a2130; --panel2:#222b3d; --line:#33405a;
+    --text:#e8ecf5; --muted:#8b97ad; --accent:#58c4dd; --accent2:#7dd38a;
+    --gold:#f5c662; --wall:#3a445c; --goal:#2f4a3a; --box:#6b4a8a; --boxg:#9b6fd1;
+    --safe:#26334a; --warn:#e07a5f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    background:var(--bg); color:var(--text);
+    display:flex; flex-direction:column; min-height:100vh;
+  }
+  header{padding:14px 18px; background:var(--panel); border-bottom:1px solid var(--line)}
+  header h1{margin:0; font-size:18px; letter-spacing:.5px}
+  header p{margin:6px 0 0; color:var(--muted); font-size:13px}
+  main{flex:1; padding:14px 18px; max-width:1080px; width:100%; margin:0 auto}
+  h2{font-size:15px; margin:22px 0 10px; color:var(--accent)}
+  .layout{display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,340px); gap:16px}
+  @media(max-width:860px){ .layout{grid-template-columns:1fr} }
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px}
+  .card h3{margin:0 0 10px; font-size:14px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted)}
+  #boardWrap{overflow-x:auto; padding-bottom:6px}
+  #board{display:grid; gap:1px; background:var(--line); border:1px solid var(--line); padding:0;
+         width:max-content; max-width:100%;
+         grid-template-columns:repeat(var(--cols,10), var(--cell,44px))}
+  .tile{width:var(--cell,44px); height:var(--cell,44px); display:flex; align-items:center; justify-content:center; font-size:22px; position:relative}
+  @media(max-width:640px){ #board{--cell:26px} .tile{font-size:14px} }
+  .tile.wall{background:var(--wall)}
+  .tile.goal{background:var(--goal)}
+  .tile.goal .box{color:var(--boxg)}
+  .tile.floor{background:var(--safe)}
+  .tile.void{background:transparent}
+  .tile.player{background:var(--accent)}
+  .tile.player::after{content:""; position:absolute; inset:6px; border-radius:50%; background:rgba(0,0,0,.35)}
+  .tile.box{background:var(--box)}
+  .tile.boxg{color:var(--boxg)}
+  .tile.wall .hint{opacity:.55}
+  .tile.moved{animation:shimmer .25s ease}
+  @keyframes shimmer{0%{background:#4a5a78}100%{background:var(--line)}}
+  .hud{display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin-top:12px}
+  .hud div{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 10px}
+  .hud .lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px}
+  .hud .val{font-size:18px; font-weight:700; margin-top:2px}
+  .hud .val.gold{color:var(--gold)}
+  .hud .val.good{color:var(--accent2)}
+  button,select{
+    font-family:inherit; font-size:14px; cursor:pointer; border-radius:8px;
+    border:1px solid var(--line); background:var(--panel2); color:var(--text); padding:8px 12px;
+  }
+  button:hover{background:var(--line)}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#0b141c; font-weight:700}
+  button.primary:hover{background:#6fdfe8}
+  button.danger{background:var(--warn); border-color:var(--warn); color:#2a0f0b}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  button.sm{padding:5px 9px; font-size:12px}
+  .btnrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  .keys{font-size:12px; color:var(--muted); line-height:1.7; margin-top:10px}
+  .keys b{color:var(--text)}
+  #levelSelect{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin-top:10px}
+  .lv{background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:9px 10px; cursor:pointer; text-align:left}
+  .lv:hover{border-color:var(--accent)}
+  .lv.done{background:var(--safe); border-color:var(--accent2)}
+  .lv .n{font-weight:700; font-size:14px}
+  .lv .nm{font-size:11px; color:var(--muted); margin-top:2px}
+  .lv .mark{margin-top:6px; font-size:13px}
+  .overlay{position:fixed; inset:0; background:rgba(6,9,14,.82); display:none; align-items:center; justify-content:center; z-index:50; padding:16px}
+  .overlay.show{display:flex}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:14px; max-width:520px; width:100%; padding:22px}
+  .panel h2{margin-top:0}
+  .big{font-size:40px; margin:8px 0}
+  .btnrow{margin-top:18px}
+  .statline{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0}
+  .statline div{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px; text-align:center}
+  .statline .v{font-size:16px; font-weight:700}
+  .foot{margin-top:22px; color:var(--muted); font-size:12px; border-top:1px solid var(--line); padding-top:12px}
+  .dpad{display:grid; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(3,44px); gap:6px; margin-top:12px}
+  .dpad button{font-size:20px; padding:0}
+  .dpad .row{display:contents}
+  .dpad .up{grid-column:2; grid-row:1}
+  .dpad .left{grid-column:1; grid-row:2}
+  .dpad .down{grid-column:2; grid-row:3}
+  .dpad .right{grid-column:3; grid-row:2}
+  .dpad .empty{visibility:hidden}
+  .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--panel2); border:1px solid var(--line); color:var(--text); padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .25s; z-index:60; pointer-events:none; max-width:86%}
+  .toast.show{opacity:1}
+  .err{color:var(--warn); font-size:13px; margin-top:8px}
+  .hidden{display:none!important}
+  .crumbs{font-size:12px; color:var(--muted); margin-bottom:10px}
+  .crumbs a{cursor:pointer; color:var(--accent)}
+  select{min-width:160px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sokoban</h1>
+  <p>Offline classic puzzle game &mdash; push every box onto a goal.</p>
+</header>
+<main>
+  <div id="crumbs" class="crumbs"></div>
+
+  <section id="menu">
+    <h2>Welcome</h2>
+    <div class="card">
+      <p>Push boxes onto marked goals without letting any box fall off the map. Use the arrow keys or WASD, or swipe on touch devices.</p>
+      <div class="btnrow">
+        <button class="primary" id="btnNew">Start Level 1</button>
+        <button id="btnSelect">Select Level</button>
+      </div>
+      <div class="keys">
+        <b>Keyboard:</b> arrows / WASD move &middot; <b>Z</b> undo &middot; <b>R</b> restart level &middot; <b>Esc</b> level select.
+      </div>
+    </div>
+  </section>
+
+  <section id="game" class="hidden">
+    <h2 id="levelTitle"></h2>
+    <div class="layout">
+      <div>
+        <div id="boardWrap"><div id="board"></div></div>
+        <div class="hud">
+          <div><div class="lbl">Level</div><div class="val" id="hudLevel">1</div></div>
+          <div><div class="lbl">Moves</div><div class="val" id="hudMoves">0</div></div>
+          <div><div class="lbl">Pushes</div><div class="val" id="hudPushes">0</div></div>
+          <div><div class="lbl">Best</div><div class="val gold" id="hudBest">&mdash;</div></div>
+        </div>
+        <div class="btnrow">
+          <button id="btnUndo">Undo (Z)</button>
+          <button id="btnRestart">Restart (R)</button>
+          <button id="btnSelect2">Level select (Esc)</button>
+          <button class="danger" id="btnReset">Reset progress</button>
+        </div>
+        <div class="keys">
+          <b>Touch:</b> swipe to move &middot; tap the d-pad below &middot; undo/restart/back buttons.
+        </div>
+        <div id="touchErr" class="err hidden"></div>
+      </div>
+      <aside>
+        <div class="card">
+          <h3>Quick controls</h3>
+          <div class="dpad">
+            <button data-dir="up" class="up">&#9650;</button>
+            <button data-dir="left">&#9664;</button><button data-dir="down" class="down">&#9660;</button><button data-dir="right">&#9654;</button>
+          </div>
+          <div class="btnrow" style="margin-top:14px">
+            <button id="btnUndoS">Undo</button>
+            <button id="btnRestartS">Restart</button>
+            <button id="btnBack">Back to menu</button>
+          </div>
+          <div class="keys">
+            <b>Undo</b> restores the player and any pushed box.<br>
+            <b>Restart</b> reloads the current level from the start.
+          </div>
+        </div>
+        <div class="card">
+          <h3>Tips</h3>
+          <ul>
+            <li>Stand next to a box and push it toward a goal &mdash; you cannot pull a box.</li>
+            <li>If a box is against a wall, you may need to walk around it.</li>
+            <li>Undo is your friend: it fixes mistakes without replaying the whole level.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="select">
+    <h2>Level select</h2>
+    <button class="primary" id="btnBackSel">&larr; Back to menu</button>
+    <div id="levelSelect"></div>
+    <div id="selStats" class="statline hidden"></div>
+  </section>
+
+  <section id="win">
+    <div class="overlay" id="winOverlay">
+      <div class="panel">
+        <h2>Congratulations!</h2>
+        <div class="big">&#10003;</div>
+        <p id="winText">You cleared the level.</p>
+        <div class="statline">
+          <div><div class="lbl">Moves</div><div class="v" id="winMoves">0</div></div>
+          <div><div class="lbl">Pushes</div><div class="v" id="winPushes">0</div></div>
+          <div><div class="lbl">Best</div><div class="v gold" id="winBest">&mdash;</div></div>
+        </div>
+        <div class="btnrow">
+          <button class="primary" id="btnNext">Next level &rarr;</button>
+          <button id="btnReplay">Replay level</button>
+          <button id="btnSelWin">Levels</button>
+        </div>
+        <div class="keys">All boxes must rest on goals. Boxes pushed off the map or stuck against a wall are lost.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="reset">
+    <div class="overlay" id="resetOverlay">
+      <div class="panel">
+        <h2>Reset progress?</h2>
+        <p>This deletes your completed-level marks and best results. This cannot be undone.</p>
+        <div class="btnrow">
+          <button class="danger" id="btnConfirmReset">Yes, reset everything</button>
+          <button id="btnCancelReset">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <footer class="foot">
+    Sokoban &mdash; single-file offline game. Levels 1&ndash;20. Built with vanilla HTML, CSS and JavaScript. No network requests.
+  </footer>
+</main>
+
+<script>
+const LEVELS = [{"id":1,"name":"Level 1","map":["####","#  #","#  #","#  #####","#.$$ $@#","#  . . #","#  #####","####"]},{"id":2,"name":"Level 2","map":["  ####","###  #","# $.@##","#  *  #","#  *  #","#######"]},{"id":3,"name":"Level 3","map":["#######","#     #","# .$  #","##.$###","#  @  #","# .$# #","#     #","#######"]},{"id":4,"name":"Level 4","map":["######","#  @ #","# #$ #","# .*.#","###$ #","#  * #","#    #","###  #","  ####"]},{"id":5,"name":"Level 5","map":["######","#    #####","#   $ $  #","###$...@ #","  #  #####","  ####"]},{"id":6,"name":"Level 6","map":["########","#  #  ##","# *#$.##","# * $. #","# @    #","#   ####","########"]},{"id":7,"name":"Level 7","map":[" ####"," #  #####"," #$   $ #"," # .#.  #","## ### ##","# $.#. #","# @   $#","#####  #","    ####"]},{"id":8,"name":"Level 8","map":["################","#  #  #  #  #  #","#  .  #  #  #  #","# $#  *  #  #  #","#  #  # @*  #$ #","#  #  #  #  .  #","#  #  #  #  #  #","################"]},{"id":9,"name":"Level 9","map":["  ####"," ##  #########"," #           #"," #  ##### ## ##","### ## # .$.$ #","# $@$  #      #","# . .  ########","########"]},{"id":10,"name":"Level 10","map":["########","#      #","# $.#..##","##$.$$@ #","# $.#   #","#   #####","#####"]},{"id":11,"name":"Level 11","map":["####### #####","#   ..###   #","#  ##.#     #","# @##$# $  ##","#      $ ###","#  #  #  #","#######  #","      ####"]},{"id":12,"name":"Level 12","map":["####","#  ####","#...  #","#.##  ##","#  $ $ #","###$ $ #","  #@   #","  ######"]},{"id":13,"name":"Level 13","map":[" ####"," #  ###"," # *  #"," # *#@#","## *  #","#  .$##","#    #","######"]},{"id":14,"name":"Level 14","map":["########","#    @ #","# $  $ #","## ## ##","# $# $#","#  .. #","## .. #"," ######"]},{"id":15,"name":"Level 15","map":["####","# @####","#     ##","# .#.  #","##$$$$ #","# . .###","#    #","######"]},{"id":16,"name":"Level 16","map":["   ####"," ###@ #"," #    ##","##$#.. #","#  $ # #","# # $  #","# ..#$##","##    #"," #  ###"," ####"]},{"id":17,"name":"Level 17","map":["######","#   ###","#   ####","## $ * ##","##$#... #","# $   @ #","#   ##  #","#########"]},{"id":18,"name":"Level 18","map":["########","#   .  #","# $ #  ##","# ** ** #","##  # $ #"," #  . @ #"," ########"]},{"id":19,"name":"Level 19","map":["######","#    ##","#.$$. ##","# .$$. ##","## .$$. #"," ## .$$.#","  ## @  #","   ######"]},{"id":20,"name":"Level 20","map":["    ####"," ####  ##"," #  # * ##","##.$#  * ##","#   @ * * #","#   #  *  #","######    #","    ###  ##","      ####"]}];
+
+const STORAGE_KEY = "sokoban_save_v1";
+const DIRS = {"up":[0,-1],"down":[0,1],"left":[-1,0],"right":[1,0]};
+
+let state = {level:0, moves:0, pushes:0, history:[]};
+let pendingMove = null;
+let swiping = false; let startX=0; let startY=0; let startT=0;
+let toastTimer=null;
+
+function loadSave(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return {best:{}, completed:{}};
+    const s = JSON.parse(raw);
+    return {best:s.best||{}, completed:s.completed||{}};
+  }catch(e){ return {best:{}, completed:{}}; }
+}
+function saveSave(s){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({best:s.best, completed:s.completed})); }catch(e){}
+}
+
+function resetState(){
+  state = {level:0, moves:0, pushes:0, history:[], grid:null, py:-1, px:-1};
+  renderAll();
+}
+
+function indexOfLevel(id){
+  for(let i=0;i<LEVELS.length;i++) if(LEVELS[i].id===id) return i;
+  return 0;
+}
+
+function parseMap(map){
+  const rows = map.map(r=>r.split(""));
+  const h = rows.length, w = Math.max(...rows.map(r=>r.length));
+  const grid = [];
+  for(let y=0;y<h;y++){
+    const row = [];
+    for(let x=0;x<w;x++){
+      const src = rows[y][x];
+      const t = src == null ? "void" : src==="#" ? "wall" : (src==="."||src==="*"||src==="+") ? "goal" : "floor";
+      row.push({type:t, box:false, boxOn:false, player:false});
+    }
+    grid.push(row);
+  }
+  let py=-1, px=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const c = rows[y][x];
+    if(c==="@"){ py=y; px=x; grid[y][x].player=true; }
+    else if(c==="+"){ py=y; px=x; grid[y][x].player=true; }
+    else if(c==="$") grid[y][x].box=true;
+    else if(c==="*"){ grid[y][x].box=true; grid[y][x].boxOn=true; }
+  }
+  return {grid, w, h, py, px};
+}
+
+function isGoalAt(g,x,y){
+  return g[y] && g[y][x] && g[y][x].type==="goal";
+}
+
+function cloneGrid(g){
+  return g.map(row=>row.map(c=>({...c})));
+}
+
+function pushHistory(prevG, py, px, moves, pushes){
+  state.history.push({grid:JSON.parse(JSON.stringify(prevG)), py, px, moves, pushes});
+}
+
+function tryMove(dx,dy){
+  if(!state.grid) return {ok:false};
+  const g = cloneGrid(state.grid);
+  const py = state.py, px = state.px;
+  const h = g.length, w = g[0].length;
+  const ny = py+dy, nx = px+dx;
+  if(ny<0||ny>=h||nx<0||nx>=w) return {ok:false};
+  const cell = g[ny][nx];
+  if(cell.type==="wall" || cell.type==="void") return {ok:false};
+  const prev = {grid: cloneGrid(state.grid), py, px, moves:state.moves, pushes:state.pushes};
+  if(cell.box){
+    const bny=ny+dy, bnx=nx+dx;
+    if(bny<0||bny>=h||bnx<0||bnx>=w) return {ok:false};
+    const bcell = g[bny][bnx];
+    if(bcell.type==="wall" || bcell.type==="void" || bcell.box) return {ok:false};
+    bcell.box=true; bcell.boxOn = isGoalAt(g,bnx,bny);
+    cell.box=false; cell.boxOn=false;
+    g[py][px].player=false;
+    g[ny][nx].player=true;
+    state.history.push(prev);
+    state.grid=g; state.py=ny; state.px=nx;
+    state.moves++; state.pushes++;
+    return {ok:true, moved:true, grid:g, py:ny, px:nx};
+  }
+  g[py][px].player=false; g[ny][nx].player=true;
+  state.history.push(prev);
+  state.grid=g; state.py=ny; state.px=nx;
+  state.moves++;
+  return {ok:true, moved:false, grid:g, py:ny, px:nx};
+}
+
+function undo(){
+  if(state.history.length===0) return false;
+  const h = state.history.pop();
+  state.grid = h.grid; state.py = h.py; state.px = h.px;
+  state.moves = h.moves; state.pushes = h.pushes;
+  renderBoard(h.grid, h.py, h.px);
+  renderHud();
+  return true;
+}
+
+function restart(){
+  const lvl = LEVELS[state.level];
+  const {grid, py, px} = parseMap(lvl.map);
+  state = {level:state.level, moves:0, pushes:0, history:[], grid, py, px};
+  renderBoard(grid, py, px);
+  renderHud();
+}
+
+function isWon(g){
+  for(let y=0;y<g.length;y++) for(let x=0;x<g[y].length;x++){
+    const c = g[y][x];
+    if(c.type==="goal" && !c.boxOn) return false;
+  }
+  return true;
+}
+
+function renderBoard(g, py, px){
+  const board = document.getElementById("board");
+  board.style.setProperty("--cols", g[0].length);
+  board.innerHTML="";
+  for(let y=0;y<g.length;y++){
+    for(let x=0;x<g[y].length;x++){
+      const c = g[y][x];
+      const d = document.createElement("div");
+      d.className = "tile";
+      if(c.type==="wall") d.classList.add("wall");
+      else if(c.type==="goal") d.classList.add("goal");
+      else if(c.type==="void") d.classList.add("void");
+      else d.classList.add("floor");
+      if(c.box){
+        d.classList.add("box");
+        if(c.boxOn) d.classList.add("boxg");
+      }
+      if(c.player){
+        d.classList.add("player");
+        d.dataset.x=x; d.dataset.y=y;
+      }
+      board.appendChild(d);
+    }
+  }
+  if(py>=0){ const el = board.querySelector('[data-y="'+py+'"][data-x="'+px+'"]'); if(el){ el.classList.remove("moved"); void el.offsetWidth; el.classList.add("moved"); } }
+}
+
+function renderAll(){
+  renderHud();
+  if(state.level>0){
+    const lvl = LEVELS[state.level];
+    const {grid, py, px} = parseMap(lvl.map);
+    renderBoard(grid, py, px);
+    document.getElementById("game").classList.remove("hidden");
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("select").classList.add("hidden");
+    document.getElementById("win").classList.add("hidden");
+    document.getElementById("crumbs").innerHTML = '<span>Home</span> / <a href="#" id="crumbHome">'+lvl.name+'</a>';
+    document.getElementById("levelTitle").textContent = lvl.name+" (id "+lvl.id+")";
+  } else {
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("menu").classList.remove("hidden");
+    document.getElementById("select").classList.add("hidden");
+    document.getElementById("win").classList.add("hidden");
+  }
+}
+
+function renderHud(){
+  document.getElementById("hudLevel").textContent = state.grid ? LEVELS[state.level].id : "-";
+  document.getElementById("hudMoves").textContent = state.moves;
+  document.getElementById("hudPushes").textContent = state.pushes;
+  const s = loadSave();
+  const best = s.best[state.level];
+  document.getElementById("hudBest").textContent = best!=null ? best+" moves" : "\u2014";
+  document.getElementById("hudBest").className = "val gold";
+}
+
+function renderSelect(){
+  const box = document.getElementById("levelSelect");
+  box.innerHTML="";
+  const s = loadSave();
+  const completed = s.completed||{};
+  const best = s.best||{};
+  LEVELS.forEach((lv,i)=>{
+    const d = document.createElement("div");
+    d.className = "lv"+(completed[lv.id]?" done":"");
+    d.innerHTML = '<div class="n">'+lv.id+'.</div><div class="nm">'+lv.name+'</div>';
+    const mark = document.createElement("div");
+    mark.className = "mark";
+    if(completed[lv.id]){
+      mark.textContent = "\u2713 cleared";
+      if(best[lv.id]!=null) mark.textContent += " \u2014 best "+best[lv.id]+" moves";
+    } else if(best[lv.id]!=null) mark.textContent = "best "+best[lv.id]+" moves";
+    else mark.textContent = "not played";
+    d.appendChild(mark);
+    d.addEventListener("click",()=>{ startLevel(lv.id); });
+    box.appendChild(d);
+  });
+  const stats = document.getElementById("selStats");
+  const total = LEVELS.length;
+  const nDone = Object.keys(completed).length;
+  stats.classList.toggle("hidden", !(total>0));
+  stats.innerHTML = '<div><div class="lbl">Cleared</div><div class="v">'+nDone+" / "+total+"</div></div>" +
+    '<div><div class="lbl">Best record</div><div class="v">'+Math.min(...Object.values(best)||[0])+" moves</div></div>" +
+    '<div><div class="lbl">Levels left</div><div class="v">'+ (total-nDone)+"</div></div>";
+}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+function startLevel(id){
+  const i = indexOfLevel(id);
+  if(i<0) return;
+  const lvl = LEVELS[i];
+  const {grid, py, px} = parseMap(lvl.map);
+  state = {level:i, moves:0, pushes:0, history:[], grid, py, px};
+  renderBoard(grid, py, px);
+  renderHud();
+  document.getElementById("game").classList.remove("hidden");
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("select").classList.add("hidden");
+  document.getElementById("win").classList.add("hidden");
+  document.getElementById("crumbs").innerHTML = '<span>Home</span> / <a href="#" id="crumbHome">'+lvl.name+'</a>';
+  document.getElementById("levelTitle").textContent = lvl.name+" (id "+lvl.id+")";
+  toast("Level "+lvl.id+" started.");
+}
+
+function showWin(){
+  const lvl = LEVELS[state.level];
+  const s = loadSave();
+  const best = s.best[state.level]!=null ? s.best[state.level] : Infinity;
+  document.getElementById("winMoves").textContent = state.moves;
+  document.getElementById("winPushes").textContent = state.pushes;
+  document.getElementById("winBest").textContent = best===Infinity ? "\u2014" : best+" moves";
+  if(state.moves < best){
+    s.best[state.level] = state.moves;
+    toast("New best: "+state.moves+" moves!");
+  }
+  s.completed[state.level] = true;
+  saveSave(s);
+  document.getElementById("win").classList.remove("hidden");
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("select").classList.add("hidden");
+  renderSelect();
+}
+
+function handleMove(dx,dy){
+  const res = tryMove(dx,dy);
+  if(!res.ok){ toast("Blocked"); return; }
+  renderBoard(res.grid, res.py, res.px);
+  if(isWon(res.grid)){
+    showWin();
+  } else {
+    renderHud();
+  }
+}
+
+function bindKeyboard(){
+  document.addEventListener("keydown",(e)=>{
+    if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"){ e.preventDefault(); handleMove(0,-1); }
+    else if(e.key==="ArrowDown"||e.key==="s"||e.key==="S"){ e.preventDefault(); handleMove(0,1); }
+    else if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){ e.preventDefault(); handleMove(-1,0); }
+    else if(e.key==="ArrowRight"||e.key==="d"||e.key==="D"){ e.preventDefault(); handleMove(1,0); }
+    else if(e.key==="z"||e.key==="Z"){
+      e.preventDefault();
+      if(undo()){ renderHud(); toast("Undo used"); }
+      else toast("Nothing to undo");
+    }
+    else if(e.key==="r"||e.key==="R"){
+      e.preventDefault();
+      restart();
+      toast("Level restarted");
+    }
+    else if(e.key==="Escape"){
+      e.preventDefault();
+      if(state.grid){ document.getElementById("select").classList.remove("hidden"); document.getElementById("game").classList.add("hidden"); document.getElementById("menu").classList.add("hidden"); document.getElementById("win").classList.add("hidden"); renderSelect(); }
+    }
+  });
+}
+
+function bindButtons(){
+  document.getElementById("btnNew").addEventListener("click",()=>startLevel(1));
+  document.getElementById("btnSelect").addEventListener("click",()=>{
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("win").classList.add("hidden");
+    document.getElementById("select").classList.remove("hidden");
+    renderSelect();
+  });
+  document.getElementById("btnSelect2").addEventListener("click",()=>{
+    document.getElementById("select").classList.remove("hidden");
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("menu").classList.add("hidden");
+    document.getElementById("win").classList.add("hidden");
+    renderSelect();
+  });
+  document.getElementById("btnBack").addEventListener("click",()=>goHome());
+  document.getElementById("btnBackSel").addEventListener("click",goHome);
+  document.getElementById("crumbs").addEventListener("click",e=>{
+    if(e.target && e.target.id==="crumbHome"){ e.preventDefault(); goHome(); }
+  });
+  document.getElementById("btnUndo").addEventListener("click",()=>{
+    if(undo()){ renderHud(); toast("Undo used"); } else toast("Nothing to undo");
+  });
+  document.getElementById("btnUndoS").addEventListener("click",()=>{
+    if(undo()){ renderHud(); toast("Undo used"); } else toast("Nothing to undo");
+  });
+  document.getElementById("btnRestart").addEventListener("click",()=>{ restart(); toast("Level restarted"); });
+  document.getElementById("btnRestartS").addEventListener("click",()=>{ restart(); toast("Level restarted"); });
+  document.getElementById("btnNext").addEventListener("click",()=>{
+    const next = indexOfLevel(state.level)+1;
+    if(next>=LEVELS.length){ toast("You finished all levels!"); goHome(); }
+    else startLevel(LEVELS[next].id);
+  });
+  document.getElementById("btnReplay").addEventListener("click",()=>{
+    const lvl = LEVELS[state.level];
+    const {grid, py, px} = parseMap(lvl.map);
+    state = {level:state.level, moves:0, pushes:0, history:[]};
+    renderBoard(grid, py, px);
+    toast("Level replayed");
+  });
+  document.getElementById("btnSelWin").addEventListener("click",()=>{
+    document.getElementById("select").classList.remove("hidden");
+    document.getElementById("win").classList.add("hidden");
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("menu").classList.add("hidden");
+    renderSelect();
+  });
+  document.getElementById("btnReset").addEventListener("click",()=>{
+    document.getElementById("resetOverlay").classList.remove("hidden");
+  });
+  document.getElementById("btnConfirmReset").addEventListener("click",()=>{
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+    resetState();
+    document.getElementById("resetOverlay").classList.add("hidden");
+    goHome();
+    toast("Progress reset");
+  });
+  document.getElementById("btnCancelReset").addEventListener("click",()=>{
+    document.getElementById("resetOverlay").classList.add("hidden");
+  });
+  document.querySelectorAll("#winOverlay button").forEach(b=>b.addEventListener("click",()=>{}));
+  document.getElementById("winOverlay").addEventListener("click",(e)=>{
+    if(e.target===document.getElementById("winOverlay")) toast("Keep playing to finish the level.");
+  });
+}
+
+function goHome(){
+  resetState();
+  document.getElementById("menu").classList.remove("hidden");
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("select").classList.add("hidden");
+  document.getElementById("win").classList.add("hidden");
+  renderSelect();
+}
+
+function bindDpad(){
+  document.querySelectorAll(".dpad button[data-dir]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const d = DIRS[btn.dataset.dir];
+      if(!d) return;
+      handleMove(d[0],d[1]);
+    });
+  });
+}
+
+function bindSwipe(){
+  const wrap = document.getElementById("boardWrap");
+  wrap.addEventListener("touchstart",(e)=>{
+    swiping = true;
+    const t = e.touches[0];
+    startX = t.clientX; startY = t.clientY; startT = Date.now();
+    e.preventDefault();
+  },{passive:false});
+  wrap.addEventListener("touchmove",(e)=>{
+    if(!swiping) return;
+    e.preventDefault();
+  },{passive:false});
+  wrap.addEventListener("touchend",(e)=>{
+    if(!swiping) return;
+    swiping = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX-startX, dy = t.clientY-startY;
+    const dist = Math.hypot(dx,dy);
+    const dt = Date.now()-startT;
+    if(dist<20 || dt>600){ return; }
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    let dir=null;
+    if(ax>ay){
+      dir = dx>0 ? "right" : "left";
+    } else {
+      dir = dy>0 ? "down" : "up";
+    }
+    if(dir){ handleMove(DIRS[dir][0],DIRS[dir][1]); }
+    else toast("Swipe too short");
+  });
+}
+
+function bindLevelSelectKeys(){
+  document.addEventListener("keydown",(e)=>{
+    if(state.grid && document.getElementById("select").classList.contains("hidden")===false){
+      const num = parseInt(e.key,10);
+      if(!isNaN(num)){
+        const idx = LEVELS.findIndex(l=>l.id===num);
+        if(idx>=0){ startLevel(num); }
+      }
+    }
+  });
+}
+
+function init(){
+  bindKeyboard();
+  bindButtons();
+  bindDpad();
+  bindSwipe();
+  bindLevelSelectKeys();
+  goHome();
+}
+
+init();
+</script>
+</body>
+</html>

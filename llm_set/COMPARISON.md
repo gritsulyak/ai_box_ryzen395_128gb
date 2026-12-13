@@ -1,13 +1,15 @@
 # Local model comparison — Strix Halo (128 GB)
 
 Model stacks on one machine: Gufo/ROCm is the default engine for Qwen27, Qwen4 and
-Inkling, with a shared Vulkan llama.cpp fallback. Measured numbers are from this
-host; anything marked *pending* has not been run yet and anything from a model card
-is labelled as such.
+Inkling, with a shared Vulkan llama.cpp fallback. Coder-Next and GigaChat4 run on
+Vulkan llama.cpp. Measured numbers are from this host; anything marked *pending*
+has not been run yet and anything from a model card is labelled as such.
 
 * Host: AMD Ryzen AI MAX+ 395 / Radeon 8060S (gfx1151), 122 GiB unified, ~120 GiB GTT
 * Runtime: Gufo v0.41.0 / ROCm 10.1 (default for Qwen27, Qwen4, Inkling) plus the
-  `strix-halo-llamacpp` v0.8.0 Vulkan portable (build 11001, `629d2f7b4`) fallback
+  `strix-halo-llamacpp` v0.8.0 Vulkan portable (build 11001, `629d2f7b4`) fallback;
+  Coder-Next uses upstream b13004, and GigaChat4 needs the PR #32767 build from
+  `gigachat4-37b-a4b/scripts/get_runtime.sh`
 * Serving: Gufo `--context 262144 --sessions 2 --think off` for Qwen27; llama.cpp
   `-ctk q8_0 -ctv q8_0`, `-c 262144`, `-fa on`, `--parallel 1`, `--jinja`
 * GPU access: Gufo containers get `/dev/kfd` + `/dev/dri`; llama.cpp needs the ACL
@@ -251,11 +253,68 @@ Full write-up: `~/mines_check/report.md`.
 
 Qwen3-Next MoE coder (80B total / 3B active, 512 experts, native 262144 ctx,
 non-thinking only) in `qwen3-coder-next/`, port 8085, provider
-`qwen3coder-local`. Weights: `unsloth/Qwen3-Coder-Next-GGUF`, default
-UD-Q4_K_XL 49.6 GB; `IQ4_XS` 42.7 GB is the ~44 GB 4-bit option. Engine is the
-upstream llama.cpp `b13004` Vulkan bundle; Gufo v0.41.0 has no `qwen3_next`
-extension yet. **Pending:** first start, `test_api.sh` and `decode_speed.sh`
-on this host; record measured numbers here.
+`qwen3coder-local`. Weights: `unsloth/Qwen3-Coder-Next-GGUF`, UD-Q4_K_XL
+49.61 GB (79,674,391,296 params); `IQ4_XS` 42.7 GB is the ~44 GB 4-bit option.
+Engine: upstream llama.cpp `b13004` Vulkan; Gufo v0.41.0 has no `qwen3_next`
+extension yet. Measured 2026-12-11 at 262144 ctx: **51.81 t/s code, 51.49 t/s
+prose, 51.35 t/s agentic edit** (250 tok), **52.3 GiB GPU memory** / 57.6 GiB
+host RSS+GTT, cold 5-token reply 38.5 t/s. `test_api.sh` (chat + tool call) and
+the OpenCode round-trip pass.
+
+## GigaChat4-37B-A4B (37B-A4B, 256K daily / 1M capable, alternative)
+
+Official `ai-sage/GigaChat4-37B-A4B-GGUF` in `gigachat4-37b-a4b/`, port 8086,
+provider `gigachat4-local/gigachat4-37b-a4b`. A 37B total / 4B active hybrid:
+24 × GatedDeltaNet + 8 × DSA/MLA layers, 192 routed experts (8 active) + 1
+shared, one leading dense-FFN layer, native **1,048,576** context, and a
+built-in recurrent MTP drafter. One checkpoint serves instant and reasoning
+modes; license is **Noncommercial 1.0**. Served at **262,144** by default;
+`CTX=1048576` restores the full window.
+
+| Quant | Size on disk | Role |
+|---|---:|---|
+| **`Q4_K_M`** | **23.25 GB** | **default**; measured fastest, q8_0 KV cache |
+| `Q8_0` | 40.74 GB | quality/rollback, ~30% slower decode at depth 0 |
+| `Q6_K` | 31.48 GB | middle ground, near-lossless |
+| `bf16` | 76.58 GB | two shards, not wired into the downloader |
+
+256K budget with `-ctk q8_0 -ctv q8_0`: Q4_K_M weights **21.7 GiB** + MLA K
+cache (8 DSA layers × 576 values/token) **~1.2 GiB** + DSA indexer cache
+(8 layers × 128 values/token) **~0.3 GiB** + GDN recurrent state **<0.1 GiB**
+≈ **23.2 GiB** before compute buffers; measured GTT with the running server is
+**28.8 GiB**. The 1M override adds ~4.4 GiB of KV (~27.6 GiB before buffers),
+still comfortable in the ~120 GiB GTT pool. q8_0 KV halves the cache versus
+f16 and matches the card's benchmarks.
+
+**Runtime:** `gigachat4` is llama.cpp **PR #32767** (head `b7d68b6`), still
+open; b13004/b13171 do not contain the architecture. Built with Vulkan into
+`gigachat4-37b-a4b/runtime/vulkan/` by `scripts/get_runtime.sh`.
+
+**Measured 2026-12-12**, Q4_K_M weights, q8_0 KV, 262,144 ctx, 8 threads,
+MTP-3, 28.8 GiB GTT:
+
+| Test | Decode |
+|---|---:|
+| 300-token code generation | **80.3 t/s** |
+| 300-token prose | **59.3 t/s** |
+| 300-token agentic edit | **95.8 t/s** |
+| llama-bench tg128, depth 0 (no MTP) | 55.9 t/s |
+| llama-bench tg128, depth 64K (no MTP) | 16.3 t/s |
+
+Same flags at Q8_0: 42.1 t/s at depth 0, 15.0 t/s at 64K — Q4_K_M is 9–33%
+faster depending on depth, with prefill unchanged (compute-bound: ~1,160 t/s
+at depth 0, ~78 t/s at 64K). MTP sweep (code/prose/agentic): n-max 2 =
+77.4/63.4/86.4, n-max 3 = 79.7/57.4/95.5, n-max 4 = 78.4/50.3/103.7; n-max 3
+stays the balanced default. MTP acceptance is ~0.4–0.7 on novel text and ~0.98
+on recitation edits. `test_api.sh` passes plain chat, reasoning split and tool
+calls.
+
+**Stability:** ubatch 2048 reproducibly trips the amdgpu compute-ring watchdog
+(`vk::DeviceLostError`) from ~64K depth; ubatch 1024 is the largest safe value
+and is now the default in all scripts. One PR bug: saving a hybrid GDN+DSA slot
+to RAM prompt cache aborts, so the stack runs `--cache-ram 0`. Model-card H100
+reference (Q8_0, 1,024-token prompt, 192 output): 139.8 t/s without MTP,
+188.9 t/s with MTP-3.
 
 ## Practical notes
 
@@ -269,7 +328,14 @@ on this host; record measured numbers here.
 * Ornith is the largest quant but a sparse MoE, so decode stays interactive once loaded:
   **31.5 t/s plain, 40–42 t/s with MTP** (embedded nextn head, measured 2026-12-04).
 * One server at a time: ports differ, but the GPU memory pool cannot hold Flash-Next and Ornith
-  together.
+  together. Smaller stacks (e.g. GigaChat4 + Inkling) *fit* in GTT together, but decode is
+  bandwidth-bound on the one LPDDR5X bus: measured 2026-12-12, GigaChat4 shallow decode halved
+  (75→35 t/s code) while Inkling was decoding on the co-resident gufo server.
+  Two resident servers are fine if only one is generating; two *generating* servers halve both.
+  Context depth is the larger cost for GigaChat4: solo on the default profile it decodes at
+  75.5 t/s (code, shallow), 31.6 at 16K and **7.46 at 128K**, where a cold prompt takes 29 min
+  of prefill (72.9 t/s). The 7 t/s agent session seen in its log is this depth curve, not a
+  configuration fault.
 * Rendering/GPU access needs the `/dev/dri/renderD128` ACL; without it llama.cpp silently runs on
   CPU (≈2× slower decode, ≈10× slower prefill).
 * `qwen3.8-flash-next-halogen/` holds the ROCm **halogen** deployment for Flash-Next (provider
