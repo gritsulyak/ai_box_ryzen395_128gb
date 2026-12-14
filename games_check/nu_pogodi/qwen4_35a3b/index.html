@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8f1d1d">
+<title>ЭЛЕКТРОНИКА «НУ, ПОГОДИ!» — ЖК-игра</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;
+    background:#14141c;
+    background-image:radial-gradient(circle at 50% 30%,#20202c 0%,#101016 70%);
+    font-family:monospace;-webkit-user-select:none;user-select:none;}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+
+  /* ---- корпус «Электроника ИМ-02» (серый советский пластик) ---- */
+  #device{
+    background:linear-gradient(160deg,#ece8da 0%,#cdc9b8 45%,#a09c8c 100%);
+    border-radius:24px;
+    padding:12px 18px 16px;
+    box-shadow:
+      inset 0 2px 3px rgba(255,255,255,.55),
+      inset 0 -5px 10px rgba(0,0,0,.3),
+      0 0 0 3px #6a6658,
+      0 22px 60px rgba(0,0,0,.75);
+    position:relative;
+  }
+  /* винтики по углам */
+  .screw{position:absolute;width:7px;height:7px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#c8c4b4,#55524a 70%);
+    box-shadow:inset 0 0 2px #000;}
+  .screw.tl{left:7px;top:7px}.screw.tr{right:7px;top:7px}
+  .screw.bl{left:7px;bottom:7px}.screw.br{right:7px;bottom:7px}
+
+  #brand{text-align:center;color:#3c3a32;font-weight:bold;font-size:16px;
+    letter-spacing:4px;text-shadow:0 1px 0 rgba(255,255,255,.55);
+    padding:2px 0 6px;border-bottom:2px solid #c03028;margin:0 26px;}
+  #brand small{display:block;font-size:9px;letter-spacing:2px;color:#6a6658;margin-top:2px;}
+  #speaker{position:absolute;right:20px;top:14px;width:46px;height:20px;
+    background-image:radial-gradient(circle,#55524a 1.5px,transparent 1.6px);
+    background-size:8px 8px;background-position:2px 2px;}
+
+  #bezel{background:#15151c;border-radius:10px;padding:9px;
+    box-shadow:inset 0 0 14px #000,0 1px 0 rgba(255,255,255,.2);}
+  #bezel::after{content:"";display:block;height:3px;margin-top:6px;border-radius:2px;
+    background:linear-gradient(90deg,#3a3a46,#22222c);}
+  canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;
+    background:#cdd3a2;touch-action:none;}
+
+  #deck{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;}
+  .gwbtn{
+    width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 35% 28%,#6a6a78 0%,#33333e 55%,#1c1c24 100%);
+    box-shadow:0 4px 0 #0c0c10,inset 0 1px 2px rgba(255,255,255,.35),0 6px 10px rgba(0,0,0,.5);
+    color:#ffd98a;font:bold 18px monospace;line-height:1;
+    touch-action:none;padding:0;
+  }
+  .gwbtn:active,.gwbtn.held{transform:translateY(3px);
+    box-shadow:0 1px 0 #0c0c10,inset 0 1px 3px rgba(0,0,0,.6);}
+  #btnStart{width:74px;height:40px;border-radius:20px;font-size:12px;letter-spacing:1px;
+    background:radial-gradient(circle at 35% 28%,#e86858 0%,#b3202a 60%,#7c1119 100%);
+    color:#ffe9c2;}
+  #btnSnd{width:40px;height:40px;font-size:15px;}
+  #sub{text-align:center;color:#55524a;font-size:9px;letter-spacing:2px;margin-top:9px;
+    text-shadow:0 1px 0 rgba(255,255,255,.45);}
+
+  #rotateHint{position:fixed;left:0;right:0;bottom:6px;text-align:center;color:#ffd98a;
+    font:bold 13px monospace;display:none;text-shadow:0 1px 2px #000;pointer-events:none;}
+  @media (orientation:portrait){ #rotateHint{display:block;} }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="device">
+    <div class="screw tl"></div><div class="screw tr"></div>
+    <div class="screw bl"></div><div class="screw br"></div>
+    <div id="speaker"></div>
+    <div id="brand">ЭЛЕКТРОНИКА<small>ИМ-02 · «НУ, ПОГОДИ!» · 1984</small></div>
+    <div id="bezel"><canvas id="game" width="256" height="240"></canvas></div>
+    <div id="deck">
+      <button class="gwbtn" id="btnL" aria-label="влево">◀</button>
+      <button class="gwbtn" id="btnSnd" aria-label="звук">♪</button>
+      <button class="gwbtn" id="btnStart" aria-label="старт">СТАРТ</button>
+      <button class="gwbtn" id="btnR" aria-label="вправо">▶</button>
+    </div>
+    <div id="sub">«ВОЛК ЛОВИТ ЯЙЦА» · ЖК-ДИСПЛЕЙ · ЧАСЫ · СДЕЛАНО В СССР</div>
+  </div>
+</div>
+<div id="rotateHint">⟲ поверни телефон горизонтально</div>
+<script>
+"use strict";
+/* ============================================================
+   ЭЛЕКТРОНИКА «НУ, ПОГОДИ!» — Game & Watch style egg catcher
+   Двухтонный ЖК-экран 256x240, корпус консоли, кнопки на корпусе.
+   ============================================================ */
+const W = 256, H = 240;
+const HUD_H = 20, SHELF_Y = 66, GROUND = 220;
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+function resize(){
+  const availW = window.innerWidth - 70, availH = window.innerHeight - 205;
+  let s = Math.min(availW / W, availH / H);
+  if(s >= 2) s = Math.floor(s);
+  canvas.style.width  = Math.max(120, Math.floor(W * s)) + "px";
+  canvas.style.height = Math.max(112, Math.floor(H * s)) + "px";
+}
+window.addEventListener("resize", resize);
+resize();
+
+/* ---------------- двухтонная ЖК-палитра ---------------- */
+const LCD = { bg:"#cdd3a2", dark:"#20241a" };
+const COL = LCD; // совместимость имён ниже
+
+/* штриховка (dither) для затемнения экрана */
+const dithCanvas = document.createElement("canvas");
+dithCanvas.width = 2; dithCanvas.height = 2;
+{
+  const dc = dithCanvas.getContext("2d");
+  dc.fillStyle = LCD.dark; dc.fillRect(0,0,1,1);
+}
+let dithPattern = null;
+
+/* ---------------- 5x5 шрифтовый алфавит ---------------- */
+const FONT = {
+"А":[".###.","#...#","#####","#...#","#...#"],
+"Б":["#####","#....","####.","#...#","####."],
+"В":["####.","#...#","####.","#...#","####."],
+"Г":["#####","#....","#....","#....","#...."],
+"Д":[".###.","#...#","#...#","#####",".#.#."],
+"Е":["#####","#....","####.","#....","#####"],
+"Ж":["#.#.#","#.#.#","#####","#.#.#","#.#.#"],
+"З":["####.","....#",".###.","....#","####."],
+"И":["#...#","#..##","#.#.#","##..#","#...#"],
+"Й":[".#.#.","#..##","#.#.#","##..#","#...#"],
+"К":["#...#","#..#.","###..","#..#.","#...#"],
+"Л":["..##.",".#.#.",".#.#.",".#.#.","#..#."],
+"М":["#...#","##.##","#.#.#","#...#","#...#"],
+"Н":["#...#","#...#","#####","#...#","#...#"],
+"О":[".###.","#...#","#...#","#...#",".###."],
+"П":["#####","#...#","#...#","#...#","#...#"],
+"Р":["####.","#...#","####.","#....","#...."],
+"С":[".####","#....","#....","#....",".####"],
+"Т":["#####","..#..","..#..","..#..","..#.."],
+"У":["#...#","#...#",".###.","...#.",".##.."],
+"Х":["#...#",".#.#.","..#..",".#.#.","#...#"],
+"Ч":["#...#","#...#","####.","....#","....#"],
+"Ы":["#.#.#","#.#.#","####.","#.#.#","#.#.#"],
+"Ь":["#....","#....","####.","#...#","####."],
+"Я":[".###.","#...#",".###.","..#.#",".#..#"],
+"0":[".###.","#..##","#.#.#","##..#",".###."],
+"1":["..#..",".##..","..#..","..#..",".###."],
+"2":["####.","....#",".###.","#....","#####"],
+"3":["####.","....#",".###.","....#","####."],
+"4":["#..#.","#..#.","#####","...#.","...#."],
+"5":["#####","#....","####.","....#","####."],
+"6":[".###.","#....","####.","#...#",".###."],
+"7":["#####","....#","...#.","..#..","..#.."],
+"8":[".###.","#...#",".###.","#...#",".###."],
+"9":[".###.","#...#",".####","....#",".###."],
+"Ц":["#...#","#...#","#...#","#####","....#"],
+"Ё":["#.#.#","#....","####.","#....","#####"],
+"Щ":["#.#.#","#.#.#","#.#.#","#####","....#"],
+"Э":["####.","....#",".###.","....#","####."],
+"·":[".....",".....","..#..",".....","....."],
+"M":["#...#","##.##","#.#.#","#...#","#...#"],
+"♪":["...##","...#.","...#.","..##.","....."],
+"!":["..#..","..#..","..#..",".....","..#.."],
+"?":[".###.","#...#","..##.",".....","..#.."],
+".":[".....",".....",".....",".....","..#.."],
+",":[".....",".....",".....","..#..",".#..."],
+":":[".....","..#..",".....","..#..","....."],
+"-":[".....",".....",".###.",".....","....."],
+"=":[".....","#####",".....","#####","....."],
+"+":[".....","..#..",".###.","..#..","....."],
+"P":["####.","#...#","####.","#....","#...."],
+"♥":[".#.#.","#####","#####",".###.","..#.."],
+"←":["..#..",".#...","#####",".#...","..#.."],
+"→":["..#..","...#.","#####","...#.","..#.."],
+" ":[".....",".....",".....",".....","....."]
+};
+const FONT_W = 6;
+
+function drawText(str, x, y, color, scale, align, halo){
+  str = String(str);
+  scale = scale || 1;
+  const w = str.length * FONT_W * scale - scale;
+  let sx = Math.round(align === "center" ? x - w/2 : align === "right" ? x - w : x);
+  y = Math.round(y);
+  const put = (txt, ox, oy, c)=>{
+    ctx.fillStyle = c;
+    let cx = sx + ox;
+    for(const ch of txt){
+      const g = FONT[ch] || FONT["?"];
+      for(let r=0;r<5;r++) for(let b=0;b<5;b++)
+        if(g[r][b] === "#") ctx.fillRect(cx + b*scale, y + oy + r*scale, scale, scale);
+      cx += FONT_W * scale;
+    }
+  };
+  if(halo){
+    put(str, -scale, 0, LCD.bg); put(str, scale, 0, LCD.bg);
+    put(str, 0, -scale, LCD.bg); put(str, 0, scale, LCD.bg);
+  }
+  put(str, 0, 0, color);
+}
+
+function drawPattern(pat, x, y, color, scale){
+  scale = scale || 1;
+  ctx.fillStyle = color;
+  for(let r=0;r<pat.length;r++)
+    for(let b=0;b<pat[r].length;b++)
+      if(pat[r][b] === "#") ctx.fillRect(x + b*scale, y + r*scale, scale, scale);
+}
+
+/* ---------------- пиксельные помощники ---------------- */
+function px(x, y, w, h, c){
+  ctx.fillStyle = c;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+function disc(cx, cy, r, c){
+  cx = Math.round(cx); cy = Math.round(cy);
+  ctx.fillStyle = c;
+  for(let dy = -r; dy <= r; dy++){
+    const hw = Math.floor(Math.sqrt(r*r - dy*dy));
+    ctx.fillRect(cx - hw, cy + dy, hw*2 + 1, 1);
+  }
+}
+
+/* ---------------- звук (синтерованный, без файлов) ---------------- */
+const Snd = {
+  ctx:null, master:null, muted:false, musicTimer:null, step:0, nextTime:0,
+  ensure(){
+    try{
+      if(!this.ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if(!AC) return false;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.9;
+        this.master.connect(this.ctx.destination);
+      }
+      if(this.ctx.state === "suspended") this.ctx.resume();
+      return true;
+    }catch(e){ return false; }
+  },
+  tone(freq, dur, type, vol, glideTo, when){
+    if(!this.ctx || this.muted) return;
+    const t = when || this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, t);
+    if(glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, glideTo), t + dur);
+    g.gain.setValueAtTime(vol || 0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(dur, vol, filterFreq, when){
+    if(!this.ctx || this.muted) return;
+    const t = when || this.ctx.currentTime;
+    const n = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1 - i/n);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = filterFreq || 800;
+    const g = this.ctx.createGain(); g.gain.value = vol || 0.2;
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t);
+  },
+  m2f(m){ return 440 * Math.pow(2, (m - 69) / 12); },
+  now(){ return this.ctx ? this.ctx.currentTime : 0; },
+  cluck(){ this.tone(760, 0.06, "square", 0.10, 620);
+           this.tone(540, 0.08, "square", 0.10, 430, this.now() + 0.08); },
+  lay(){ this.tone(300, 0.12, "sine", 0.22, 130); this.tone(600, 0.05, "triangle", 0.08, 300); },
+  catchEgg(){ this.tone(660, 0.07, "triangle", 0.22, 880);
+              this.tone(990, 0.10, "triangle", 0.18, 1320, this.now() + 0.07);
+              this.noise(0.06, 0.06, 2000); },
+  golden(){ [880,1108,1318,1760].forEach((f,i)=> this.tone(f, 0.09, "triangle", 0.16, null, this.now() + i*0.07)); },
+  splat(){ this.noise(0.28, 0.35, 500); this.tone(110, 0.18, "sine", 0.3, 55); },
+  howl(){
+    if(!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    const lfo = this.ctx.createOscillator(), lg = this.ctx.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(300, t);
+    o.frequency.exponentialRampToValueAtTime(520, t + 0.18);
+    o.frequency.exponentialRampToValueAtTime(170, t + 0.95);
+    lfo.frequency.value = 7; lg.gain.value = 14;
+    lfo.connect(lg); lg.connect(o.frequency);
+    const f = this.ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=1200;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+    o.connect(f); f.connect(g); g.connect(this.master);
+    o.start(t); lfo.start(t); o.stop(t + 1.05); lfo.stop(t + 1.05);
+  },
+  step(){ this.noise(0.045, 0.05, 700); },
+  levelup(){ [69,72,76,81].forEach((m,i)=> this.tone(this.m2f(m), 0.12, "square", 0.12, null, this.now() + i*0.1)); },
+  start(){ [57,64,69,76].forEach((m,i)=> this.tone(this.m2f(m), 0.1, "square", 0.12, null, this.now() + i*0.09)); },
+  gameover(){ [69,65,62,57].forEach((m,i)=> this.tone(this.m2f(m), 0.3, "square", 0.13, null, this.now() + i*0.28)); },
+  startMusic(){
+    if(!this.ctx || this.musicTimer) return;
+    this.step = 0; this.nextTime = this.ctx.currentTime + 0.1;
+    const bass = [45,0,45,48, 45,0,43,0, 41,0,41,43, 43,0,40,0];
+    const mel  = [69,72,76,72, 69,0,67,0, 64,67,69,67, 64,0,62,0];
+    const SPB = 0.21;
+    this.musicTimer = setInterval(()=>{
+      if(!this.ctx) return;
+      while(this.nextTime < this.ctx.currentTime + 0.15){
+        const s = this.step % 16;
+        if(bass[s]) this.tone(this.m2f(bass[s]), SPB*0.9, "square", 0.035, null, this.nextTime);
+        if(mel[s])  this.tone(this.m2f(mel[s]),  SPB*0.85,"triangle",0.030, null, this.nextTime);
+        if(s % 4 === 2) this.noise(0.03, 0.012, 4000, this.nextTime);
+        this.nextTime += SPB; this.step++;
+      }
+    }, 40);
+  },
+  stopMusic(){ clearInterval(this.musicTimer); this.musicTimer = null; },
+  toggleMute(){
+    this.muted = !this.muted;
+    const b = document.getElementById("btnSnd");
+    if(b) b.textContent = this.muted ? "×" : "♪";
+    if(this.muted) this.stopMusic();
+    else if(game.state === "play") this.startMusic();
+  }
+};
+
+/* ---------------- ввод: клавиши, экран, кнопки корпуса ---------------- */
+const keys = {};
+let pointerX = null, pointerActive = false;
+
+window.addEventListener("keydown", e=>{
+  if(["ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  // стрелки отменяют управление мышью/пальцем, чтобы волк не «залип» к точке клика
+  if(["ArrowLeft","ArrowRight","KeyA","KeyD"].includes(e.code)) pointerActive = false;
+  Snd.ensure();
+  if(e.code === "KeyM") Snd.toggleMute();
+  if(e.code === "KeyP" && game.state === "play") game.pause = !game.pause;
+  if(e.code === "Space" || e.code === "Enter"){
+    if(game.state === "title" || game.state === "over") game.start();
+  }
+});
+window.addEventListener("keyup", e=>{ keys[e.code] = false; });
+window.addEventListener("blur", ()=>{
+  for(const k in keys) keys[k] = false;
+  pointerActive = false;
+  document.querySelectorAll(".gwbtn.held").forEach(b=>b.classList.remove("held"));
+});
+
+function canvasPos(ev){
+  const r = canvas.getBoundingClientRect();
+  return { x:(ev.clientX - r.left) / r.width * W, y:(ev.clientY - r.top) / r.height * H };
+}
+canvas.addEventListener("pointerdown", ev=>{
+  ev.preventDefault();
+  Snd.ensure();
+  if(game.state === "title" || game.state === "over"){ game.start(); return; }
+  // волком на экране управляет только палец (touch/pen);
+  // клик мышью не угоняет волка и не конфликтует со стрелками
+  if(ev.pointerType === "mouse") return;
+  pointerActive = true; pointerX = canvasPos(ev).x;
+  try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
+});
+canvas.addEventListener("pointermove", ev=>{
+  if(!pointerActive) return;
+  ev.preventDefault();
+  pointerX = canvasPos(ev).x;
+});
+canvas.addEventListener("pointerup", ()=>{ pointerActive = false; });
+canvas.addEventListener("pointercancel", ()=>{ pointerActive = false; });
+// страховка: если pointerup «потерялся», волк всё равно остановится
+window.addEventListener("pointerup", ()=>{ pointerActive = false; });
+window.addEventListener("pointercancel", ()=>{ pointerActive = false; });
+canvas.addEventListener("contextmenu", e=>e.preventDefault());
+document.addEventListener("visibilitychange", ()=>{
+  if(document.hidden && game.state === "play") game.pause = true;
+});
+
+/* кнопки корпуса */
+function bindHold(el, code){
+  const on = e=>{
+    e.preventDefault(); Snd.ensure();
+    keys[code] = true; pointerActive = false;
+    el.classList.add("held");
+    try{ el.setPointerCapture(e.pointerId); }catch(_){}
+  };
+  const off = ()=>{ keys[code] = false; el.classList.remove("held"); };
+  el.addEventListener("pointerdown", on);
+  ["pointerup","pointercancel","pointerleave"].forEach(t=> el.addEventListener(t, off));
+}
+bindHold(document.getElementById("btnL"), "ArrowLeft");
+bindHold(document.getElementById("btnR"), "ArrowRight");
+document.getElementById("btnStart").addEventListener("pointerdown", e=>{
+  e.preventDefault(); Snd.ensure();
+  if(game.state === "title" || game.state === "over") game.start();
+  else if(game.state === "play") game.pause = !game.pause;
+});
+document.getElementById("btnSnd").addEventListener("pointerdown", e=>{
+  e.preventDefault(); Snd.ensure(); Snd.toggleMute();
+});
+
+/* ---------------- состояние игры ---------------- */
+const rand = (a,b)=> a + Math.random()*(b-a);
+const clamp = (v,a,b)=> Math.max(a, Math.min(b, v));
+
+const game = {
+  state:"title", pause:false,
+  score:0, best:+(localStorage.getItem("nupogodi_best")||0),
+  lives:3, level:1, caught:0, legend:false,
+  shake:0, bannerT:0, bannerText:"",
+  wolf:null, hen:null, eggs:[], splats:[], popups:[],
+  time:0,
+
+  start(){
+    this.state = "play"; this.pause = false;
+    this.score = 0; this.lives = 3; this.level = 1; this.caught = 0;
+    this.legend = false;
+    this.eggs = []; this.splats = []; this.popups = [];
+    this.wolf = { x:W/2, vx:0, dir:1, catchT:0, hurtT:0, stepT:0, bounce:0 };
+    this.hen  = { x:rand(40,W-40), dir:1, targetX:rand(40,W-40), state:"walk",
+                  t:rand(1,2), phase:0, speed:26 };
+    Snd.start(); Snd.startMusic();
+    this.popup(W/2, 120, "ПОЕХАЛИ!", LCD.dark, 2);
+  },
+  popup(x,y,text,color,scale){
+    this.popups.push({x,y,text,color:color||LCD.dark,scale:scale||1,life:1.1,vy:-30});
+  },
+  gameOver(){
+    this.state = "over";
+    Snd.stopMusic(); Snd.gameover(); Snd.howl();
+    if(this.score > this.best){ this.best = this.score; localStorage.setItem("nupogodi_best", this.best); }
+  },
+  speedMul(){ return Math.min(2.2, 1 + (game.level-1)*0.15); }
+};
+
+function basketRect(){
+  const w = game.wolf;
+  return { x:w.x - 18, y:GROUND - 30, w:36, h:18 };
+}
+
+function spawnEgg(golden){
+  const h = game.hen;
+  game.eggs.push({ x:h.x + h.dir*7, y:SHELF_Y - 16, vx:h.dir*rand(2,10), vy:-55, golden });
+  Snd.lay();
+  game.popup(h.x, SHELF_Y - 26, golden ? "ЗОЛОТОЕ!" : "КЕ-КО-РЫ!", LCD.dark, 1);
+}
+
+function updateHen(dt){
+  const h = game.hen, m = game.speedMul();
+  h.phase += dt * 10 * m;
+  if(h.state === "walk"){
+    h.t -= dt;
+    const dx = h.targetX - h.x;
+    if(Math.abs(dx) > 3){
+      h.dir = dx > 0 ? 1 : -1;
+      h.x += h.dir * h.speed * m * dt;
+    } else {
+      h.state = "lay"; h.t = 0.55; Snd.cluck();
+    }
+    if(h.t <= 0){ h.targetX = rand(28, W-28); h.t = rand(1.2, 2.6); }
+  } else {
+    h.t -= dt;
+    if(h.t <= 0){
+      spawnEgg(Math.random() < 0.12);
+      h.state = "walk"; h.targetX = rand(28, W-28); h.t = rand(1.4, 2.8) / m;
+    }
+  }
+  h.x = clamp(h.x, 24, W-24);
+}
+
+function updateWolf(dt){
+  const w = game.wolf;
+  const SPEED = 150;
+  let move = 0;
+  if(keys["ArrowLeft"] || keys["KeyA"]) move -= 1;
+  if(keys["ArrowRight"] || keys["KeyD"]) move += 1;
+  if(move === 0 && pointerActive && pointerX !== null){
+    const dx = pointerX - w.x;
+    if(Math.abs(dx) > 3) move = dx > 0 ? 1 : -1;
+  }
+  w.vx = move * SPEED;
+  w.x = clamp(w.x + w.vx*dt, 22, W-22);
+  if(move !== 0){
+    w.dir = move;
+    w.stepT -= dt;
+    if(w.stepT <= 0){ Snd.step(); w.stepT = 0.15; }
+  }
+  w.catchT = Math.max(0, w.catchT - dt);
+  w.hurtT  = Math.max(0, w.hurtT - dt);
+  w.bounce = Math.max(0, w.bounce - dt*3);
+}
+
+function updateEggs(dt){
+  const g = 270 * game.speedMul();
+  const br = basketRect();
+  for(let i = game.eggs.length-1; i >= 0; i--){
+    const e = game.eggs[i];
+    e.vy += g*dt;
+    e.x += e.vx*dt; e.y += e.vy*dt;
+    if(e.x > br.x && e.x < br.x + br.w && e.y > br.y && e.y < br.y + br.h){
+      game.eggs.splice(i,1);
+      game.caught++;
+      const pts = e.golden ? 50 : 10 + (game.level-1)*5;
+      game.score += pts;
+      game.wolf.catchT = 0.35; game.wolf.bounce = 1;
+      game.popup(e.x, br.y - 12, e.golden ? "+"+pts : "УХ! +"+pts,
+                 LCD.dark, e.golden ? 2 : 1);
+      if(e.golden) Snd.golden(); else Snd.catchEgg();
+      // легенда эпохи: после 1000 очков «показывали мультик»
+      if(!game.legend && game.score >= 1000){
+        game.legend = true;
+        game.bannerText = "1000 ОЧКОВ!";
+        game.bannerT = 2.2;
+        game.popup(W/2, 140, "ЛЕГЕНДА О МУЛЬТИКЕ!", LCD.dark, 1);
+        Snd.golden();
+      }
+      if(game.caught % 8 === 0){
+        game.level++;
+        game.bannerText = "УРОВЕНЬ " + game.level + "!";
+        game.bannerT = 1.4;
+        Snd.levelup();
+      }
+      continue;
+    }
+    if(e.y > GROUND - 8){
+      game.eggs.splice(i,1);
+      game.splats.push({x:e.x, t:1.5, golden:e.golden});
+      Snd.splat();
+      if(game.lives > 0){
+        game.lives--;
+        game.wolf.hurtT = 0.8;
+        game.shake = 0.35;
+        Snd.howl();
+        game.popup(e.x, GROUND - 50, "АЙ! -ЖИЗНЬ", LCD.dark, 1);
+        if(game.lives <= 0) game.gameOver();
+      }
+    }
+  }
+}
+
+function updateFx(dt){
+  for(let i = game.splats.length-1; i>=0; i--){
+    game.splats[i].t -= dt;
+    if(game.splats[i].t <= 0) game.splats.splice(i,1);
+  }
+  for(let i = game.popups.length-1; i>=0; i--){
+    const p = game.popups[i];
+    p.life -= dt; p.y += p.vy*dt;
+    if(p.life <= 0) game.popups.splice(i,1);
+  }
+  game.shake = Math.max(0, game.shake - dt);
+  game.bannerT = Math.max(0, game.bannerT - dt);
+}
+
+/* ---------------- отрисовка: двухтонный ЖК ---------------- */
+function drawBackground(){
+  px(0, 0, W, H, LCD.bg);
+
+  // солнце: контурный диск с лучами
+  const sx = 44, sy = 96;
+  px(sx-2, sy-26, 4, 8, LCD.dark); px(sx-2, sy+18, 4, 8, LCD.dark);
+  px(sx-26, sy-2, 8, 4, LCD.dark); px(sx+18, sy-2, 8, 4, LCD.dark);
+  [[-19,-19],[15,-19],[-19,15],[15,15]].forEach(([dx,dy])=> px(sx+dx, sy+dy, 4, 4, LCD.dark));
+  disc(sx, sy, 15, LCD.dark);
+  disc(sx, sy, 11, LCD.bg);
+
+  // вывеска на полке
+  px(W-66, SHELF_Y-24, 56, 18, LCD.bg);
+  px(W-66, SHELF_Y-24, 56, 1, LCD.dark);
+  px(W-66, SHELF_Y-7, 56, 1, LCD.dark);
+  px(W-66, SHELF_Y-24, 1, 18, LCD.dark);
+  px(W-11, SHELF_Y-24, 1, 18, LCD.dark);
+  drawText("ЯЙЦО-ХЛЕБ!", W-38, SHELF_Y-19, LCD.dark, 1, "center");
+
+  // земля: тёмная полоса с вырезанной травой
+  px(0, GROUND-4, W, H-GROUND+4, LCD.dark);
+  for(let x=6; x<W; x+=16){
+    px(x, GROUND-8, 2, 4, LCD.dark);          // травинки над полосой
+    px(x+4, GROUND, 6, 1, LCD.bg);            // светлые штрихи внутри
+    px(x+12, GROUND+6, 4, 1, LCD.bg);
+  }
+
+  // полка
+  px(0, SHELF_Y, W, 5, LCD.dark);
+  for(let x=16; x<W; x+=64){
+    px(x, SHELF_Y+5, 6, GROUND-SHELF_Y-5, LCD.dark);
+    px(x+2, SHELF_Y+9, 2, GROUND-SHELF_Y-13, LCD.bg);
+  }
+  // заяц в углу экрана — в советском варианте он заменил петуха
+  drawHare(14, SHELF_Y);
+}
+
+function drawHare(x, y){
+  // Sitting hare silhouette: ears, head, body, hind legs
+  px(x+1, y-15, 2, 7, LCD.dark);
+  px(x+5, y-16, 2, 8, LCD.dark);
+  px(x,   y-10, 8, 5, LCD.dark);
+  px(x-2, y-6, 12, 6, LCD.dark);
+  px(x+8, y-4, 4, 4, LCD.dark);
+  px(x+2, y-9, 2, 2, LCD.bg);   // eye
+  px(x-2, y-2, 3, 2, LCD.bg);   // separation between front paws
+}
+
+function drawHen(){
+  const h = game.hen;
+  const crouch = h.state === "lay" ? 3 : 0;
+  const x = Math.round(h.x), y = SHELF_Y + crouch;
+  const d = h.dir;
+  const leg = h.state === "walk" ? Math.round(Math.sin(h.phase)*2) : 0;
+  // лапы
+  px(x-4+leg, y-6, 2, 6, LCD.dark);
+  px(x+2-leg, y-6, 2, 6, LCD.dark);
+  // хвост
+  px(d>0 ? x-12 : x+8, y-19, 4, 6, LCD.dark);
+  px(d>0 ? x-13 : x+9, y-16, 2, 3, LCD.dark);
+  // тело
+  px(x-9, y-15, 18, 10, LCD.dark);
+  // крыло (вырез)
+  px(x-5, y-13, 9, 1, LCD.bg);
+  px(x-5, y-13, 1, 6, LCD.bg);
+  // голова
+  const hx = d>0 ? x+4 : x-12;
+  px(hx, y-23, 9, 9, LCD.dark);
+  // гребень
+  px(hx+1, y-26, 2, 3, LCD.dark);
+  px(hx+4, y-27, 2, 4, LCD.dark);
+  // клюв (тёмный, отделён вырезом)
+  const bx = d>0 ? hx+9 : hx-3;
+  px(d>0 ? hx+8 : hx+7, y-20, 1, 3, LCD.bg); // вырез между головой и клювом
+  px(bx, y-19, 3, 2, LCD.dark);
+  // глаз (вырез)
+  px(d>0 ? hx+6 : hx+2, y-21, 2, 2, LCD.bg);
+}
+
+function drawWolf(){
+  const w = game.wolf;
+  const bounce = Math.round(Math.sin(w.bounce*Math.PI) * 4);
+  const x = Math.round(w.x), gy = GROUND - bounce;
+  const hurt = w.hurtT > 0, catching = w.catchT > 0;
+
+  // ноги
+  px(x-12, gy-10, 7, 10, LCD.dark);
+  px(x+5,  gy-10, 7, 10, LCD.dark);
+  px(x-14, gy-4, 10, 4, LCD.dark);
+  px(x+4,  gy-4, 10, 4, LCD.dark);
+  px(x-5,  gy-8, 1, 8, LCD.bg);   // просвет между ногами
+
+  // тело + светлый живот (вырез)
+  px(x-13, gy-30, 26, 21, LCD.dark);
+  px(x-8, gy-27, 16, 7, LCD.bg);
+
+  // уши
+  px(x-15, gy-58, 6, 12, LCD.dark);
+  px(x+9,  gy-58, 6, 12, LCD.dark);
+
+  // голова
+  px(x-12, gy-50, 24, 20, LCD.dark);
+
+  // глаза
+  if(hurt){
+    px(x-10, gy-48, 6, 7, LCD.bg); px(x+4, gy-48, 6, 7, LCD.bg);
+    px(x-9, gy-47, 2, 2, LCD.dark); px(x-6, gy-44, 2, 2, LCD.dark);
+    px(x-6, gy-47, 2, 2, LCD.dark); px(x-9, gy-44, 2, 2, LCD.dark);
+    px(x+5, gy-47, 2, 2, LCD.dark); px(x+8, gy-44, 2, 2, LCD.dark);
+    px(x+8, gy-47, 2, 2, LCD.dark); px(x+5, gy-44, 2, 2, LCD.dark);
+  } else {
+    px(x-10, gy-48, 6, 7, LCD.bg);
+    px(x+4,  gy-48, 6, 7, LCD.bg);
+    const p = catching ? 0 : w.dir;
+    px(x-8+p, gy-46, 3, 4, LCD.dark);
+    px(x+6+p, gy-46, 3, 4, LCD.dark);
+  }
+
+  // морда (вырез) + нос
+  px(x-6, gy-40, 12, 9, LCD.bg);
+  px(x-3, gy-41, 6, 4, LCD.dark);
+  // рот
+  if(catching || hurt){
+    px(x-3, gy-33, 6, hurt?5:4, LCD.bg);
+    px(x-2, gy-32, 4, hurt?3:2, LCD.dark);
+  } else {
+    px(x-5, gy-33, 2, 1, LCD.dark);
+    px(x+3, gy-33, 2, 1, LCD.dark);
+    px(x-3, gy-32, 6, 1, LCD.dark);
+  }
+
+  // руки
+  px(x-18, gy-32, 6, 13, LCD.dark);
+  px(x+12, gy-32, 6, 13, LCD.dark);
+
+  // корзина (ловушка)
+  const blink = catching && Math.floor(game.time*12)%2 === 0;
+  px(x-18, gy-30, 36, 4, blink ? LCD.bg : LCD.dark);
+  px(x-18, gy-31, 36, 1, LCD.dark);
+  for(let i=0;i<7;i++){
+    const bw = 32 - i*2;
+    px(x-bw/2, gy-26+i*2, bw, 2, LCD.dark);
+    px(x-bw/2+1, gy-26+i*2, bw-2, 1, blink ? LCD.dark : LCD.bg);
+  }
+  for(let i=-2;i<=2;i++) px(x+i*6, gy-26, 1, 12, LCD.bg);
+}
+
+function drawEgg(e){
+  const x = Math.round(e.x), y = Math.round(e.y);
+  const outer = [5,7,8,8,8,7,5];  // тёмный контур
+  const inner = [3,5,6,6,6,5,3];  // содержимое
+  if(e.golden){
+    // золотое: тёмное яйцо со светлым ореолом
+    for(let r=0;r<7;r++){
+      const w = outer[r]+2;
+      px(x-w/2, y-5+r, w, 1, LCD.bg);
+    }
+    px(x-(outer[6]+2)/2, y+3, outer[6]+2, 1, LCD.bg);
+    for(let r=0;r<7;r++){
+      const w = outer[r];
+      px(x-w/2, y-4+r, w, 1, LCD.dark);
+    }
+    if(Math.floor(game.time*8)%2 === 0){
+      px(x-1, y-2, 2, 4, LCD.bg);
+      px(x-3, y, 6, 1, LCD.bg);
+    }
+  } else {
+    // обычное: светлое яйцо с тёмным контуром
+    for(let r=0;r<7;r++){
+      const w = outer[r];
+      px(x-w/2, y-4+r, w, 1, LCD.dark);
+    }
+    for(let r=0;r<5;r++){
+      const w = inner[r];
+      px(x-w/2, y-3+r, w, 1, LCD.bg);
+    }
+  }
+}
+
+function drawSplat(s){
+  const x = Math.round(s.x), y = GROUND - 4;
+  // тёмный контур + светлая сердцевина: видно и на тёмной земле, и на светлом фоне
+  disc(x, y-2, 5, LCD.dark);
+  px(x-11, y-3, 22, 3, LCD.dark);
+  px(x-7, y-5, 14, 2, LCD.dark);
+  disc(x, y-2, 3, LCD.bg);
+  px(x-9, y-3, 18, 1, LCD.bg);
+  px(x-13, y-4, 2, 2, LCD.dark);
+  px(x+11, y-5, 2, 2, LCD.dark);
+}
+
+const HEART_ON  = [".##.##.","#######","#######",".#####.","..###..","...#..."];
+const STAR_PAT  = ["...#...","..###..","#######",".#####.","..#.#..",".#...#."];
+
+function drawHUD(){
+  // жизни
+  drawText("ЖИЗНИ", 6, 4, LCD.dark, 1);
+  for(let i=0;i<3;i++){
+    const x = 44 + i*11;
+    if(i < game.lives){
+      drawPattern(HEART_ON, x, 4, LCD.dark, 1);
+    } else {
+      px(x, 4, 7, 6, LCD.bg);           // пустой слот в рамке
+      px(x, 4, 7, 1, LCD.dark); px(x, 9, 7, 1, LCD.dark);
+      px(x, 4, 1, 6, LCD.dark); px(x+6, 4, 1, 6, LCD.dark);
+    }
+  }
+  // очки и уровень
+  drawText("ОЧКИ " + String(game.score).padStart(6,"0"), W/2 + 14, 4, LCD.dark, 1, "center");
+  drawText("УР." + game.level, W-6, 4, LCD.dark, 1, "right");
+  px(0, 14, W, 1, LCD.dark);
+}
+
+function drawPopups(){
+  game.popups.forEach(p=>{
+    if(p.life < 0.35 && Math.floor(p.life*12)%2) return;
+    drawText(p.text, p.x, p.y, p.color, p.scale, "center", true);
+  });
+}
+
+function drawBanner(){
+  if(game.bannerT <= 0) return;
+  const bw = game.bannerText.length * FONT_W * 2;
+  px(W/2 - bw/2 - 8, 100, bw + 16, 24, LCD.dark);
+  drawText(game.bannerText, W/2, 106, LCD.bg, 2, "center");
+}
+
+function drawTitle(){
+  drawBackground();
+  game.hen = game.hen || { x:W*0.75, dir:-1, state:"walk", t:2, phase:0, speed:26 };
+  game.hen.phase += 0.1;
+  drawHen();
+  game.wolf = game.wolf || { x:W*0.28, vx:0, dir:1, catchT:0, hurtT:0, stepT:0, bounce:0 };
+  game.wolf.bounce = Math.max(0, Math.sin(game.time*2)) * 0.5;
+  drawWolf();
+
+  // тёмный плакат со светлым текстом (инверсия, как на ЖК)
+  px(24, 40, W-48, 50, LCD.dark);
+  px(28, 44, W-56, 42, LCD.bg);
+  drawText("НУ, ПОГОДИ!", W/2, 50, LCD.dark, 2, "center");
+  drawText("ВОЛК ЛОВИТ ЯЙЦА", W/2, 72, LCD.dark, 1, "center");
+
+  drawText("СТРЕЛКИ ИЛИ ПАЛЕЦ - ДВИГАЙ", W/2, 112, LCD.dark, 1, "center");
+  drawText("ЛОВИ ЯЙЦА В КОРЗИНУ", W/2, 124, LCD.dark, 1, "center");
+  drawText("УПУСТИЛ - МИНУС ЖИЗНЬ", W/2, 136, LCD.dark, 1, "center");
+  drawText("ЗОЛОТОЕ ЯЙЦО = +50", W/2, 148, LCD.dark, 1, "center");
+  drawText("СТАРТ - ИГРА И ПАУЗА", W/2, 160, LCD.dark, 1, "center");
+
+  if(Math.sin(game.time*4) > -0.3)
+    drawText("НАЖМИ СТАРТ ИЛИ ТАПНИ", W/2, 182, LCD.dark, 1, "center", true);
+  if(game.best > 0)
+    drawText("РЕКОРД: " + game.best, W/2, 196, LCD.dark, 1, "center", true);
+  drawText("ИМ-02 · СДЕЛАНО В СССР · 1984", W/2, H-12, LCD.bg, 1, "center");
+}
+
+function drawGameOver(){
+  if(!dithPattern) dithPattern = ctx.createPattern(dithCanvas, "repeat");
+  ctx.fillStyle = dithPattern;
+  ctx.fillRect(0, 0, W, H);
+  px(28, 66, W-56, 116, LCD.dark);
+  px(32, 70, W-64, 108, LCD.bg);
+  drawText("ИГРА ОКОНЧЕНА", W/2, 80, LCD.dark, 2, "center");
+  drawText("ЯЙЦА РАЗБИТЫ...", W/2, 102, LCD.dark, 1, "center");
+  drawText("ВОЛК ГОЛОДЕН!", W/2, 114, LCD.dark, 1, "center");
+  drawText("ОЧКИ: " + game.score, W/2, 132, LCD.dark, 1, "center");
+  drawText("РЕКОРД: " + game.best, W/2, 144, LCD.dark, 1, "center");
+  if(Math.sin(game.time*4) > -0.3)
+    drawText("ЕЩЁ РАЗ - СТАРТ", W/2, 162, LCD.dark, 1, "center");
+}
+
+function drawPause(){
+  if(!dithPattern) dithPattern = ctx.createPattern(dithCanvas, "repeat");
+  ctx.fillStyle = dithPattern;
+  ctx.fillRect(0, 0, W, H);
+  px(W/2-60, 100, 120, 40, LCD.dark);
+  px(W/2-56, 104, 112, 32, LCD.bg);
+  drawText("ПАУЗА", W/2, 112, LCD.dark, 2, "center");
+  drawText("СТАРТ - ПРОДОЛЖИТЬ", W/2, 148, LCD.dark, 1, "center", true);
+}
+
+/* ---------------- главный цикл ---------------- */
+let lastT = performance.now();
+function frame(now){
+  requestAnimationFrame(frame); // цикл продолжает жить даже при ошибке кадра
+  try{
+    const dt = Math.min(0.033, (now - lastT)/1000);
+    lastT = now;
+    game.time += dt;
+
+    if(game.state === "play" && !game.pause){
+      updateHen(dt);
+      updateWolf(dt);
+      updateEggs(dt);
+      updateFx(dt);
+    }
+
+    ctx.save();
+    if(game.shake > 0){
+      ctx.translate(Math.round(rand(-1,1)*game.shake*8), Math.round(rand(-1,1)*game.shake*8));
+    }
+
+    if(game.state === "title"){
+      drawTitle();
+    } else {
+      drawBackground();
+      game.splats.forEach(drawSplat);
+      drawHen();
+      game.eggs.forEach(drawEgg);
+      drawWolf();
+      drawPopups();
+      drawHUD();
+      drawBanner();
+      if(game.pause) drawPause();
+      if(game.state === "over") drawGameOver();
+    }
+    ctx.restore();
+  }catch(err){ /* кадр пропущен, игра не зависает */ }
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
