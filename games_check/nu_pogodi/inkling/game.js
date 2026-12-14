@@ -33,8 +33,6 @@
     accent:  '#e8c94a',
   };
 
-  const GRAV = 0; // яйца движутся вдоль досок, без гравитации
-
   /* ---------------- DOM ---------------- */
   const canvas   = document.getElementById('game');
   const ctx      = canvas.getContext('2d');
@@ -131,6 +129,18 @@
 
   const input = { left: false, right: false, drag: false, dragX: null };
 
+  /* Единая переключающая кнопка звука */
+  function toggleMute() {
+    audio.muted = !audio.muted;
+    store.set('nuPogodi_muted', audio.muted ? '1' : '0');
+    syncSoundBtn();
+  }
+  function syncSoundBtn() {
+    soundBtn.textContent = audio.muted ? '🔇' : '🔊';
+  }
+  audio.muted = store.get('nuPogodi_muted', '0') === '1';
+  syncSoundBtn();
+
   /* ---------------- Хранилище фона ---------------- */
   const bgCanvas = document.createElement('canvas');
   bgCanvas.width = W; bgCanvas.height = H;
@@ -205,7 +215,6 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const rand = (a, b) => a + Math.random() * (b - a);
   const randi = (a, b) => Math.floor(rand(a, b + 1));
-  const ease = t => t * t * (3 - 2 * t);
 
   function slopePos(slope, t) {
     return {
@@ -461,9 +470,9 @@
     const ws = worldSpeed();
     const newEggs = [];
     for (const egg of state.eggs) {
+      if (state.mode !== 'playing') { newEggs.push(egg); continue; }
       egg.t += egg.base * ws * dt;
       egg.wobble += dt * 8;
-      // скорость частично привязана к worldSpeed — пересчитываем
       if (egg.t >= 1) {
         missEgg(egg);
       } else {
@@ -791,7 +800,6 @@
 
   function render() {
     const c = ctx;
-    const t = timeNow();
 
     c.save();
     // тряска
@@ -863,7 +871,6 @@
   /* ---------------- Время ---------------- */
   let rafId = 0;
   let lastTs = 0;
-  function now() { return performance.now() / 1000; }
   function timeNow() { return performance.now() / 1000; }
 
   function loop(ts) {
@@ -927,7 +934,7 @@
   }
 
   startBtn.addEventListener('click', pressStart);
-  restartBtn.addEventListener('click', () => { if (state.mode === 'over' || state.mode === 'done') startGame(); });
+  restartBtn.addEventListener('click', () => { if (state.mode === 'over') startGame(); });
   resumeBtn.addEventListener('click', resumeGame);
   quitBtn.addEventListener('click', toTitle);
   menuBtn.addEventListener('click', toTitle);
@@ -935,10 +942,7 @@
     if (state.mode === 'playing') pauseGame();
     else if (state.mode === 'paused') resumeGame();
   });
-  soundBtn.addEventListener('click', () => {
-    audio.muted = !audio.muted;
-    soundBtn.textContent = audio.muted ? '🔇' : '🔊';
-  });
+  soundBtn.addEventListener('click', toggleMute);
 
   /* --- Клавиатура --- */
   window.addEventListener('keydown', (e) => {
@@ -949,14 +953,13 @@
       e.preventDefault();
       audio.ensure();
       if (state.mode === 'title') pressStart();
-      else if (state.mode === 'over' || state.mode === 'done') startGame();
+      else if (state.mode === 'over') startGame();
       else if (state.mode === 'paused') resumeGame();
     } else if (k === 'p' || k === 'P' || k === 'Escape' || k === 'з' || k === 'З') {
       if (state.mode === 'playing') pauseGame();
       else if (state.mode === 'paused') resumeGame();
     } else if (k === 'm' || k === 'M' || k === 'ь' || k === 'Ь') {
-      audio.muted = !audio.muted;
-      soundBtn.textContent = audio.muted ? '🔇' : '🔊';
+      toggleMute();
     }
   });
   window.addEventListener('keyup', (e) => {
