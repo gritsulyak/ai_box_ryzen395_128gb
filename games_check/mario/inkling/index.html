@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>Mario — Level 1 · Mushroom Plains</title>
+<meta name="description" content="Mario-style Level 1 platformer: one plumber, two pits, a pipe, blocks and a staircase to the flag. Pure HTML5 canvas — no assets, no libraries, no build step.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%235c94fc'/><rect x='2' y='2' width='12' height='3' fill='%23f0b828'/><rect x='3' y='5' width='10' height='4' fill='%23f0b890'/><rect x='4' y='9' width='8' height='5' fill='%232858c8'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <header id="topbar">
+    <h1 class="logo">MARIO <span>LEVEL 1</span></h1>
+    <p class="tagline">Mushroom Plains — a tiny 8-bit platformer</p>
+  </header>
+
+  <div id="frame">
+    <canvas id="screen" width="256" height="240" aria-label="Mario Level 1 game — the plumber runs the plains and reaches the flagpole"></canvas>
+    <div id="scanlines" class="off" aria-hidden="true"></div>
+
+    <!-- Title -->
+    <div id="title" class="overlay">
+      <div class="overlay-card">
+        <p class="kicker">WORLD 1-1</p>
+        <h2 class="big">MARIO<br>LEVEL 1</h2>
+        <p class="sub">Mushroom Plains</p>
+        <p class="story">One plumber. Two pits.<br>A pipe, blocks and a staircase.</p>
+        <p class="best">BEST&nbsp;<span id="best-score-title">0</span></p>
+        <button id="btn-start" class="big-btn" type="button">START</button>
+        <p class="controls">&larr; &rarr; move &nbsp;·&nbsp; SPACE jump (hold = higher)<br>P pause &nbsp;·&nbsp; M mute &nbsp;·&nbsp; C scanlines</p>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div id="paused" class="overlay hidden">
+      <div class="overlay-card">
+        <h2 class="big small">PAUSED</h2>
+        <button id="btn-resume" class="big-btn" type="button">RESUME</button>
+        <button id="btn-quit" class="ghost-btn" type="button">QUIT TO TITLE</button>
+      </div>
+    </div>
+
+    <!-- Game over -->
+    <div id="over" class="overlay hidden">
+      <div class="overlay-card">
+        <h2 class="big small">GAME OVER</h2>
+        <p class="sub" id="over-score">SCORE 0</p>
+        <button id="btn-retry" class="big-btn" type="button">TRY AGAIN</button>
+        <p class="controls">ENTER to retry</p>
+      </div>
+    </div>
+
+    <!-- Level complete -->
+    <div id="win" class="overlay hidden">
+      <div class="overlay-card">
+        <p class="kicker">LEVEL 1</p>
+        <h2 class="big small">COMPLETE!</h2>
+        <p class="sub" id="win-time">TIME BONUS 0</p>
+        <p class="sub big2" id="win-score">SCORE 0</p>
+        <button id="btn-next" class="big-btn" type="button">PLAY AGAIN</button>
+        <p class="controls">ENTER to play again</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch" aria-hidden="true">
+    <button class="tbtn" id="t-left"  type="button" aria-label="Move left">&#9664;</button>
+    <button class="tbtn" id="t-right" type="button" aria-label="Move right">&#9654;</button>
+    <button class="tbtn jump" id="t-jump" type="button" aria-label="Jump">A</button>
+  </div>
+
+  <footer id="help">
+    <span><b>&larr;&rarr;</b> move&nbsp;&nbsp;<b>SPACE</b> jump&nbsp;&nbsp;<b>P</b> pause&nbsp;&nbsp;<b>M</b> mute&nbsp;&nbsp;<b>C</b> scanlines&nbsp;&nbsp;<b>R</b> restart</span>
+    <span class="btns">
+      <button id="btn-mute" type="button">SOUND: ON</button>
+      <button id="btn-scan" type="button">SCANLINES: OFF</button>
+    </span>
+  </footer>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
