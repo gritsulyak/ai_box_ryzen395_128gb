@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Ornith-1.5-122B (MoE, ~10B active) on strix-halo-llamacpp (Vulkan, gfx1151).
+# Weights: Unsloth dynamic quant (UD-Q4_K_XL default; QUANT=UD-Q3_K_XL for the
+# smaller/faster rung), sharded GGUF.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 BUNDLE="$ROOT/runtime/vulkan"
 MODELS="$ROOT/models/Ornith-1.5-122B-GGUF"
-MODEL="${MODEL:-$MODELS/Ornith-1.5-122B-Q4_K_M.gguf}"
-MMPROJ="${MMPROJ:-$MODELS/mmproj-Ornith-1.5-122B-BF16.gguf}"
+# Unsloth dynamic quant, sharded GGUF; llama.cpp auto-loads the sibling shards.
+QUANT="${QUANT:-UD-Q4_K_XL}"
+SHARDS="${SHARDS:-3}"
+MODEL="${MODEL:-$MODELS/$QUANT/Ornith-1.5-122B-$QUANT-00001-of-$(printf '%05d' "$SHARDS").gguf}"
+MMPROJ="${MMPROJ:-$MODELS/mmproj-BF16.gguf}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8081}"
@@ -69,7 +74,7 @@ fi
 
 echo $$ > "$PIDFILE"
 trap 'rm -f "$PIDFILE"' EXIT
-echo "=== Ornith-1.5-122B Q4_K_M ==="
+echo "=== Ornith-1.5-122B $QUANT ==="
 echo "listen: http://$HOST:$PORT/v1   alias: $ALIAS   ctx: $CTX   KV: $KV_TYPE   vision: $VISION"
 if [ "$MTP" = "1" ]; then
   echo "MTP   : on (n-max $MTP_NMAX, p-min $MTP_PMIN, draft vocab $MTP_VOCAB, ngram $MTP_NGRAM)"

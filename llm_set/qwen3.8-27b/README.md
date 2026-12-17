@@ -17,8 +17,8 @@ OpenCode LoRA.
 | Port | **8082** (loopback) |
 | Served alias | `qwen3.8-27b` |
 | Container | `gufo-qwen27` |
-| Context | **262144** = 256K per session (native; `CTX=` to lower) |
-| Sessions | **2** (`SESSIONS=`) |
+| Context | **262144** = 256K native minimum |
+| Sessions | **1** to prioritize a single generation; set `SESSIONS=2` for overlap |
 | Thinking | **off** (`THINK=on` to enable) |
 | Weights | `models/qwen27-q4/` (git-ignored) |
 
@@ -30,9 +30,30 @@ is ~19.7 GB.
 Measured on this host at 32K: **57.5 t/s decode** on a 400-token code answer,
 **47.1 t/s** on a tool call (79 % draft acceptance), and **301 t/s** prefill on
 a 288-token prompt. Repeated agent prefixes hit the prompt cache and prefill 0
-tokens. At 256K the window is deep, so prefill/decode are slower, but it fits:
+tokens. The launcher retains the 256K context floor; at deep prompt positions,
+prefill/decode slow, but the full window fits:
 Gufo reports ~40 GiB peak for one Q4 session at 262144 ctx with a 1 GiB cache,
 so two sessions plus the host prompt cache still fit the 122 GiB unified pool.
+
+### Local speed recheck (2026-12-16)
+
+Gufo 0.41.0, Q4_K_XL + DFlash2, thinking off, 256K context. One 256-token
+generation per prompt; these are quick smoke measurements, not a multi-run
+benchmark:
+
+| Prompt | Decode | DFlash2 acceptance |
+|---|---:|---:|
+| Shallow, novel numbered tips | 32.0 t/s | 43.2% |
+| ~7.2K-token prompt, 6,144 tokens restored from cache | 34.4 t/s | 51.5% |
+
+Repeating the shallow case with `SESSIONS=1` also measured 32.0 t/s: one session
+does not improve isolated single-request throughput, but it prevents concurrent
+generations sharing the memory bus. The max-fast default uses one session for
+single-user latency; set `SESSIONS=2` when overlap matters more. Earlier logs
+around 100K context were ~17–27 t/s, with DFlash2 active; those sessions also
+had another model resident. The 256K setting preserves long-context capacity;
+actual prompt depth, rather than the configured ceiling alone, drives the
+long-context slowdown. Keep the GPU to one generating model.
 
 ## Quick start
 
@@ -58,7 +79,7 @@ From `llm_set/`:
 
 Use `opencode.jsonc` as your project or global config (or start OpenCode from
 this folder). It defines provider `qwen27-local` and model
-`qwen27-local/qwen3.8-27b` with the full 256K context, 8K output and
+`qwen27-local/qwen3.8-27b` with 256K context, 8K output and
 `reasoningEffort: "none"` so turns stay fast.
 
 ```bash
@@ -71,15 +92,14 @@ opencode run --model qwen27-local/qwen3.8-27b "refactor this function"
 |---|---|
 | `qwen27-q4` target | ~2× faster decode than Q8, 1.35× faster prefill |
 | `--speculative dflash2` | draft proposes tokens; target verifies them in one pass |
-| `--context 262144` | full 256K window; KV is allocated per session |
-| `--sessions 2` | lets OpenCode overlap a small side request |
+| `--context 262144` | preserve full native context; actual prompt depth still affects speed |
+| `--sessions 1` | prioritizes one decode and avoids parallel bandwidth contention |
 | `--think off` | no reasoning tokens; the fastest responses |
 
 Tunables (environment):
 
 ```bash
-CTX=131072 ./scripts/start.sh       # shorter context, lighter KV
-SESSIONS=1 ./scripts/start.sh       # one request at a time (half the KV memory)
+SESSIONS=2 ./scripts/start.sh       # allow overlapping requests (may share bandwidth)
 THINK=on ./scripts/start.sh         # enable reasoning
 DFLASH=0 ./scripts/start.sh         # plain AR baseline (~12 t/s)
 PORT=8092 ./scripts/start.sh        # avoid a port conflict

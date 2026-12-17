@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b2622">
+<title>Ну, погоди! — Электроника ИМ-02</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at center, #4a4038 0%, #221d1a 75%);
+    font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #device {
+    position: absolute; left: 50%; top: 50%;
+    transform-origin: 0 0;
+    border-radius: 42px;
+    background:
+      linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 35%),
+      linear-gradient(180deg, #e4e0d6 0%, #cfcabe 55%, #b9b3a6 100%);
+    box-shadow:
+      0 0 0 3px #8e877a,
+      0 0 0 9px #3b3631,
+      0 25px 60px rgba(0,0,0,.65),
+      inset 0 2px 3px rgba(255,255,255,.9),
+      inset 0 -4px 8px rgba(0,0,0,.18);
+  }
+  #device > * { position: absolute; }
+  .brand {
+    font-weight: 900; font-size: 30px; letter-spacing: 5px; color: #2c2622;
+    font-family: "Arial Black", Arial, sans-serif;
+  }
+  .model { font-size: 17px; letter-spacing: 3px; color: #8a2416; font-weight: bold; }
+  #screen {
+    border-radius: 14px;
+    background: linear-gradient(180deg, #5a1d16, #3d120e);
+    box-shadow: 0 0 0 3px #c9a45c, 0 0 0 6px #5a1d16, inset 0 3px 8px rgba(0,0,0,.7);
+    padding: 18px;
+  }
+  #screen::before {
+    content: ""; position: absolute; inset: 16px; border-radius: 4px;
+    box-shadow: inset 0 0 0 2px #1d0a07;
+    pointer-events: none;
+  }
+  #lcd { display: block; width: 100%; height: 100%; border-radius: 3px; }
+  #glare {
+    position: absolute; inset: 18px; border-radius: 3px; pointer-events: none;
+    background: linear-gradient(125deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,.05) 30%, rgba(255,255,255,0) 50%, rgba(0,0,0,.06) 100%);
+  }
+  .title {
+    text-align: center; font-family: "Arial Black", Arial, sans-serif; font-weight: 900;
+    font-size: 40px; letter-spacing: 4px; color: #b3261a; font-style: italic;
+    text-shadow: 1px 1px 0 #fff, 2px 2px 0 rgba(0,0,0,.25);
+  }
+  #hi { text-align: center; font-size: 18px; letter-spacing: 3px; color: #4a423a; font-weight: bold; }
+  .help { text-align: center; font-size: 14px; color: #6b6258; line-height: 1.35; }
+  button { font: inherit; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; outline: none; }
+  .big {
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #6d6860 0%, #3a3631 70%, #24211e 100%);
+    box-shadow: 0 6px 0 #1a1816, 0 10px 18px rgba(0,0,0,.45), inset 0 2px 2px rgba(255,255,255,.25);
+    transition: transform .05s, box-shadow .05s;
+  }
+  .big::before {
+    content: ""; position: absolute; inset: 14%; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #e0553f 0%, #a8241a 55%, #6e130c 100%);
+    box-shadow: inset 0 -3px 6px rgba(0,0,0,.45), inset 0 3px 4px rgba(255,255,255,.35);
+  }
+  .big span {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: rgba(255,230,220,.75); font-size: 30px; pointer-events: none;
+  }
+  .big.pressed { transform: translateY(5px); box-shadow: 0 1px 0 #1a1816, 0 3px 6px rgba(0,0,0,.45), inset 0 2px 2px rgba(255,255,255,.2); }
+  .small { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .small i {
+    display: block; width: 84px; height: 24px; border-radius: 12px;
+    background: linear-gradient(180deg, #f0a44a, #c96d1c);
+    box-shadow: 0 4px 0 #7e3f0c, 0 6px 10px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.6);
+    transition: transform .05s, box-shadow .05s;
+  }
+  .small.pressed i { transform: translateY(3px); box-shadow: 0 1px 0 #7e3f0c, 0 2px 4px rgba(0,0,0,.35); }
+  .small span { font-size: 15px; font-weight: bold; letter-spacing: 2px; color: #3b332c; pointer-events: none; }
+  .small.off i { background: linear-gradient(180deg, #9a948a, #6e6960); box-shadow: 0 4px 0 #3e3a35, 0 6px 10px rgba(0,0,0,.35); }
+  @media (pointer: coarse) { .help { display: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="device">
+    <div class="brand" data-l="brand">ЭЛЕКТРОНИКА</div>
+    <div class="model" data-l="model">ИМ-02 · GAME &amp; WATCH</div>
+    <div id="screen" data-l="screen"><canvas id="lcd"></canvas><div id="glare"></div></div>
+    <div class="title" data-l="title">НУ, ПОГОДИ!</div>
+    <div id="hi" data-l="hi">РЕКОРД 0</div>
+    <div class="help" data-l="help">Keys: Q / A / P / L or numpad 7 / 1 / 9 / 3 or arrow keys &nbsp;·&nbsp; Enter = Game A &nbsp;·&nbsp; B = Game B &nbsp;·&nbsp; T = clock &nbsp;·&nbsp; M = sound</div>
+    <button class="big" data-l="b0" data-c="0" aria-label="Top left"><span>◤</span></button>
+    <button class="big" data-l="b1" data-c="1" aria-label="Bottom left"><span>◣</span></button>
+    <button class="big" data-l="b2" data-c="2" aria-label="Top right"><span>◥</span></button>
+    <button class="big" data-l="b3" data-c="3" aria-label="Bottom right"><span>◢</span></button>
+    <button class="small" data-l="sA" data-act="A"><i></i><span>ИГРА А</span></button>
+    <button class="small" data-l="sB" data-act="B"><i></i><span>ИГРА Б</span></button>
+    <button class="small" data-l="sT" data-act="T"><i></i><span>ВРЕМЯ</span></button>
+    <button class="small" data-l="sS" data-act="S" id="soundBtn"><i></i><span>ЗВУК</span></button>
+    <button class="small" data-l="sF" data-act="F"><i></i><span>ЭКРАН</span></button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= LAYOUT (desktop landscape / mobile portrait) ================= */
+const LAYOUTS = {
+  land: { W: 1000, H: 640, el: {
+    brand:{x:60,y:30,w:330,h:40}, model:{x:62,y:66,w:330,h:24},
+    screen:{x:230,y:96,w:540,h:372},
+    title:{x:230,y:482,w:540,h:50}, hi:{x:230,y:536,w:540,h:28}, help:{x:200,y:572,w:600,h:44},
+    b0:{x:80,y:300,w:116,h:116}, b1:{x:80,y:460,w:116,h:116},
+    b2:{x:804,y:300,w:116,h:116}, b3:{x:804,y:460,w:116,h:116},
+    sA:{x:820,y:96,w:100,h:52}, sB:{x:820,y:160,w:100,h:52}, sT:{x:820,y:224,w:100,h:52},
+    sS:{x:88,y:160,w:100,h:52}, sF:{x:88,y:224,w:100,h:52},
+  }},
+  port: { W: 600, H: 1060, el: {
+    brand:{x:34,y:26,w:330,h:40}, model:{x:36,y:62,w:330,h:24},
+    sA:{x:10,y:104,w:116,h:52}, sB:{x:126,y:104,w:116,h:52}, sT:{x:242,y:104,w:116,h:52},
+    sS:{x:358,y:104,w:116,h:52}, sF:{x:474,y:104,w:116,h:52},
+    screen:{x:20,y:180,w:560,h:386},
+    title:{x:20,y:582,w:560,h:50}, hi:{x:20,y:634,w:560,h:28}, help:{x:20,y:1010,w:560,h:40},
+    b0:{x:60,y:690,w:140,h:140}, b1:{x:60,y:860,w:140,h:140},
+    b2:{x:400,y:690,w:140,h:140}, b3:{x:400,y:860,w:140,h:140},
+  }},
+};
+const device = document.getElementById('device');
+let curLayout = null;
+
+function layout() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const key = vw >= vh ? 'land' : 'port';
+  const L = LAYOUTS[key];
+  if (key !== curLayout) {
+    curLayout = key;
+    device.style.width = L.W + 'px'; device.style.height = L.H + 'px';
+    device.querySelectorAll('[data-l]').forEach(n => {
+      const r = L.el[n.dataset.l];
+      if (!r) { n.style.display = 'none'; return; }
+      n.style.display = '';
+      Object.assign(n.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+    });
+  }
+  const s = Math.min(vw / (L.W + 30), vh / (L.H + 30));
+  device.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  resizeCanvas();
+}
+
+/* ================= LCD RENDERING ================= */
+const W = 480, H = 320;
+const INK = '#1c2018';
+const GHOST = 0.065;
+const cv = document.getElementById('lcd');
+const ctx = cv.getContext('2d');
+const bgC = document.createElement('canvas'), bgX = bgC.getContext('2d');
+const ghC = document.createElement('canvas'), ghX = ghC.getContext('2d');
+const acC = document.createElement('canvas'), acX = acC.getContext('2d');
+let PX = 1;
+
+function resizeCanvas() {
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const pw = Math.max(240, Math.round(r.width * dpr)), ph = Math.round(pw * H / W);
+  for (const c of [cv, bgC, ghC, acC]) { c.width = pw; c.height = ph; }
+  PX = pw / W;
+  for (const g of [bgX, ghX, acX]) {
+    g.setTransform(PX, 0, 0, PX, 0, 0);
+    g.fillStyle = g.strokeStyle = INK;
+  }
+  drawBackground(bgX);
+  ghX.clearRect(0, 0, W, H);
+  for (const id in SEG) { ghX.save(); SEG[id](ghX); ghX.restore(); }
+}
+
+// --- drawing helpers
+const circ = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+const ell = (g, x, y, rx, ry, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
+const poly = (g, pts) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+const line = (g, pts, w) => { g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); };
+const hole = (g, fn) => { g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.strokeStyle = '#000'; fn(); g.restore(); };
+const mirror = (g, on, fn) => { if (!on) return fn(); g.save(); g.translate(W, 0); g.scale(-1, 1); fn(); g.restore(); };
+
+// chutes (left side; right side is mirrored)
+const CH = [ { a: [55, 104], b: [165, 140] }, { a: [55, 184], b: [165, 220] } ];
+const T = [0.12, 0.31, 0.5, 0.69, 0.88];
+function eggXY(k, s) {
+  const { a, b } = CH[k];
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+  return [a[0] + dx * T[s] + dy / L * 7.5, a[1] + dy * T[s] - dx / L * 7.5];
+}
+
+// --- shapes
+function egg(g, k, s) {
+  const [x, y] = eggXY(k, s);
+  g.translate(x, y); g.rotate(s * 1.15 + 0.4);
+  ell(g, 0, 0, 6.8, 5);
+  hole(g, () => ell(g, -2, -1.6, 1.6, 1.1));
+}
+function hen(g, x, y) {
+  ell(g, x, y, 15, 10);
+  poly(g, [[x - 11, y - 4], [x - 22, y - 17], [x - 19, y - 1]]);
+  poly(g, [[x + 4, y - 6], [x + 9, y - 14], [x + 14, y - 8]]);
+  circ(g, x + 11, y - 12, 6);
+  poly(g, [[x + 16, y - 14], [x + 23, y - 12], [x + 16, y - 10]]);
+}
+function wolfBody(g) {
+  poly(g, [[246, 208], [264, 212], [281, 226], [280, 240], [267, 233], [249, 222]]);    // tail
+  line(g, [[222, 220], [216, 264], [200, 274]], 8);                                   // legs
+  line(g, [[238, 220], [244, 264], [229, 274]], 8);
+  ell(g, 230, 196, 19, 30);                                                            // torso
+  g.fillRect(219, 158, 13, 12);                                                        // neck
+  ell(g, 225, 150, 15, 14);                                                            // head
+  poly(g, [[214, 143], [190, 151], [186, 158], [198, 163], [216, 160]]);              // snout
+  circ(g, 188, 153, 4.5);                                                              // nose
+  poly(g, [[215, 141], [210, 121], [226, 137]]);                                      // ears
+  poly(g, [[228, 138], [238, 120], [240, 144]]);
+  poly(g, [[208, 139], [232, 133], [246, 141], [228, 137]]);                           // cap brim
+  hole(g, () => {
+    circ(g, 212, 147, 2.6);
+    g.fillRect(210, 184, 40, 2.6); g.fillRect(210, 196, 40, 2.6); g.fillRect(210, 208, 40, 2.6);
+  });
+}
+function basket(g, x, y) {
+  g.beginPath(); g.ellipse(x, y, 15, 11, 0, 0, Math.PI); g.closePath(); g.fill();
+  g.fillRect(x - 17, y - 3, 34, 4);
+  hole(g, () => { g.fillRect(x - 10, y + 3, 20, 1.6); g.fillRect(x - 6, y + 7, 12, 1.4); });
+}
+function arm(g, up) {
+  if (up) { line(g, [[220, 182], [201, 178], [186, 167]], 6); circ(g, 185, 166, 4); basket(g, 172, 164); }
+  else    { line(g, [[220, 186], [205, 210], [188, 232]], 6); circ(g, 187, 233, 4); basket(g, 172, 240); }
+}
+function drawHare(g) {
+  ell(g, 104, 62, 12, 15);
+  circ(g, 114, 40, 9);
+  ell(g, 109, 21, 3.6, 13, -0.2);
+  ell(g, 120, 22, 3.6, 13, 0.28);
+  ell(g, 98, 78, 9, 4); ell(g, 113, 78, 8, 4);
+  line(g, [[110, 56], [124, 50]], 3);
+  circ(g, 129, 49, 5);                                       // bell
+  g.fillRect(128, 41, 2, 4);
+  hole(g, () => { circ(g, 118, 38, 1.8); line(g, [[129, 51], [129, 53]], 1.5); });
+}
+function chick(g, x, y, f) {
+  circ(g, x, y, 7); circ(g, x - 6, y - 8, 5);
+  poly(g, [[x - 10, y - 10], [x - 15, y - 8], [x - 10, y - 6]]);
+  g.strokeStyle = g.fillStyle;
+  if (f % 2) { line(g, [[x - 2, y + 6], [x - 6, y + 12]], 1.8); line(g, [[x + 2, y + 6], [x + 6, y + 12]], 1.8); }
+  else       { line(g, [[x - 1, y + 6], [x - 1, y + 12]], 1.8); line(g, [[x + 2, y + 6], [x + 3, y + 12]], 1.8); }
+  hole(g, () => { circ(g, x - 7, y - 9, 1.1); g.beginPath(); g.arc(x + 1, y - 1, 4, 0.2, Math.PI - 0.2); g.lineWidth = 1.2; g.stroke(); });
+}
+function broken(g, x, y) {
+  ell(g, x, y + 3, 12, 4);
+  poly(g, [[x - 15, y + 1], [x - 13, y - 8], [x - 10, y - 4], [x - 8, y - 11], [x - 5, y - 1]]);
+  poly(g, [[x + 5, y - 1], [x + 7, y - 10], [x + 10, y - 5], [x + 13, y - 11], [x + 15, y + 1]]);
+}
+// 7-segment digits
+const DIG_X = [192, 218, 252, 278], DIG_Y = 12, DW = 20, DH = 36, DT = 4.2;
+const SEGS7 = {
+  a: [DT * .8, 0, DW - DT * 1.6, DT], g: [DT * .8, DH / 2 - DT / 2, DW - DT * 1.6, DT], d: [DT * .8, DH - DT, DW - DT * 1.6, DT],
+  f: [0, DT * .8, DT, DH / 2 - DT * 1.3], b: [DW - DT, DT * .8, DT, DH / 2 - DT * 1.3],
+  e: [0, DH / 2 + DT * .5, DT, DH / 2 - DT * 1.3], c: [DW - DT, DH / 2 + DT * .5, DT, DH / 2 - DT * 1.3],
+};
+const DIGMAP = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', ' ': '' };
+
+// --- segment registry
+const SEG = {};
+for (let c = 0; c < 4; c++) for (let s = 0; s < 5; s++) SEG['e' + c + s] = g => mirror(g, c >= 2, () => egg(g, c % 2, s));
+SEG.wL = g => wolfBody(g);
+SEG.wR = g => mirror(g, true, () => wolfBody(g));
+for (let c = 0; c < 4; c++) SEG['a' + c] = g => mirror(g, c >= 2, () => arm(g, c % 2 === 0));
+SEG.hare = g => drawHare(g);
+SEG.bL = g => broken(g, 148, 287);
+SEG.bR = g => mirror(g, true, () => broken(g, 148, 287));
+const CHICK_X = [124, 100, 76, 50];
+for (let f = 0; f < 4; f++) {
+  SEG['cL' + f] = g => chick(g, CHICK_X[f], 280, f);
+  SEG['cR' + f] = g => mirror(g, true, () => chick(g, CHICK_X[f], 280, f));
+}
+for (let i = 0; i < 3; i++) SEG['m' + i] = g => { g.translate(352 + i * 30, 38); g.scale(.85, .85); chick(g, 0, 0, 0); };
+for (let i = 0; i < 4; i++) for (const l in SEGS7) SEG['d' + i + l] = g => {
+  const r = SEGS7[l];
+  g.translate(DIG_X[i], DIG_Y + DH); g.transform(1, 0, -0.1, 1, 0, 0);
+  g.fillRect(r[0], r[1] - DH, r[2], r[3]);
+};
+SEG.col = g => { g.fillRect(242, 21, 4, 4); g.fillRect(240, 35, 4, 4); };
+SEG.gA = g => { g.font = 'bold 10px Arial'; g.fillText('GAME A', 196, 64); };
+SEG.gB = g => { g.font = 'bold 10px Arial'; g.fillText('GAME B', 254, 64); };
+SEG.am = g => { g.font = 'bold 9px Arial'; g.fillText('AM', 166, 22); };
+SEG.pm = g => { g.font = 'bold 9px Arial'; g.fillText('PM', 166, 46); };
+
+// --- printed background artwork
+function drawBackground(g) {
+  const grd = g.createLinearGradient(0, 0, W, H);
+  grd.addColorStop(0, '#d3d7bb'); grd.addColorStop(1, '#b4b996');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  g.save();
+  // faint henhouse wall planks
+  g.globalAlpha = .12; g.fillStyle = '#7a5a3a';
+  for (let x = 0; x < W; x += 24) g.fillRect(x, 0, 1, 296);
+  g.globalAlpha = 1;
+  for (const m of [false, true]) mirror(g, m, () => {
+    // nest boxes
+    g.fillStyle = '#8a6b47';
+    g.fillRect(4, 90, 48, 18); g.fillRect(4, 170, 48, 18);
+    g.fillStyle = '#c4a466';
+    for (const y of [90, 170]) for (let i = 0; i < 6; i++) g.fillRect(6 + i * 8, y + 2, 5, 2);
+    // chutes
+    g.strokeStyle = '#6a4d32';
+    for (const { a, b } of CH) {
+      line(g, [a, b], 5);
+      line(g, [[a[0] + 18, a[1] + 6], [a[0] + 18, a[1] + 26]], 3);
+      line(g, [[b[0] - 30, b[1] - 10], [b[0] - 30, b[1] + 12]], 3);
+    }
+    // hens
+    g.fillStyle = '#7b6a55'; hen(g, 32, 82); hen(g, 32, 162);
+    g.fillStyle = '#b02a1c';
+    for (const y of [82, 162]) { circ(g, 41, y - 19, 2.6); circ(g, 45, y - 19, 2.6); }
+    g.fillStyle = '#d3d7bb';
+    for (const y of [82, 162]) circ(g, 44, y - 13, 1.4);
+  });
+  // ground & grass
+  g.fillStyle = '#6b7550'; g.fillRect(0, 294, W, 3);
+  g.strokeStyle = '#6b7550';
+  for (let x = 6; x < W; x += 17) line(g, [[x, 294], [x + 3, 288], [x + 6, 294]], 1.2);
+  // MISS label
+  g.fillStyle = '#5a5245'; g.font = 'bold 9px Arial'; g.fillText('MISS', 372, 60);
+  g.restore();
+}
+
+function render(now) {
+  const ids = activeSegments(now);
+  acX.clearRect(0, 0, W, H);
+  for (const id of ids) { acX.save(); SEG[id](acX); acX.restore(); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.drawImage(bgC, 0, 0);
+  ctx.globalAlpha = GHOST; ctx.drawImage(ghC, 0, 0);
+  ctx.globalAlpha = 0.14; ctx.drawImage(acC, 2 * PX, 2.5 * PX);   // LCD shadow
+  ctx.globalAlpha = 0.92; ctx.drawImage(acC, 0, 0);
+  ctx.globalAlpha = 1;
+}
+
+/* ================= SOUND (Web Audio beeper) ================= */
+let AC = null, soundOn = localStorage.getItem('nupogodi_sound') !== '0';
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f, d, when = 0, vol = 0.06, type = 'square') {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime + when;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.004);
+  g.gain.setValueAtTime(vol, t + Math.max(0.005, d - 0.01));
+  g.gain.linearRampToValueAtTime(0, t + d);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t + d + 0.02);
+}
+const seq = (notes, step, dur, vol) => notes.forEach((f, i) => f && tone(f, dur, i * step, vol));
+const sfx = {
+  tick:  c => tone([1046, 784, 1318, 988][c], 0.035, 0, 0.05),
+  catch: () => tone(1760, 0.06, 0, 0.06),
+  miss:  () => seq([880, 698, 587, 440], 0.13, 0.11, 0.07),
+  chirp: () => { tone(2349, 0.03, 0, 0.04); tone(2637, 0.03, 0.04, 0.04); },
+  over:  () => seq([784, 740, 698, 659, 0, 523, 0, 392], 0.16, 0.14, 0.07),
+  start: () => seq([523, 659, 784, 1046, 784, 1046], 0.08, 0.07, 0.06),
+  hare:  () => { for (let i = 0; i < 8; i++) tone(i % 2 ? 1976 : 2349, 0.035, i * 0.045, 0.035); },
+  bonus: () => seq([784, 988, 1175, 1568, 1175, 1568, 2093], 0.09, 0.08, 0.06),
+  click: () => tone(3000, 0.012, 0, 0.025),
+};
+
+/* ================= GAME LOGIC ================= */
+let mode = 'clock';          // clock | play | miss | over
+let game = 'A';
+let pos = 0;                 // 0 TL, 1 BL, 2 TR, 3 BR
+let eggs = [];
+let score = 0, halves = 0;   // misses counted in halves (hare = half miss)
+let hare = { on: false, next: 0 };
+let acc = 0, tickN = 0, lastSpawn = -9, resumeAt = 0;
+let missStart = 0, missSide = 'L', missChickFrame = -1;
+let overAt = 0;
+let hiScore = +localStorage.getItem('nupogodi_hi') || 0;
+const hiEl = document.getElementById('hi');
+const rand = (a, b) => a + Math.random() * (b - a);
+function showHi() { hiEl.textContent = 'РЕКОРД  ' + hiScore; }
+
+function interval() {
+  const base = game === 'A' ? 560 : 430;
+  return Math.max(150, base - (score % 100) * 2.2 - Math.floor(score / 100) * 35);
+}
+function maxEggs() {
+  if (mode === 'clock') return 2;
+  return game === 'A' ? Math.min(4, 1 + Math.floor(score / 10)) : Math.min(4, 2 + Math.floor(score / 25));
+}
+function spawnGap() {
+  if (mode === 'play' && ((game === 'B' && score >= 60) || score >= 160) && Math.random() < 0.35) return 1;
+  return 2;
+}
+
+function startGame(g) {
+  audio();
+  game = g; mode = 'play'; score = 0; halves = 0; eggs = [];
+  acc = 0; tickN = 0; lastSpawn = -9;
+  const now = performance.now();
+  resumeAt = now + 800;
+  hare = { on: false, next: now + rand(8000, 14000) };
+  sfx.start();
+}
+function toClock() {
+  mode = 'clock'; eggs = []; acc = 0; tickN = 0; lastSpawn = -9; resumeAt = 0;
+  hare = { on: false, next: performance.now() + rand(4000, 9000) };
+}
+function gameOver(now) {
+  mode = 'over'; overAt = now; eggs = []; hare.on = false;
+  if (score > hiScore) { hiScore = score; localStorage.setItem('nupogodi_hi', hiScore); showHi(); }
+  sfx.over();
+}
+function miss(c, now) {
+  mode = 'miss'; missStart = now; missSide = c < 2 ? 'L' : 'R'; missChickFrame = -1;
+  halves += hare.on ? 1 : 2;
+  eggs = [];
+  sfx.miss();
+}
+function scored() {
+  score++;
+  if (score === 200 || score === 500) { halves = 0; sfx.bonus(); }
+  else if (score % 1000 === 0) sfx.bonus();
+  else sfx.catch();
+}
+
+function tick(now) {
+  tickN++;
+  for (const e of eggs) e.s++;
+  const fallen = eggs.filter(e => e.s > 4);
+  eggs = eggs.filter(e => e.s <= 4);
+  for (const e of fallen) {
+    if (mode === 'clock') continue;
+    if (pos === e.c) scored();
+    else { miss(e.c, now); return; }
+  }
+  if (mode === 'play' && eggs.length && !fallen.length) {
+    const lead = eggs.reduce((a, b) => (b.s > a.s ? b : a));
+    sfx.tick(lead.c);
+  }
+  // spawn at most one new egg per tick -> eggs never arrive at the same time
+  const gap = spawnGap();
+  if (eggs.length < maxEggs() && tickN - lastSpawn >= gap && (eggs.length === 0 || Math.random() < 0.6)) {
+    const free = [0, 1, 2, 3].filter(c => !eggs.some(e => e.c === c && e.s <= 1));
+    if (free.length) {
+      eggs.push({ c: free[Math.floor(Math.random() * free.length)], s: 0 });
+      lastSpawn = tickN;
+    }
+  }
+  if (mode === 'clock' && eggs.length) {
+    pos = eggs.reduce((a, b) => (b.s > a.s ? b : a)).c;   // attract-mode autopilot
+  }
+}
+
+function updateHare(now) {
+  if (now < hare.next) return;
+  if (hare.on) { hare.on = false; hare.next = now + rand(7000, 16000); }
+  else { hare.on = true; hare.next = now + rand(3500, 7000); if (mode === 'play') sfx.hare(); }
+}
+
+function update(now, dt) {
+  if (mode === 'play' || mode === 'clock') {
+    updateHare(now);
+    if (now < resumeAt) return;
+    acc += dt;
+    const iv = mode === 'clock' ? 520 : interval();
+    while (acc >= iv && (mode === 'play' || mode === 'clock')) { acc -= iv; tick(now); }
+  } else if (mode === 'miss') {
+    const t = now - missStart;
+    const f = t < 600 ? -1 : Math.min(3, Math.floor((t - 600) / 300));
+    if (f !== missChickFrame) { missChickFrame = f; if (f >= 0) sfx.chirp(); }
+    if (t >= 2000) {
+      if (halves >= 6) gameOver(now);
+      else { mode = 'play'; acc = 0; resumeAt = now + 500; }
+    }
+  } else if (mode === 'over') {
+    if (now - overAt > 25000) toClock();
+  }
+}
+
+function activeSegments(now) {
+  const A = [];
+  A.push(pos < 2 ? 'wL' : 'wR', 'a' + pos);
+  for (const e of eggs) A.push('e' + e.c + e.s);
+  if (hare.on) A.push('hare');
+  let str;
+  if (mode === 'clock') {
+    const d = new Date();
+    let h = d.getHours(); const pm = h >= 12; h = h % 12 || 12;
+    str = String(h).padStart(2, ' ') + String(d.getMinutes()).padStart(2, '0');
+    if (d.getMilliseconds() < 500) A.push('col');
+    A.push(pm ? 'pm' : 'am');
+  } else {
+    str = String(score % 10000).padStart(4, ' ');
+    if (mode === 'over' && Math.floor(now / 400) % 2) str = '    ';
+    A.push(game === 'A' ? 'gA' : 'gB');
+  }
+  for (let i = 0; i < 4; i++) for (const l of DIGMAP[str[i]] || '') A.push('d' + i + l);
+  if (mode === 'miss') {
+    const t = now - missStart;
+    if (t < 600) A.push('b' + missSide);
+    else A.push('c' + missSide + Math.min(3, Math.floor((t - 600) / 300)));
+  }
+  if (mode !== 'clock') {
+    const blink = Math.floor(now / 250) % 2;
+    for (let i = 0; i < 3; i++) {
+      if (halves >= (i + 1) * 2) A.push('m' + i);
+      else if (halves === i * 2 + 1 && blink) A.push('m' + i);
+    }
+  }
+  return A;
+}
+
+/* ================= INPUT ================= */
+function setPos(c) {
+  if (mode === 'clock' || mode === 'over') return;
+  pos = c;
+}
+function action(a) {
+  audio();
+  if (a === 'A' || a === 'B') startGame(a);
+  else if (a === 'T') { toClock(); sfx.click(); }
+  else if (a === 'S') { soundOn = !soundOn; localStorage.setItem('nupogodi_sound', soundOn ? '1' : '0'); updateSoundBtn(); sfx.click(); }
+  else if (a === 'F') toggleFullscreen();
+}
+function updateSoundBtn() { document.getElementById('soundBtn').classList.toggle('off', !soundOn); }
+function toggleFullscreen() {
+  const d = document;
+  if (!d.fullscreenElement && !d.webkitFullscreenElement) {
+    const el = d.documentElement;
+    (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+  } else {
+    (d.exitFullscreen || d.webkitExitFullscreen || (() => {})).call(d);
+  }
+}
+
+device.querySelectorAll('button').forEach(b => {
+  const down = e => {
+    e.preventDefault();
+    audio();
+    b.classList.add('pressed');
+    if (b.dataset.c !== undefined) setPos(+b.dataset.c);
+    else action(b.dataset.act);
+  };
+  const up = () => b.classList.remove('pressed');
+  b.addEventListener('pointerdown', down);
+  b.addEventListener('pointerup', up);
+  b.addEventListener('pointerleave', up);
+  b.addEventListener('pointercancel', up);
+});
+function flash(sel) {
+  const b = device.querySelector(sel);
+  if (!b) return;
+  b.classList.add('pressed');
+  setTimeout(() => b.classList.remove('pressed'), 90);
+}
+const KEYS = { q: 0, a: 1, p: 2, l: 3, '7': 0, '1': 1, '9': 2, '3': 3, home: 0, end: 1, pageup: 2, pagedown: 3 };
+window.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  let c = null;
+  if (k in KEYS) c = KEYS[k];
+  else if (k === 'arrowleft') c = pos % 2;
+  else if (k === 'arrowright') c = 2 + (pos % 2);
+  else if (k === 'arrowup') c = pos < 2 ? 0 : 2;
+  else if (k === 'arrowdown') c = pos < 2 ? 1 : 3;
+  if (c !== null) { e.preventDefault(); audio(); setPos(c); flash(`[data-c="${c}"]`); return; }
+  if (k === 'enter' || k === ' ' || k === 'g') { e.preventDefault(); action('A'); flash('[data-act="A"]'); }
+  else if (k === 'b') { action('B'); flash('[data-act="B"]'); }
+  else if (k === 't') { action('T'); flash('[data-act="T"]'); }
+  else if (k === 'm') { action('S'); flash('[data-act="S"]'); }
+  else if (k === 'f') { action('F'); }
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+window.addEventListener('resize', layout);
+window.addEventListener('orientationchange', () => setTimeout(layout, 200));
+
+/* ================= MAIN LOOP ================= */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last); last = now;
+  update(now, dt);
+  render(now);
+  requestAnimationFrame(frame);
+}
+showHi(); updateSoundBtn();
+layout();
+toClock();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

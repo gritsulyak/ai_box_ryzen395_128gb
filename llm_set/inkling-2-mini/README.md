@@ -25,7 +25,9 @@ Port **8084**. Provider `inkling-local`, model `inkling-2-mini`.
   with UD-Q8_K_XL at mean KLD 0.0107
 * Optional vision projector: `mmproj-BF16.gguf` (0.64 GB, Gufo) /
   `mmproj-F16.gguf` (0.64 GB, llama.cpp)
-* Optional drafter: `dspark-Inkling-2-Mini-Q8_0.gguf` (0.50 GB)
+* Gufo drafter: `Inkling-2-Mini-DFlash2-Q4_K_M.gguf` (0.30 GB), enabled by
+  default; `SPEC=off` disables it. Mainline fallback uses the separate
+  `dspark-Inkling-2-Mini-Q8_0.gguf` drafter.
 * Sampling per the model card: `temperature=1.0`, **no truncation** —
   `top_p=1.0`, `top_k=0` (off), `min_p=0.0`
 * Reasoning: on by default. The chat template accepts `reasoning_effort`
@@ -51,16 +53,30 @@ Mainline requires build **b12611 or newer** (PR #32704) — the bundled `b13004`
 (from `qwen4-35b-a3b/runtime/vulkan`) qualifies. The `mmproj` is shared by both:
 BF16 for Gufo, F16 for llama.cpp.
 
-DSpark speculative decoding is supported by the bundled build
-(`--spec-type draft-dspark`, PR #32218 semantics). The **mainline** drafter
-(`Mainline_Support/dspark-...-Q8_0.gguf_file`) is downloaded and renamed;
-Gufo takes the same file through `--speculative dspark --dspark-model`.
-Speculation is off by default — enable it and measure acceptance:
+Gufo uses its dedicated Inkling DFlash2 drafter, downloaded from
+`gufo-org/Inkling-2-Mini-DFlash2-GGUF`; this is not the DSpark drafter in the
+Unsloth repo. The llama.cpp fallback uses the separate mainline DSpark file.
+Both preserve target output through target verification; benchmark acceptance
+and speed on this host before relying on a speedup.
 
 ```bash
-SPEC=dspark ./scripts/start.sh        # Gufo
+./scripts/start.sh                   # Gufo + DFlash2 (default)
+SPEC=off ./scripts/start.sh           # Gufo without speculation
 SPEC=dspark ENGINE=llama ./scripts/start.sh
 ```
+
+Local smoke benchmark (2026-12-16): Gufo DFlash2, UD-Q4_K_XL target,
+minimal reasoning, shallow prompts, one 64-token generation per workload:
+
+| Workload | Decode | Draft acceptance |
+|---|---:|---:|
+| Code | 97.6 t/s | 79.3% |
+| Prose | 81.5 t/s | 65.6% |
+| Agentic edit | 123.4 t/s | 89.5% |
+
+This confirms the drafter is active. The old ~30 t/s logs were at 70–84k context
+with no speculation, so they are not a controlled A/B against these shallow
+prompts; use `MAXTOK=64 RUNS=1 ./scripts/decode_speed.sh` for a quick local check.
 
 ---
 
@@ -74,11 +90,12 @@ inkling-2-mini/
 │   │   ├── Inkling-2-Mini-UD-Q4_K_XL.gguf          # Unsloth layout (Gufo)
 │   │   ├── mmproj-BF16.gguf                        # Gufo vision
 │   │   ├── mmproj-F16.gguf                         # llama.cpp vision
+│   │   ├── Inkling-2-Mini-DFlash2-Q4_K_M.gguf      # Gufo DFlash2 drafter
 │   │   └── mainline/
 │   │       ├── Inkling-2-Mini-UD-Q4_K_XL.gguf      # mainline layout (llama.cpp)
 │   │       └── dspark-Inkling-2-Mini-Q8_0.gguf     # DSpark drafter
 ├── scripts/
-│   ├── download_model.sh    resumable parallel fetch; ONLY=all|gufo|llama
+│   ├── download_model.sh    resumable parallel fetch; ONLY=all|gufo|llama|dflash2
 │   ├── run_gufo.sh          default Gufo server, foreground (port 8084)
 │   ├── run.sh               fallback llama.cpp server, foreground
 │   ├── start.sh / stop.sh   background daemon + health wait; ENGINE=gufo|llama
@@ -94,7 +111,8 @@ inkling-2-mini/
 
 ```bash
 cd llm_set/inkling-2-mini
-./scripts/download_model.sh      # ~36.4 GB: both layouts + projectors + drafter
+./scripts/download_model.sh      # both layouts + projectors + Gufo DFlash2 + llama DSpark
+ONLY=dflash2 ./scripts/download_model.sh  # just Gufo DFlash2 (~300 MB)
 ./scripts/start.sh               # Gufo background, waits for /health
 ./scripts/test_api.sh
 ./scripts/decode_speed.sh
@@ -111,6 +129,7 @@ cd llm_set/inkling-2-mini
 | Setting | Reason |
 |---|---|
 | `--model /models/UD-Q4_K_XL/Inkling-2-Mini-UD-Q4_K_XL.gguf` | Unsloth looped layout, read directly |
+| `--speculative dflash2` | Gufo's Inkling-specific DFlash2 drafter (default) |
 | `--context 262144` | 262k served from the 1M native window |
 | `--preserve-thinking on` | keep prior reasoning across agent turns |
 | `--temperature 1.0 --top-p 1.0 --top-k 0 --min-p 0.0` | model card: sample, do not truncate |
@@ -133,7 +152,7 @@ Tunables in `run_gufo.sh`: `IMAGE`, `CTX`, `SESSIONS`, `PORT`, `QUANT`, `ALIAS`,
 | `--parallel 1` | this runtime wants one long-context slot |
 | `--jinja` | Inkling chat template + tool calls + thinking parser |
 | `--temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0` | model card sampling |
-| `--spec-type draft-dspark --spec-draft-n-max 5` | DSpark drafter (`SPEC=dspark`) |
+| `--spec-type draft-dspark --spec-draft-n-max 5` | Mainline llama.cpp DSpark drafter (`ENGINE=llama SPEC=dspark`) |
 
 Fallback tunables: `CTX`, `PORT`, `QUANT`, `BATCH`, `UBATCH`, `THREADS`,
 `THREADS_BATCH`, `NGL`, `ALIAS`, `KV_TYPE`, `VISION=1`, `SPEC`, `SPEC_NMAX`, `NGLD`,

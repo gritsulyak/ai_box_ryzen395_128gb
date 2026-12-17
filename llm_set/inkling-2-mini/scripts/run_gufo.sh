@@ -11,14 +11,14 @@ QUANT="${QUANT:-UD-Q4_K_XL}"
 MODELS="$ROOT/models/Inkling-2-Mini-GGUF"
 MODEL="${MODEL:-$MODELS/$QUANT/Inkling-2-Mini-$QUANT.gguf}"
 MMPROJ="${MMPROJ:-$MODELS/$QUANT/mmproj-BF16.gguf}"
-DSPARK="${DSPARK:-$MODELS/$QUANT/mainline/dspark-Inkling-2-Mini-Q8_0.gguf}"
+DRAFT="${DRAFT:-$MODELS/$QUANT/Inkling-2-Mini-DFlash2-Q4_K_M.gguf}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8084}"
 CTX="${CTX:-262144}"            # 0 = model native 1048576
 SESSIONS="${SESSIONS:-1}"
 ALIAS="${ALIAS:-inkling-2-mini}"
-SPEC="${SPEC:-}"                # '' = engine default, off, or dspark
+SPEC="${SPEC:-dflash2}"         # dflash2 = Gufo DFlash2; off = no speculation
 REASONING_EFFORT="${REASONING_EFFORT:-high}"   # none|minimal|low|medium|high|xhigh|max
 REASONING_BUDGET="${REASONING_BUDGET:--1}"
 PRESERVE_THINKING="${PRESERVE_THINKING:-on}"
@@ -47,12 +47,15 @@ args=(
 case "$SPEC" in
   "") ;;
   off) args+=( --speculative off ) ;;
-  dspark)
-    [ -f "$DSPARK" ] || { echo "drafter missing: $DSPARK" >&2; exit 1; }
-    args+=( --speculative dspark
-            --dspark-model "/models/$QUANT/mainline/$(basename "$DSPARK")" )
+  dflash2)
+    [ -f "$DRAFT" ] || {
+      echo "DFlash2 drafter missing: $DRAFT" >&2
+      echo "run scripts/download_model.sh (or set DRAFT=...)" >&2; exit 1;
+    }
+    args+=( --speculative dflash2
+            --dflash-model "/models/$QUANT/$(basename "$DRAFT")" )
     ;;
-  *) echo "SPEC must be '', off or dspark" >&2; exit 2 ;;
+  *) echo "SPEC must be dflash2 or off" >&2; exit 2 ;;
 esac
 if [ "$REASONING_EFFORT" = "off" ]; then
   args+=( --think off )

@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14141c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ОСЬМИНОГ-22 — Game &amp; Watch стиль</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;
+    background:#101016;
+    background-image:radial-gradient(circle at 50% 25%,#1d1d28 0%,#0c0c12 75%);
+    font-family:monospace;-webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;touch-action:none;}
+  #wrap{position:fixed;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:10px;padding:8px;}
+
+  /* ---- корпус в духе Game & Watch ---- */
+  #device{
+    width:min(94vw,430px);
+    background:linear-gradient(165deg,#e8e4d6 0%,#cfcbba 45%,#9d998a 100%);
+    border-radius:22px;
+    padding:10px 16px 14px;
+    box-shadow:
+      inset 0 2px 3px rgba(255,255,255,.6),
+      inset 0 -6px 12px rgba(0,0,0,.35),
+      0 0 0 3px #5f5b4e,
+      0 24px 60px rgba(0,0,0,.8);
+    position:relative;
+  }
+  .screw{position:absolute;width:7px;height:7px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#c8c4b4,#55524a 70%);
+    box-shadow:inset 0 0 2px #000;}
+  .screw.tl{left:6px;top:6px}.screw.tr{right:6px;top:6px}
+  .screw.bl{left:6px;bottom:6px}.screw.br{right:6px;bottom:6px}
+
+  #brand{text-align:center;padding:2px 0 7px;border-bottom:2px solid #b03028;margin:0 20px 8px;}
+  #brand .t{color:#2c2a22;font-weight:bold;font-size:19px;letter-spacing:3px;
+    text-shadow:0 1px 0 rgba(255,255,255,.6);}
+  #brand .t b{color:#b03028;}
+  #brand .s{display:block;font-size:9px;letter-spacing:3px;color:#6a6658;margin-top:2px;}
+  #speaker{position:absolute;right:16px;top:12px;width:44px;height:18px;
+    background-image:radial-gradient(circle,#55524a 1.5px,transparent 1.6px);
+    background-size:8px 8px;background-position:2px 2px;}
+
+  #bezel{background:#15151c;border-radius:10px;padding:9px;
+    box-shadow:inset 0 0 16px #000,0 1px 0 rgba(255,255,255,.25);}
+  #screen{position:relative;line-height:0;}
+  canvas{display:block;width:100%;height:auto;
+    image-rendering:pixelated;image-rendering:crisp-edges;
+    background:#cdd3a2;touch-action:none;border-radius:3px;}
+  #bezel::after{content:"";display:block;height:3px;margin-top:7px;border-radius:2px;
+    background:linear-gradient(90deg,#3a3a46,#22222c);}
+
+  #deck{display:flex;align-items:center;justify-content:space-between;
+    margin-top:12px;padding:0 8px;}
+  #sndsw{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+  #sndsw .lab{font-size:9px;letter-spacing:1px;color:#3c3a32;font-weight:bold;}
+  #sndsw .track{width:40px;height:16px;border-radius:8px;background:#8a8676;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.5);position:relative;}
+  #sndsw .knob{position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#f4f0e2,#9a9686);transition:left .12s;}
+  #sndsw.on .knob{left:25px;}
+  #sndsw.on .track{background:#b03028;}
+
+  #btnGo{width:86px;height:86px;border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,#e05548,#a02218 70%);
+    box-shadow:0 5px 0 #6a140e,0 8px 14px rgba(0,0,0,.5),inset 0 2px 4px rgba(255,255,255,.35);
+    color:#ffe9e2;font:bold 15px monospace;letter-spacing:1px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    touch-action:none;}
+  #btnGo small{font-size:8px;font-weight:normal;opacity:.85;letter-spacing:0;}
+  #btnGo.down{transform:translateY(4px);box-shadow:0 1px 0 #6a140e,0 3px 6px rgba(0,0,0,.5);}
+
+  #hint{color:#7a7a86;font-size:11px;text-align:center;max-width:430px;line-height:1.5;}
+  #hint b{color:#a8b46a;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="device">
+    <div class="screw tl"></div><div class="screw tr"></div>
+    <div class="screw bl"></div><div class="screw br"></div>
+    <div id="speaker"></div>
+    <div id="brand">
+      <div class="t">ОСЬМИНОГ&#8209;<b>22</b></div>
+      <span class="s">ЖК-ИГРА &middot; GAME &amp; WATCH STYLE</span>
+    </div>
+    <div id="bezel">
+      <div id="screen"><canvas id="cv" width="160" height="128"></canvas></div>
+    </div>
+    <div id="deck">
+      <div id="sndsw" class="on"><span class="lab">ЗВУК</span><div class="track"><div class="knob"></div></div></div>
+      <button id="btnGo">ХВАТ!<small>удерживай</small></button>
+    </div>
+  </div>
+  <div id="hint">
+    <b>Удерживай</b> экран / кнопку / пробел — щупальце цепляется и раскачивает осьминога.<br>
+    <b>Отпусти</b> — полети по инерции. Собери жемчуг, избегай ежей и чаек!
+  </div>
+</div>
+<script>
+'use strict';
+/* =========================================================
+   ОСЬМИНОГ-22 (OCTOPUS-22)
+   Оригинальная одно-кнопочная игра в духе Nintendo Game & Watch:
+   осьминог цепляется щупальцем за водоросли, камни и медуз,
+   раскачивается как маятник и перелетает между опорами.
+   Один файл, без зависимостей. Клавиатура + мышь + тач.
+   ========================================================= */
+const CV=document.getElementById('cv'),CX=CV.getContext('2d');
+const W=160,H=128;
+CX.imageSmoothingEnabled=false;
+
+/* ---------- LCD палитра ---------- */
+const BG='#cdd3a2', INK='#2e3322', MID='#6f7550', LIGHT='#e4e8c4';
+
+/* ---------- звук (чиптюн-писк, как в G&W) ---------- */
+let AC=null, sndOn=(localStorage.getItem('oc22_sound')||'1')==='1';
+function ensureAudio(){
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+  }catch(e){}
+}
+function tone(f,dur,type,vol,delay,slideTo){
+  if(!AC||!sndOn)return;
+  try{
+    const t=AC.currentTime+(delay||0);
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'square';
+    o.frequency.setValueAtTime(f,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+dur);
+    g.gain.setValueAtTime(vol||0.1,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(AC.destination);
+    o.start(t);o.stop(t+dur+0.03);
+  }catch(e){}
+}
+const SFX={
+  grab(){tone(760,0.05,'square',0.09,0,180);},
+  whiff(){tone(210,0.04,'square',0.05,0,140);},
+  release(){tone(240,0.06,'square',0.07,0,520);},
+  pearl(){tone(988,0.07,'square',0.09);tone(1319,0.16,'square',0.09,0.07);},
+  golden(){[659,880,1109,1319,1760].forEach((f,i)=>tone(f,0.09,'square',0.09,i*0.06));},
+  hit(){tone(120,0.22,'sawtooth',0.12,0,50);tone(60,0.25,'square',0.1,0.02);},
+  gull(){tone(1568,0.06,'square',0.08);tone(1568,0.06,'square',0.08,0.12);},
+  wave(){[392,523,659].forEach((f,i)=>tone(f,0.09,'square',0.09,i*0.08));},
+  start(){[523,659,784,1047].forEach((f,i)=>tone(f,0.08,'square',0.09,i*0.07));},
+  over(){[330,262,196,131].forEach((f,i)=>tone(f,0.22,'triangle',0.11,i*0.2));},
+  pump(){}
+};
+
+/* ---------- шрифт 3x5 ---------- */
+const FONT={
+'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111',
+'4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001010010010',
+'8':'111101111101111','9':'111101111001111',
+'A':'010101111101101','B':'110101110101110','C':'011100100100011','D':'110101101101110',
+'E':'111100110100111','F':'111100110100100','G':'011100101101011','H':'101101111101101',
+'I':'111010010010111','J':'001001001101010','K':'101101110101101','L':'100100100100111',
+'M':'101111111101101','N':'110101101101101','O':'111101101101111','P':'111101111100100',
+'Q':'111101101111001','R':'110101110101101','S':'011100010001110','T':'111010010010010',
+'U':'101101101101111','V':'101101101010010','W':'101101111111101','X':'101101010101101',
+'Y':'101101010010010','Z':'111001010100111',
+' ':'000000000000000','!':'010010010000010','.':'000000000000010','-':'000000111000000',
+':':'000010000010000','x':'000101010101000','+':'000010111010000','/':'001001010100100'
+};
+function text(str,x,y,s,c){
+  s=s||1;c=c||INK;CX.fillStyle=c;
+  let cx=x;
+  for(const ch of str.toUpperCase()){
+    const g=FONT[ch];
+    if(g){
+      for(let r=0;r<5;r++)for(let col=0;col<3;col++)
+        if(g[r*3+col]==='1')CX.fillRect(cx+col*s,y+r*s,s,s);
+    }
+    cx+=4*s;
+  }
+}
+function textW(str,s){s=s||1;return str.length*4*s-s;}
+function ctext(str,y,s,c){text(str,(W-textW(str,s))/2|0,y,s,c);}
+
+function px(x,y,w,h,c){CX.fillStyle=c||INK;CX.fillRect(x|0,y|0,w,h);}
+function lineThick(x0,y0,x1,y1,t,c){
+  t=t||1;c=c||INK;
+  const dx=x1-x0,dy=y1-y0,n=Math.max(Math.abs(dx),Math.abs(dy),1);
+  for(let i=0;i<=n;i++){
+    const x=x0+dx*i/n,y=y0+dy*i/n;
+    CX.fillStyle=c;CX.fillRect((x-t/2)|0,(y-t/2)|0,t,t);
+  }
+}
+
+/* ---------- состояние ---------- */
+let state='title';           // title | play | dying | over
+let t=0,shake=0;
+let score=0,best=+(localStorage.getItem('oc22_best')||0),lives=3,wave=1;
+let chain=0,chainT=0,goldenCount=0,waveT=0,msg='',msgT=0;
+let overT=0,newBest=false;
+let anchors=[],pearls=[],urchins=[],gulls=[],parts=[];
+let gullT=8;
+const O={x:W/2,y:H-30,vx:0,vy:0,att:null,th:0,L:0,inv:0,anim:0,whiff:0,deadT:0};
+let holding=false;
+
+const G=300,PUMP=2.6,REACH=92;
+
+/* ---------- сущности ---------- */
+function mkAnchors(){
+  anchors=[];
+  const spots=[22,52,82,112,140];
+  for(let i=0;i<5;i++){
+    const tp=i===1?'kelp':i===3?'kelp':'rock';
+    anchors.push({x:spots[i],y:tp==='kelp'?16:12,baseX:spots[i],type:tp,
+      ph:Math.random()*6.28,sp:0.8+Math.random()*0.6,px:spots[i]});
+  }
+  anchors.push({x:70,y:30,baseX:70,type:'jelly',ph:Math.random()*6.28,sp:0.5,px:70});
+}
+function spawnPearl(golden){
+  for(let tries=0;tries<30;tries++){
+    const x=12+Math.random()*(W-24),y=34+Math.random()*(H-64);
+    if(Math.hypot(x-O.x,y-O.y)>34){
+      pearls.push({x,y,vx:(Math.random()-0.5)*14,vy:(Math.random()-0.5)*8,
+        ph:Math.random()*6.28,golden:!!golden});
+      return;
+    }
+  }
+}
+function spawnUrchin(){
+  const fromLeft=Math.random()<0.5;
+  urchins.push({x:fromLeft?6:W-6,y:40+Math.random()*(H-70),
+    vx:(fromLeft?1:-1)*(16+wave*5+Math.random()*10),
+    vy:(Math.random()-0.5)*10,ph:Math.random()*6.28,spin:Math.random()*6.28});
+}
+function spawnGull(){
+  const fromLeft=Math.random()<0.5;
+  const gy=Math.max(24,Math.min(H-34,O.y-10+Math.random()*30-15));
+  gulls.push({x:fromLeft?-8:W+8,y:gy,vx:(fromLeft?1:-1)*(55+wave*7),
+    st:'warn',warnT:1.1,ph:0});
+  SFX.gull();
+}
+function burst(x,y,n,c,spd){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.28,v=(spd||40)*(0.4+Math.random());
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:0.5+Math.random()*0.4,c:c||INK});
+  }
+}
+
+function resetGame(){
+  score=0;lives=3;wave=1;chain=0;goldenCount=0;waveT=0;
+  pearls=[];urchins=[];gulls=[];parts=[];gullT=9;msg='';msgT=0;
+  mkAnchors();
+  O.x=W/2;O.y=H-40;O.vx=0;O.vy=0;O.att=null;O.inv=0;O.whiff=0;O.deadT=0;
+  for(let i=0;i<4;i++)spawnPearl(false);
+  for(let i=0;i<2;i++)spawnUrchin();
+}
+
+/* ---------- управление ---------- */
+function press(){
+  ensureAudio();
+  if(state==='title'){startGame();return;}
+  if(state==='over'){if(overT>0.7){state='title';}return;}
+  if(state==='dying')return;
+  holding=true;
+}
+function release(){
+  holding=false;
+  if(O.att){
+    // полёт по касательной
+    O.vx=O.L*O.th_v*Math.cos(O.th);
+    O.vy=-O.L*O.th_v*Math.sin(O.th);
+    O.att=null;
+    SFX.release();
+  }
+}
+function startGame(){resetGame();state='play';SFX.start();}
+
+const btnGo=document.getElementById('btnGo');
+const sndsw=document.getElementById('sndsw');
+function setSndUI(){sndsw.classList.toggle('on',sndOn);}
+setSndUI();
+sndsw.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();
+  sndOn=!sndOn;localStorage.setItem('oc22_sound',sndOn?'1':'0');setSndUI();
+  if(sndOn){ensureAudio();SFX.pearl();}});
+
+function downStart(e){
+  if(e.target===sndsw||sndsw.contains(e.target))return;
+  e.preventDefault();
+  btnGo.classList.add('down');
+  press();
+}
+function downEnd(){btnGo.classList.remove('down');release();}
+
+const screenEl=document.getElementById('screen');
+screenEl.addEventListener('pointerdown',downStart);
+btnGo.addEventListener('pointerdown',downStart);
+window.addEventListener('pointerup',downEnd);
+window.addEventListener('pointercancel',downEnd);
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='Enter'||e.code==='KeyJ'){
+    if(!e.repeat){btnGo.classList.add('down');press();}
+    e.preventDefault();
+  }
+});
+window.addEventListener('keyup',e=>{
+  if(e.code==='Space'||e.code==='Enter'||e.code==='KeyJ'){btnGo.classList.remove('down');release();}
+});
+window.addEventListener('blur',()=>{holding=false;O.att=null;btnGo.classList.remove('down');});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+/* ---------- игровая логика ---------- */
+function bestAnchor(){
+  let bestA=null,bestS=-1e9;
+  const vl=Math.hypot(O.vx,O.vy+60)||1;
+  const dvx=O.vx/vl,dvy=(O.vy+60)/vl;
+  for(const a of anchors){
+    if(a.y>=O.y-6)continue;
+    const dx=a.x-O.x,dy=a.y-O.y,d=Math.hypot(dx,dy);
+    if(d>REACH||d<8)continue;
+    const s=40*((dx/d)*dvx+(dy/d)*dvy)-d*0.6;
+    if(s>bestS){bestS=s;bestA=a;}
+  }
+  return bestA;
+}
+function tryAttach(){
+  if(O.att||O.whiff>0)return;
+  const a=bestAnchor();
+  if(!a){O.whiff=0.18;SFX.whiff();return;}
+  O.att=a;
+  O.L=Math.max(14,Math.hypot(O.x-a.x,O.y-a.y));
+  O.th=Math.atan2(O.x-a.x,O.y-a.y);
+  // сохраняем касательную составляющую скорости
+  O.th_v=(O.vx*Math.cos(O.th)-O.vy*Math.sin(O.th))/O.L;
+  SFX.grab();
+  burst(a.x,a.y,3,MID,25);
+}
+function hitO(x,y){
+  if(O.inv>0)return;
+  lives--;chain=0;O.inv=2.2;shake=0.35;
+  SFX.hit();
+  const dx=O.x-x,dy=O.y-y,d=Math.hypot(dx,dy)||1;
+  O.vx=dx/d*130;O.vy=dy/d*130-40;
+  O.att=null;
+  burst(O.x,O.y,10,INK,60);
+  if(lives<=0){state='dying';O.deadT=0;SFX.over();}
+}
+
+function update(dt){
+  t+=dt;
+  if(shake>0)shake-=dt;
+  if(msgT>0)msgT-=dt;
+  if(O.inv>0)O.inv-=dt;
+  if(O.whiff>0)O.whiff-=dt;
+  O.anim+=dt*(6+Math.hypot(O.vx,O.vy)*0.05);
+
+  // опоры: качание
+  for(const a of anchors){
+    a.px=a.x;
+    if(a.type==='kelp')a.x=a.baseX+Math.sin(t*a.sp+a.ph)*7;
+    else if(a.type==='jelly')a.x=a.baseX+Math.sin(t*a.sp+a.ph)*20;
+  }
+
+  // частицы
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;p.life-=dt;
+    if(p.life<=0)parts.splice(i,1);
+  }
+
+  if(state==='title'){
+    // демо-качание
+    O.x=W/2+Math.sin(t*1.7)*38;
+    O.y=64+Math.cos(t*1.7)*10;
+    if(Math.random()<dt*1.5)burst(20+Math.random()*(W-40),H-14,1,MID,12);
+    return;
+  }
+  if(state==='over'){overT+=dt;return;}
+  if(state==='dying'){
+    O.deadT+=dt;
+    O.vy+=G*dt;O.y+=O.vy*dt;
+    if(O.deadT>1.4){
+      state='over';overT=0;
+      newBest=score>best;
+      if(newBest){best=score;localStorage.setItem('oc22_best',best);}
+    }
+    return;
+  }
+
+  /* ---- play ---- */
+  waveT+=dt;
+  if(waveT>14){
+    waveT=0;wave++;
+    msg='WAVE '+wave;msgT=1.6;SFX.wave();
+    if(urchins.length<Math.min(2+wave,9))spawnUrchin();
+    if(anchors.filter(a=>a.type==='jelly').length<2&&wave>=3)
+      anchors.push({x:40+Math.random()*80,y:32,baseX:0,type:'jelly',
+        ph:Math.random()*6.28,sp:0.4+Math.random()*0.3,px:0});
+    const ja=anchors[anchors.length-1];
+    if(ja.type==='jelly'){ja.baseX=20+Math.random()*(W-40);ja.x=ja.baseX;}
+  }
+
+  // жемчуг
+  const target=Math.min(4+(wave>>1),7);
+  while(pearls.length<target)spawnPearl(false);
+  for(let i=pearls.length-1;i>=0;i--){
+    const p=pearls[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt+Math.sin(t*2+p.ph)*4*dt;
+    if(p.x<8||p.x>W-8)p.vx*=-1;
+    if(p.y<30||p.y>H-26)p.vy*=-1;
+    p.x=Math.max(8,Math.min(W-8,p.x));p.y=Math.max(30,Math.min(H-26,p.y));
+    if(Math.hypot(p.x-O.x,p.y-O.y)<9){
+      pearls.splice(i,1);
+      chain++;chainT=4;
+      const mult=1+Math.min(4,(chain/4)|0);
+      if(p.golden){
+        score+=50*mult;goldenCount=0;SFX.golden();
+        msg='GOLDEN +'+(50*mult);msgT=1.2;
+        burst(p.x,p.y,14,INK,80);
+        // чернильная волна отбрасывает ежей
+        for(const u of urchins){
+          const dx=u.x-p.x,dy=u.y-p.y,d=Math.hypot(dx,dy);
+          if(d<55){u.vx+=dx/d*160;u.vy+=dy/d*160;}
+        }
+      }else{
+        score+=10*mult;SFX.pearl();
+        goldenCount++;
+        if(goldenCount>=12){goldenCount=0;spawnPearl(true);msg='GOLDEN PEARL!';msgT=1.2;}
+        burst(p.x,p.y,6,MID,40);
+      }
+    }
+  }
+
+  // ежи
+  const spd=1+wave*0.1;
+  for(const u of urchins){
+    u.x+=u.vx*dt*spd;u.y+=u.vy*dt*spd+Math.sin(t*3+u.ph)*8*dt;
+    u.spin+=dt*3;
+    if(u.x<6||u.x>W-6){u.vx*=-1;u.x=Math.max(6,Math.min(W-6,u.x));}
+    if(u.y<30||u.y>H-20){u.vy*=-1;u.y=Math.max(30,Math.min(H-20,u.y));}
+    if(Math.hypot(u.x-O.x,u.y-O.y)<11)hitO(u.x,u.y);
+  }
+
+  // чайки
+  if(wave>=2){
+    gullT-=dt;
+    if(gullT<=0&&gulls.length===0){spawnGull();gullT=8+Math.random()*7;}
+  }
+  for(let i=gulls.length-1;i>=0;i--){
+    const g=gulls[i];
+    g.ph+=dt*10;
+    if(g.st==='warn'){
+      g.warnT-=dt;
+      if(g.warnT<=0)g.st='fly';
+    }else{
+      g.x+=g.vx*dt;
+      if(Math.hypot(g.x-O.x,g.y-O.y)<12)hitO(g.x,g.y);
+      if(g.x<-12||g.x>W+12)gulls.splice(i,1);
+    }
+  }
+
+  // цепляние
+  if(holding)tryAttach();
+
+  // физика
+  if(O.att){
+    const a=O.att;
+    // опора могла сдвинуться — тащим осьминога
+    O.x+=a.x-a.px;
+    O.th_v+=(-(G/O.L)*Math.sin(O.th)+PUMP*Math.sign(O.th_v||1)* (holding?1:0))*dt;
+    O.th_v=Math.max(-4.2,Math.min(4.2,O.th_v));
+    O.th+=O.th_v*dt;
+    O.x=a.x+O.L*Math.sin(O.th);
+    O.y=a.y+O.L*Math.cos(O.th);
+    O.vx=O.L*O.th_v*Math.cos(O.th);
+    O.vy=-O.L*O.th_v*Math.sin(O.th);
+  }else{
+    O.vy+=G*dt;
+    O.vx*=(1-0.1*dt);
+    O.x+=O.vx*dt;O.y+=O.vy*dt;
+    if(O.x<5){O.x=5;O.vx=Math.abs(O.vx)*0.55;}
+    if(O.x>W-5){O.x=W-5;O.vx=-Math.abs(O.vx)*0.55;}
+    if(O.y<10){O.y=10;O.vy=Math.abs(O.vy)*0.4;}
+    if(O.y>H-10){O.y=H-10;O.vy=-Math.abs(O.vy)*0.35;if(Math.abs(O.vy)<24)O.vy=0;}
+  }
+
+  if(chainT>0){chainT-=dt;if(chainT<=0)chain=0;}
+}
+
+/* ---------- отрисовка ---------- */
+function drawAnchors(){
+  for(const a of anchors){
+    if(a.type==='rock'){
+      px(a.x-6,a.y-1,12,4,INK);
+      px(a.x-4,a.y-3,8,2,INK);
+      px(a.x-2,a.y-4,4,1,INK);
+      px(a.x-3,a.y,1,1,LIGHT);px(a.x+2,a.y+1,1,1,LIGHT);
+    }else if(a.type==='kelp'){
+      // стебель от потолка к точке крепления
+      for(let yy=2;yy<a.y+4;yy+=2){
+        const sw=Math.sin(t*1.2+a.ph+yy*0.15)*2;
+        px(a.x-1+sw,yy,2,2,INK);
+      }
+      px(a.x-3,a.y-1,6,3,INK);
+      px(a.x-4,a.y+5,2,2,INK);px(a.x+3,a.y+3,2,2,INK);
+    }else{ // jelly
+      const bob=Math.sin(t*2+a.ph)*2;
+      const jy=a.y+bob;
+      px(a.x-4,jy-3,8,3,INK);
+      px(a.x-5,jy-1,10,2,INK);
+      px(a.x-3,jy+1,1,3,INK);px(a.x,jy+1,1,4,INK);px(a.x+3,jy+1,1,3,INK);
+      px(a.x-2,jy-2,1,1,LIGHT);px(a.x+1,jy-2,1,1,LIGHT);
+    }
+  }
+}
+function drawPearls(){
+  for(const p of pearls){
+    const b=Math.sin(t*3+p.ph);
+    const c=p.golden?INK:MID;
+    px(p.x-2,p.y-2+b*0.5,4,4,c);
+    px(p.x-1,p.y-3+b*0.5,2,1,c);
+    px(p.x-1,p.y+3+b*0.5,2,1,c);
+    px(p.x-3,p.y-1+b*0.5,1,2,c);px(p.x+3,p.y-1+b*0.5,1,2,c);
+    px(p.x-1,p.y-1+b*0.5,1,1,LIGHT);
+    if(p.golden&&(t*6|0)%2===0){px(p.x+4,p.y-5,1,1,INK);px(p.x-5,p.y+3,1,1,INK);}
+  }
+}
+function drawUrchins(){
+  for(const u of urchins){
+    const s=Math.sin(u.spin)*1;
+    for(let k=0;k<8;k++){
+      const a=k*Math.PI/4+u.spin*0.3;
+      px(u.x+Math.cos(a)*5-1+s*0,u.y+Math.sin(a)*5-1,2,2,INK);
+    }
+    px(u.x-3,u.y-3,6,6,INK);
+    px(u.x-2,u.y-2,2,1,LIGHT);
+  }
+}
+function drawGulls(){
+  for(const g of gulls){
+    if(g.st==='warn'){
+      if((t*8|0)%2===0){
+        const wx=g.x<0?6:W-10;
+        text('!',wx,g.y-4,2,INK);
+        text('!',wx-6,g.y-2,1,INK);
+      }
+      continue;
+    }
+    const fl=Math.sin(g.ph)>0?1:-1;
+    px(g.x-3,g.y,6,2,INK);            // тело
+    px(g.x-6,g.y-fl*2,3,1,INK);       // крыло
+    px(g.x+3,g.y-fl*2,3,1,INK);
+    px(g.x+(g.vx>0?3:-4),g.y-2,2,2,INK); // голова
+    px(g.x+(g.vx>0?5:-5),g.y-1,1,1,MID); // клюв
+  }
+}
+function drawOcto(x,y,face,vx,vy,attached,dead){
+  x|=0;y|=0;
+  if(O.inv>0&&(t*8|0)%2===0&&!dead)return; // мигание при неуязвимости
+  const dir=face;
+  // щупальце к опоре
+  if(attached){
+    lineThick(x,y-2,attached.x,attached.y,2,INK);
+  }
+  // все 8 щупалец
+  for(let i=0;i<8;i++){
+    const off=(i-3.5)*1.8;
+    let tx,ty;
+    if(dead){
+      tx=x+off*1.4;ty=y+6+Math.sin(t*10+i)*2;
+    }else if(attached&&i===3){
+      continue; // то, что держится за опору
+    }else{
+      const wig=Math.sin(O.anim*1.4+i*0.9)*2;
+      if(Math.hypot(vx,vy)>40){
+        // в полёте щупальца тянутся назад по скорости
+        const vl=Math.hypot(vx,vy)||1;
+        tx=x+off-(vx/vl)*(5+ (i%3)*2)+wig*0.5;
+        ty=y+4-(vy/vl)*(4+(i%3)*1.5);
+      }else{
+        tx=x+off+wig;ty=y+7+Math.abs(Math.sin(O.anim+i))*2;
+      }
+    }
+    lineThick(x+off*0.6,y+3,tx,ty,1,INK);
+  }
+  // голова
+  px(x-4,y-8,8,3,INK);
+  px(x-5,y-6,10,6,INK);
+  px(x-4,y,8,2,INK);
+  px(x-3,y-9,6,1,INK);
+  // глаза
+  const eo=dir>0?1:0;
+  px(x-3+eo,y-5,2,2,LIGHT);px(x+1+eo,y-5,2,2,LIGHT);
+  px(x-3+eo+(dir>0?1:0),y-5,1,1,INK);
+  px(x+1+eo+(dir>0?1:0),y-5,1,1,INK);
+  // блик
+  px(x-3,y-8,2,1,MID);
+}
+function drawFloor(){
+  px(0,H-6,W,6,INK);
+  for(let x=0;x<W;x+=8){
+    const h=2+((x*7)%3);
+    px(x,H-6-h,5,h,INK);
+  }
+  px(0,2,W,2,INK);
+  for(let x=4;x<W;x+=13)px(x,4,2,2+((x*5)%3),INK);
+}
+function drawHUD(){
+  text('W'+wave,3,3,1,INK);
+  // жизни — мини-осьминоги
+  for(let i=0;i<lives;i++){
+    const lx=W/2-11+i*8;
+    px(lx,4,5,4,INK);px(lx+1,8,1,2,INK);px(lx+3,8,1,2,INK);
+    px(lx+1,5,1,1,LIGHT);px(lx+3,5,1,1,LIGHT);
+  }
+  const sStr=String(score).padStart(6,'0');
+  text(sStr,W-3-textW(sStr,1),3,1,INK);
+  if(chain>=4){
+    const mult=1+Math.min(4,(chain/4)|0);
+    if((t*4|0)%2===0)text('X'+mult,W-3-textW('X'+mult,1),10,1,INK);
+  }
+  if(msgT>0&&(t*5|0)%2===0)ctext(msg,52,1,INK);
+}
+function drawBox(x,y,w,h){
+  px(x,y,w,h,LIGHT);
+  CX.strokeStyle=INK;CX.lineWidth=1;
+  CX.strokeRect(x+0.5,y+0.5,w-1,h-1);
+}
+function draw(){
+  CX.save();
+  if(shake>0)CX.translate((Math.random()-0.5)*3|0,(Math.random()-0.5)*3|0);
+  px(-4,-4,W+8,H+8,BG);
+  drawFloor();
+  drawAnchors();
+  drawPearls();
+  drawUrchins();
+  drawGulls();
+  for(const p of parts){px(p.x,p.y,p.life>0.3?2:1,1,p.c);}
+  if(state==='title'){
+    // демо-осьминог на невидимой опоре
+    drawOcto(O.x,O.y,Math.sign(Math.cos(t*1.7))||1,Math.cos(t*1.7)*60,0,null,false);
+    ctext('LCD GAME',14,1,MID);
+    ctext('OCTOPUS-22',24,3,INK);
+    ctext('HOLD TO GRAB',86,1,INK);
+    ctext('RELEASE TO FLY',94,1,INK);
+    if((t*2|0)%2===0)ctext('PRESS START',106,1,INK);
+    const bs='BEST '+String(best).padStart(6,'0');
+    text(bs,W-3-textW(bs,1),3,1,MID);
+  }else{
+    drawOcto(O.x,O.y,O.vx>=0?1:-1,O.vx,O.vy,O.att,state==='dying');
+    drawHUD();
+    if(state==='over'){
+      drawBox(14,34,W-28,58);
+      ctext('GAME OVER',40,2,INK);
+      const ss='SCORE '+String(score).padStart(6,'0');
+      ctext(ss,58,1,INK);
+      const bs='BEST  '+String(best).padStart(6,'0');
+      ctext(bs,68,1,INK);
+      if(newBest&&(t*3|0)%2===0)ctext('NEW RECORD!',78,1,INK);
+      else if(overT>0.7&&(t*2|0)%2===0)ctext('PRESS START',82,1,INK);
+    }
+  }
+  CX.restore();
+}
+
+/* ---------- цикл ---------- */
+let last=performance.now();
+function frame(now){
+  let dt=(now-last)/1000;last=now;
+  if(dt>0.05)dt=0.05;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+mkAnchors();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

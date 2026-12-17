@@ -1492,7 +1492,8 @@ window.__m1 = {
   get game() { return game; },
   get player() { return player; },
   get enemies() { return enemies; },
-  get state() { return game.state; }
+  get state() { return game.state; },
+  testUpdate: function() { update(); }
 };
 
 /* ================= GO ================================================== */

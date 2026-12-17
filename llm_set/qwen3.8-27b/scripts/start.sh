@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Start Gufo + DFlash2 detached and wait until /health answers.
 #
-#   ./scripts/start.sh                 # Q4 + DFlash2, thinking off, 256K ctx
-#   CTX=131072 ./scripts/start.sh      # shorter context, lighter KV
+#   ./scripts/start.sh                 # Q4 + DFlash2, 256K minimum context, one session
+#   SESSIONS=2 ./scripts/start.sh      # allow overlapping requests
 #   DFLASH=0 ./scripts/start.sh        # plain auto-regressive baseline
 set -euo pipefail
 cd "$(dirname "$0")/.."

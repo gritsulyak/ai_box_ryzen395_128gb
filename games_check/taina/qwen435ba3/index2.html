@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ОСЬМИНОГ-22 II · Тайна океанов — Game &amp; Watch стиль</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;
+    background:#0c1218;
+    background-image:radial-gradient(circle at 50% 25%,#16222c 0%,#090d12 75%);
+    font-family:monospace;-webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;touch-action:none;}
+  #wrap{position:fixed;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:10px;padding:8px;}
+
+  /* ---- корпус в духе Game & Watch (серия Fire/Vermin: две кнопки) ---- */
+  #device{
+    width:min(94vw,430px);
+    background:linear-gradient(165deg,#dfe6e4 0%,#b9c2c0 45%,#8d9694 100%);
+    border-radius:22px;
+    padding:10px 16px 14px;
+    box-shadow:
+      inset 0 2px 3px rgba(255,255,255,.6),
+      inset 0 -6px 12px rgba(0,0,0,.35),
+      0 0 0 3px #4e5a58,
+      0 24px 60px rgba(0,0,0,.8);
+    position:relative;
+  }
+  .screw{position:absolute;width:7px;height:7px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#c2cac8,#4c5452 70%);
+    box-shadow:inset 0 0 2px #000;}
+  .screw.tl{left:6px;top:6px}.screw.tr{right:6px;top:6px}
+  .screw.bl{left:6px;bottom:6px}.screw.br{right:6px;bottom:6px}
+
+  #brand{text-align:center;padding:2px 0 7px;border-bottom:2px solid #146a8a;margin:0 20px 8px;}
+  #brand .t{color:#22303a;font-weight:bold;font-size:18px;letter-spacing:2px;
+    text-shadow:0 1px 0 rgba(255,255,255,.6);}
+  #brand .t b{color:#146a8a;}
+  #brand .s{display:block;font-size:9px;letter-spacing:3px;color:#5a6664;margin-top:2px;}
+  #speaker{position:absolute;right:16px;top:12px;width:44px;height:18px;
+    background-image:radial-gradient(circle,#4c5452 1.5px,transparent 1.6px);
+    background-size:8px 8px;background-position:2px 2px;}
+
+  #bezel{background:#12181c;border-radius:10px;padding:9px;
+    box-shadow:inset 0 0 16px #000,0 1px 0 rgba(255,255,255,.25);}
+  #screen{position:relative;line-height:0;}
+  canvas{display:block;width:100%;height:auto;
+    image-rendering:pixelated;image-rendering:crisp-edges;
+    background:#c3cda4;touch-action:none;border-radius:3px;}
+  #bezel::after{content:"";display:block;height:3px;margin-top:7px;border-radius:2px;
+    background:linear-gradient(90deg,#33403e,#1e2826);}
+
+  #deck{display:flex;align-items:center;justify-content:space-between;
+    margin-top:12px;padding:0 8px;}
+  #sndsw{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+  #sndsw .lab{font-size:9px;letter-spacing:1px;color:#33403e;font-weight:bold;}
+  #sndsw .track{width:40px;height:16px;border-radius:8px;background:#7e8886;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.5);position:relative;}
+  #sndsw .knob{position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#f2f6f4,#8e9896);transition:left .12s;}
+  #sndsw.on .knob{left:25px;}
+  #sndsw.on .track{background:#146a8a;}
+
+  .gbtn{position:relative;width:74px;height:74px;border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,#5d6c6a,#33403e 75%);
+    box-shadow:0 5px 0 #1c2523,0 8px 14px rgba(0,0,0,.5),inset 0 2px 4px rgba(255,255,255,.3);
+    color:#dfe6e4;font:bold 26px monospace;
+    display:flex;align-items:center;justify-content:center;touch-action:none;}
+  .gbtn small{font-size:8px;font-weight:normal;opacity:.8;position:absolute;margin-top:44px;letter-spacing:0;}
+  .gbtn.down{transform:translateY(4px);box-shadow:0 1px 0 #1c2523,0 3px 6px rgba(0,0,0,.5);}
+  #deckBtns{display:flex;gap:18px;}
+
+  #hint{color:#78848a;font-size:11px;text-align:center;max-width:440px;line-height:1.5;}
+  #hint b{color:#8fb4c8;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="device">
+    <div class="screw tl"></div><div class="screw tr"></div>
+    <div class="screw bl"></div><div class="screw br"></div>
+    <div id="speaker"></div>
+    <div id="brand">
+      <div class="t">ОСЬМИНОГ&#8209;22 <b>II</b></div>
+      <span class="s">ТАЙНА ОКЕАНОВ &middot; ЖК-ИГРА</span>
+    </div>
+    <div id="bezel">
+      <div id="screen"><canvas id="cv" width="160" height="128"></canvas></div>
+    </div>
+    <div id="deck">
+      <div id="sndsw" class="on"><span class="lab">ЗВУК</span><div class="track"><div class="knob"></div></div></div>
+      <div id="deckBtns">
+        <button class="gbtn" id="btnL">&#9664;<small>плыть</small></button>
+        <button class="gbtn" id="btnR">&#9654;<small>плыть</small></button>
+      </div>
+    </div>
+  </div>
+  <div id="hint">
+    <b>◀ ▶</b> (кнопки, стрелки или тап по половинам экрана) — плыть водолазом.<br>
+    Осьминог-22 охраняет клад: щупальца ловят — <b>жми кнопки по очереди</b>, чтобы вырваться!<br>
+    Следи за воздухом (пузырьки), собирай весь клад — и нырай глубже.
+  </div>
+</div>
+<script>
+'use strict';
+/* =========================================================
+   ОСЬМИНОГ-22 II · ТАЙНА ОКЕАНОВ  (v2, кнопки ◀ ▶)
+   Продолжение «OCTOPUS-22»: водолаз спускается к кладу,
+   а осьминог-22 покачивает щупальцами над дном.
+   Одно-экранная ЖК-игра в духе Nintendo Game & Watch.
+   ========================================================= */
+const CV=document.getElementById('cv'),CX=CV.getContext('2d');
+const W=160,H=128,SEABED=H-8;
+CX.imageSmoothingEnabled=false;
+
+const BG='#c3cda4', INK='#2c3524', MID='#6d7752', LIGHT='#e2e8c6';
+
+/* ---------- звук ---------- */
+let AC=null, sndOn=(localStorage.getItem('oc22_sound')||'1')==='1';
+function ensureAudio(){
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+  }catch(e){}
+}
+function tone(f,dur,type,vol,delay,slideTo){
+  if(!AC||!sndOn)return;
+  try{
+    const t=AC.currentTime+(delay||0);
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'square';
+    o.frequency.setValueAtTime(f,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+dur);
+    g.gain.setValueAtTime(vol||0.1,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(AC.destination);
+    o.start(t);o.stop(t+dur+0.03);
+  }catch(e){}
+}
+const SFX={
+  coin(){tone(1047,0.06,'square',0.09);tone(1319,0.14,'square',0.09,0.06);},
+  chest(){[659,880,1109].forEach((f,i)=>tone(f,0.08,'square',0.09,i*0.06));},
+  idol(){[659,880,1109,1319,1760].forEach((f,i)=>tone(f,0.08,'square',0.09,i*0.055));},
+  bubble(){tone(420,0.09,'triangle',0.1,0,900);},
+  grab(){tone(320,0.22,'sawtooth',0.11,0,70);tone(90,0.2,'square',0.08,0.03);},
+  tick(){tone(880,0.035,'square',0.09);},
+  noTick(){tone(220,0.04,'square',0.05);},
+  escape(){[660,880,1175].forEach((f,i)=>tone(f,0.07,'square',0.09,i*0.05));},
+  hit(){tone(120,0.22,'sawtooth',0.12,0,45);tone(58,0.26,'square',0.1,0.02);},
+  warn(){tone(1245,0.05,'square',0.08);tone(1245,0.05,'square',0.08,0.11);},
+  sweep(){tone(180,0.3,'sawtooth',0.07,0,560);},
+  air(){tone(1568,0.045,'square',0.07);},
+  depth(){[392,523,659,784].forEach((f,i)=>tone(f,0.09,'square',0.09,i*0.08));},
+  start(){[523,659,784,1047].forEach((f,i)=>tone(f,0.08,'square',0.09,i*0.07));},
+  over(){[330,262,196,131].forEach((f,i)=>tone(f,0.22,'triangle',0.11,i*0.2));},
+};
+
+/* ---------- шрифт 3x5 ---------- */
+const FONT={
+'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111',
+'4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001010010010',
+'8':'111101111101111','9':'111101111001111',
+'A':'010101111101101','B':'110101110101110','C':'011100100100011','D':'110101101101110',
+'E':'111100110100111','F':'111100110100100','G':'011100101101011','H':'101101111101101',
+'I':'111010010010111','J':'001001001101010','K':'101101110101101','L':'100100100100111',
+'M':'101111111101101','N':'110101101101101','O':'111101101101111','P':'111101111100100',
+'Q':'111101101111001','R':'110101110101101','S':'011100010001110','T':'111010010010010',
+'U':'101101101101111','V':'101101101010010','W':'101101111111101','X':'101101010101101',
+'Y':'101101010010010','Z':'111001010100111',
+' ':'000000000000000','!':'010010010000010','.':'000000000000010','-':'000000111000000',
+':':'000010000010000','/':'001001010100100','+':'000010111010000',
+};
+function text(str,x,y,s,c){
+  s=s||1;c=c||INK;CX.fillStyle=c;
+  let cx=x;
+  for(const ch of String(str).toUpperCase()){
+    const g=FONT[ch];
+    if(g){
+      for(let r=0;r<5;r++)for(let col=0;col<3;col++)
+        if(g[r*3+col]==='1')CX.fillRect(cx+col*s,y+r*s,s,s);
+    }
+    cx+=4*s;
+  }
+}
+function textW(str,s){s=s||1;return String(str).length*4*s-s;}
+function ctext(str,y,s,c){text(str,(W-textW(str,s))/2|0,y,s,c);}
+function px(x,y,w,h,c){CX.fillStyle=c||INK;CX.fillRect(x|0,y|0,w,h);}
+function lineThick(x0,y0,x1,y1,t,c){
+  t=t||1;c=c||INK;
+  const dx=x1-x0,dy=y1-y0,n=Math.max(Math.abs(dx),Math.abs(dy),1);
+  for(let i=0;i<=n;i++){
+    const x=x0+dx*i/n,y=y0+dy*i/n;
+    CX.fillStyle=c;CX.fillRect((x-t/2)|0,(y-t/2)|0,t,t);
+  }
+}
+
+/* ---------- состояние ---------- */
+let state='title';       // title | play | dying | over
+let t=0,shake=0;
+let score=0,best=+(localStorage.getItem('oc22v2_best')||0),lives=3,depth=1;
+let air=100,airWarnT=0,msg='',msgT=0,newBest=false,overT=0;
+let treasures=[],crabs=[],bubbles=[],parts=[];
+let bubbleT=3;
+const OCT={x:W/2,y:16,st:'idle',stT:0,blink:0,shakeT:0};
+const D={x:W/2,y:SEABED-8,face:1,kick:0};
+let grab=null;           // {i,prog,need,timer,last,holdY}
+const sides={L:false,R:false};
+let tents=[];
+
+const zones=[-70,-50,-30,-10,10,30,50,70];
+function mkTents(){
+  tents=[];
+  for(let i=0;i<8;i++){
+    tents.push({
+      bx:OCT.x+zones[i]*0.16, by:OCT.y+6,
+      len:84+Math.abs(zones[i])*0.55+(i%3)*4,
+      tilt:zones[i]/100,
+      amp:0.34+((i*29)%23)/23*0.3,
+      sp:0.75+((i*17)%13)/13*0.55,
+      ph:(i*53%628)/100,
+      pokeT:-1,
+      tipX:0,tipY:0,
+    });
+  }
+}
+function tentAngle(T,k){
+  // k=0..2 сегмент; общий свинг + покачивание
+  let a=T.tilt+Math.sin(t*T.sp*spdMul+T.ph)*T.amp;
+  if(OCT.st==='sweep')a+=sweepCur*0.5*(0.7+0.3*k);
+  if(OCT.st==='warn')a+=Math.sin(t*22)*0.05;
+  return a*(0.8+0.15*k);
+}
+function tentPts(T){
+  let x=T.bx,y=T.by;
+  const pts=[{x,y}];
+  for(let k=0;k<3;k++){
+    const a=tentAngle(T,k);
+    x+=Math.sin(a)*T.len/3;
+    y+=Math.cos(a)*T.len/3;
+    pts.push({x,y});
+  }
+  if(T.pokeT>=0){
+    // выпад: вся рука тянется к водолазу
+    const pr=T.pokeT<0.5?T.pokeT/0.5:Math.max(0,1-(T.pokeT-0.5)/0.55);
+    const e=pr*pr*(3-2*pr);
+    for(let k=1;k<4;k++){
+      const ek=e*k/3;
+      pts[k].x+=(D.x-pts[k].x)*ek;
+      pts[k].y+=(SEABED-12-pts[k].y)*ek;
+    }
+  }
+  return pts;
+}
+function updTips(){
+  for(let i=0;i<8;i++){
+    const T=tents[i];
+    const pts=tentPts(T);
+    T.tipX=pts[3].x;T.tipY=pts[3].y;
+  }
+}
+let spdMul=1,sweepDir=1,sweepCur=0,sweepT=9,pokeT=6;
+
+function spawnTreasures(){
+  treasures=[];
+  const n=5+Math.min(depth,4);
+  for(let i=0;i<n;i++){
+    const r=Math.random();
+    const type=r<0.5?'coin':r<0.8?'amphora':'chest';
+    treasures.push({x:10+Math.random()*(W-20),y:SEABED-3,type,tw:Math.random()*6.28});
+  }
+  if(depth%3===0)treasures.push({x:W/2+(Math.random()<0.5?-24:24),y:SEABED-4,type:'idol',tw:0});
+}
+function spawnCrabs(){
+  crabs=[];
+  const n=Math.min(1+(depth>>1),3);
+  for(let i=0;i<n;i++){
+    crabs.push({x:20+Math.random()*(W-40),vx:(Math.random()<0.5?-1:1)*(16+depth*5),ph:Math.random()*6.28,pause:0});
+  }
+}
+function resetGame(){
+  score=0;lives=3;depth=1;air=100;msg='';msgT=0;newBest=false;
+  bubbles=[];parts=[];grab=null;bubbleT=3;
+  OCT.st='idle';OCT.stT=0;sweepT=9;pokeT=6;spdMul=1;
+  D.x=W/2;D.y=SEABED-8;D.face=1;
+  mkTents();spawnTreasures();spawnCrabs();
+}
+function burst(x,y,n,c,spd){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.28,v=(spd||40)*(0.4+Math.random());
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-20,life:0.5+Math.random()*0.4,c:c||INK});
+  }
+}
+function startGame(){resetGame();state='play';SFX.start();}
+
+/* ---------- ввод ---------- */
+function press(side){
+  ensureAudio();
+  sides[side]=true;
+  if(state==='title'){startGame();return;}
+  if(state==='over'){if(overT>0.7)state='title';return;}
+  if(state!=='play')return;
+  // борьба при захвате: чередовать кнопки
+  if(grab){
+    if(side!==grab.last){
+      grab.prog++;grab.last=side;
+      SFX.tick();
+      burst(D.x,D.y-4,2,MID,30);
+      if(grab.prog>=grab.need)doEscape();
+    }else{
+      SFX.noTick();shake=Math.max(shake,0.08);
+    }
+  }
+}
+function release(side){sides[side]=false;}
+function doEscape(){
+  score+=20;msg='ESCAPED +20';msgT=1.1;
+  SFX.escape();
+  grab=null;
+  D.y=SEABED-8;
+  D.inv=2.0;
+  OCT.st='stun';OCT.stT=1.3;
+  burst(D.x,D.y,10,INK,70);
+}
+function hitD(){
+  if(D.inv>0||grab)return;
+  lives--;shake=0.4;SFX.hit();
+  burst(D.x,D.y,12,INK,70);
+  if(lives<=0){state='dying';D.deadT=0;SFX.over();}
+  else{D.inv=2.4;D.x=W/2;D.y=SEABED-8;}
+}
+
+const btnL=document.getElementById('btnL'),btnR=document.getElementById('btnR');
+const sndsw=document.getElementById('sndsw'),screenEl=document.getElementById('screen');
+function setSndUI(){sndsw.classList.toggle('on',sndOn);}
+setSndUI();
+sndsw.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();
+  sndOn=!sndOn;localStorage.setItem('oc22_sound',sndOn?'1':'0');setSndUI();
+  if(sndOn){ensureAudio();SFX.coin();}});
+
+function bindBtn(el,side){
+  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+    el.classList.add('down');press(side);});
+  const up=e=>{el.classList.remove('down');release(side);};
+  el.addEventListener('pointerup',up);
+  el.addEventListener('pointercancel',up);
+  el.addEventListener('pointerleave',up);
+}
+bindBtn(btnL,'L');bindBtn(btnR,'R');
+
+const ptrSide=new Map();
+screenEl.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  const r=screenEl.getBoundingClientRect();
+  const side=(e.clientX-r.left)<r.width/2?'L':'R';
+  ptrSide.set(e.pointerId,side);
+  (side==='L'?btnL:btnR).classList.add('down');
+  press(side);
+});
+function ptrUp(e){
+  const side=ptrSide.get(e.pointerId);
+  if(side){
+    ptrSide.delete(e.pointerId);
+    (side==='L'?btnL:btnR).classList.remove('down');
+    release(side);
+  }
+}
+window.addEventListener('pointerup',ptrUp);
+window.addEventListener('pointercancel',ptrUp);
+
+const keySide={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R'};
+window.addEventListener('keydown',e=>{
+  const s=keySide[e.code];
+  if(s||e.code==='Space'||e.code==='Enter'){
+    e.preventDefault();
+    if(e.repeat)return;
+    const side=s||(state==='play'?'L':'R');
+    (side==='L'?btnL:btnR).classList.add('down');
+    press(side);
+  }
+});
+window.addEventListener('keyup',e=>{
+  const s=keySide[e.code];
+  if(s){(s==='L'?btnL:btnR).classList.remove('down');release(s);}
+});
+window.addEventListener('blur',()=>{sides.L=sides.R=false;
+  btnL.classList.remove('down');btnR.classList.remove('down');
+  if(grab){grab=null;D.y=SEABED-8;}});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+/* ---------- логика ---------- */
+function updOcto(dt){
+  OCT.blink-=dt;
+  if(OCT.blink<-3-Math.random()*3)OCT.blink=0.18;
+  OCT.stT-=dt;
+  if(OCT.st==='warn'&&OCT.stT<=0){OCT.st='sweep';OCT.stT=1.7;SFX.sweep();}
+  else if(OCT.st==='sweep'){
+    const pr=1-Math.max(0,OCT.stT)/1.7;
+    sweepCur=Math.sin(pr*Math.PI)*0.55*sweepDir;
+    if(OCT.stT<=0){OCT.st='idle';sweepCur=0;sweepT=Math.max(3,8+Math.random()*7-depth*0.4);}
+  }
+  else if(OCT.st==='stun'&&OCT.stT<=0)OCT.st='idle';
+  else if(OCT.st==='idle'){
+    if(depth>=2){
+      pokeT-=dt;
+      if(pokeT<=0&&!grab){
+        pokeT=6+Math.random()*6-depth*0.3;
+        // выбрать щупальце terdekatое по X к водолазу
+        let bi=0,bd=1e9;
+        for(let i=0;i<8;i++){const d=Math.abs(tents[i].tipX-D.x);if(d<bd){bd=d;bi=i;}}
+        tents[bi].pokeT=0;tents[bi].pokeDir=1;
+        SFX.warn();
+      }
+    }
+    sweepT-=dt;
+    if(sweepT<=0&&!grab){
+      OCT.st='warn';OCT.stT=0.9;OCT.shakeT=0.9;
+      sweepDir=D.x>OCT.x?-1:1;
+      SFX.warn();
+    }
+  }
+  // выпад щупальцев
+  for(const T of tents){
+    if(T.pokeT>=0){
+      T.pokeT+=dt;
+      if(T.pokeT>1.05)T.pokeT=-1;
+    }
+  }
+}
+function updDiver(dt){
+  if(grab)return;
+  const mv=(sides.R?1:0)-(sides.L?1:0);
+  D.x+=mv*62*dt;
+  D.x=Math.max(7,Math.min(W-7,D.x));
+  if(mv)D.face=mv;
+  D.kick+=dt*(4+Math.abs(mv)*8);
+  D.y=SEABED-8+Math.sin(t*2.2)*1.5;
+  if(D.inv>0)D.inv-=dt;
+}
+function updGrab(dt){
+  if(!grab)return;
+  const T=tents[grab.i];
+  // тянуть водолаза к кончику и выше
+  const targetY=Math.min(D.y+0,T.tipY+6);
+  D.x+=(T.tipX-D.x)*Math.min(1,dt*8);
+  D.y+=(targetY-D.y)*Math.min(1,dt*6)-6*dt;
+  grab.timer-=dt;
+  const rush=grab.timer<1.4;
+  if(rush)D.y-=16*dt;
+  if(D.y<OCT.y+16||grab.timer<=0){
+    grab=null;
+    hitD();
+    if(state==='play'){D.y=SEABED-8;D.inv=2.4;}
+  }
+}
+function updTreasures(dt){
+  for(let i=treasures.length-1;i>=0;i--){
+    const tr=treasures[i];
+    tr.tw+=dt;
+    if(Math.abs(tr.x-D.x)<7&&D.y>SEABED-22){
+      treasures.splice(i,1);
+      if(tr.type==='coin'){score+=10;SFX.coin();}
+      else if(tr.type==='amphora'){score+=25;SFX.coin();}
+      else if(tr.type==='chest'){score+=50;SFX.chest();}
+      else{score+=100;SFX.idol();msg='IDOL +100';msgT=1.2;}
+      burst(tr.x,tr.y-2,6,MID,40);
+    }
+  }
+  if(treasures.length===0&&state==='play'){
+    depth++;
+    score+=20*depth;
+    msg='DEPTH '+depth+' +'+(20*depth);msgT=1.6;
+    SFX.depth();
+    spdMul=1+0.07*(depth-1);
+    spawnTreasures();spawnCrabs();
+    air=Math.min(100,air+25);
+    OCT.st='idle';sweepT=7;pokeT=5;
+    for(const T of tents)T.pokeT=-1;
+  }
+}
+function updCrabs(dt){
+  for(const c of crabs){
+    if(c.pause>0){c.pause-=dt;continue;}
+    c.x+=c.vx*dt*spdMul;
+    c.ph+=dt*10;
+    if(c.x<8||c.x>W-8){c.vx*=-1;c.x=Math.max(8,Math.min(W-8,c.x));}
+    if(Math.random()<dt*0.25)c.pause=0.4+Math.random()*0.8;
+    if(Math.abs(c.x-D.x)<8&&D.y>SEABED-20&&!grab)hitD();
+  }
+}
+function updBubbles(dt){
+  bubbleT-=dt;
+  if(bubbleT<=0&&bubbles.length<2){
+    bubbleT=4+Math.random()*3;
+    bubbles.push({x:12+Math.random()*(W-24),y:SEABED-4,ph:Math.random()*6.28});
+    SFX.bubble();
+  }
+  for(let i=bubbles.length-1;i>=0;i--){
+    const b=bubbles[i];
+    b.y-=13*dt;
+    b.x+=Math.sin(t*3+b.ph)*6*dt;
+    if(b.y<14){bubbles.splice(i,1);continue;}
+    if(Math.hypot(b.x-D.x,b.y-D.y)<8&&!grab){
+      bubbles.splice(i,1);
+      air=Math.min(100,air+35);
+      SFX.bubble();
+      burst(b.x,b.y,4,MID,25);
+    }
+  }
+  // воздух
+  if(state==='play'){
+    air-=(3.0+depth*0.15)*dt;
+    if(air<25){
+      airWarnT-=dt;
+      if(airWarnT<=0){airWarnT=1;SFX.air();}
+    }
+    if(air<=0){
+      air=45;msg='NO AIR!';msgT=1.3;
+      hitD();
+    }
+  }
+}
+function updParts(dt){
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=40*dt;p.life-=dt;
+    if(p.life<=0)parts.splice(i,1);
+  }
+  // фоновые пузырьки от Ventil
+  if(Math.random()<dt*1.4){
+    const vx=[18,58,102,142][(t*0.7|0)%4];
+    parts.push({x:vx+Math.random()*6-3,y:SEABED-2,vx:0,vy:-14,life:1.6,c:MID,bg:1});
+  }
+}
+
+function update(dt){
+  t+=dt;
+  if(shake>0)shake-=dt;
+  if(msgT>0)msgT-=dt;
+  updParts(dt);
+
+  if(state==='title'){
+    // демо: водолаз плавает туда-сюда
+    D.x=W/2+Math.sin(t*0.9)*52;
+    D.face=Math.cos(t*0.9)>0?1:-1;
+    D.y=SEABED-8+Math.sin(t*2)*2;
+    D.kick+=dt*6;
+    OCT.x=W/2;
+    updOcto(dt);updTips();
+    return;
+  }
+  if(state==='over'){overT+=dt;return;}
+  if(state==='dying'){
+    D.deadT+=dt;
+    D.y-=22*dt;
+    if(Math.random()<dt*8)parts.push({x:D.x+Math.random()*6-3,y:D.y,vx:0,vy:-24,life:1,c:MID,bg:1});
+    if(D.deadT>1.5){
+      state='over';overT=0;
+      newBest=score>best;
+      if(newBest){best=score;localStorage.setItem('oc22v2_best',best);}
+    }
+    return;
+  }
+  updOcto(dt);
+  updTips();
+  updDiver(dt);
+  updGrab(dt);
+  updTreasures(dt);
+  updCrabs(dt);
+  updBubbles(dt);
+  // захват щупальцем
+  if(!grab&&D.inv<=0&&OCT.st!=='stun'){
+    for(let i=0;i<8;i++){
+      const T=tents[i];
+      if(Math.hypot(T.tipX-D.x,T.tipY-D.y)<7){
+        grab={i,prog:0,need:5,timer:4,last:''};
+        SFX.grab();shake=0.3;
+        break;
+      }
+    }
+  }
+}
+
+/* ---------- отрисовка ---------- */
+function drawFloor(){
+  px(0,SEABED,W,H-SEABED,INK);
+  for(let x=0;x<W;x+=9){
+    const h=1+((x*7)%3);
+    px(x,SEABED-h,6,h,INK);
+  }
+  px(6,SEABED-1,2,1,LIGHT);px(74,SEABED-2,2,1,LIGHT);px(131,SEABED-1,2,1,LIGHT);
+}
+function drawOcto(){
+  const ox=OCT.x+(OCT.shakeT>0?(Math.random()-0.5)*2:0);
+  if(OCT.shakeT>0)OCT.shakeT-=1/60;
+  const stunned=OCT.st==='stun';
+  const c=stunned?MID:INK;
+  // щупальца
+  for(let i=0;i<8;i++){
+    const T=tents[i];
+    if(stunned){
+      let x=ox+zones[i]*0.1,y=OCT.y+4;
+      for(let k=0;k<3;k++){
+        const a=zones[i]*0.01;
+        const nx=x+Math.sin(a)*T.len*0.15,ny=y+Math.cos(a)*T.len*0.15;
+        lineThick(x,y,nx,ny,2,MID);
+        x=nx;y=ny;
+      }
+      continue;
+    }
+    const pts=tentPts(T);
+    for(let k=0;k<3;k++)lineThick(pts[k].x,pts[k].y,pts[k+1].x,pts[k+1].y,2,INK);
+    px(pts[3].x-1,pts[3].y-1,3,3,INK); // кончик-присоска
+  }
+  // голова
+  px(ox-6,OCT.y-8,12,2,c);
+  px(ox-9,OCT.y-6,18,5,c);
+  px(ox-11,OCT.y-1,22,7,c);
+  px(ox-9,OCT.y+6,18,2,c);
+  // глаза
+  if(OCT.blink>0||stunned){
+    px(ox-7,OCT.y-1,4,1,LIGHT);px(ox+3,OCT.y-1,4,1,LIGHT);
+  }else{
+    px(ox-7,OCT.y-3,4,4,LIGHT);px(ox+3,OCT.y-3,4,4,LIGHT);
+    const pd=D.x>ox?1:(D.x<ox?-1:0);
+    px(ox-6+pd,OCT.y-2,2,2,INK);px(ox+4+pd,OCT.y-2,2,2,INK);
+  }
+  // брови при атаке
+  if(OCT.st==='warn'||OCT.st==='sweep'){
+    px(ox-8,OCT.y-5,5,1,INK);px(ox+3,OCT.y-5,5,1,INK);
+  }
+  px(ox-2,OCT.y+4,4,1,MID); // рот
+  if(OCT.st==='warn'&&(t*8|0)%2===0)text('!',ox-1,OCT.y-16,2,INK);
+}
+function drawDiver(){
+  if(D.inv>0&&(t*8|0)%2===0&&state==='play')return;
+  const x=D.x|0,y=D.y|0,f=D.face;
+  if(state==='dying'){
+    // выдох- пузырьками вверх, перевёрнутый
+    px(x-3,y-2,6,5,INK);
+    px(x-2,y-6,4,4,INK);px(x-1,y-5,2,2,LIGHT);
+    return;
+  }
+  // баллон за спиной
+  px(x-f*6,y-4,2,6,MID);
+  // тело
+  px(x-3,y-2,7,5,INK);
+  // шлем + иллюминатор
+  px(x-3,y-7,6,5,INK);
+  px(x-1+f,y-6,2,2,LIGHT);
+  // шланг
+  px(x-f*5,y-5,2,1,INK);
+  // ласты (гребок)
+  const k=Math.sin(D.kick)>0?1:0;
+  px(x-4,y+3,3,2,INK);px(x+1,y+3,3,2,INK);
+  px(x-5+k,y+4,2,1,INK);px(x+2-k,y+4,2,1,INK);
+  // рука вперёд
+  px(x+f*3,y-1,3,1,INK);
+}
+function drawTreasures(){
+  for(const tr of treasures){
+    const b=Math.sin(tr.tw*2)*0.5;
+    if(tr.type==='coin'){
+      px(tr.x-1,tr.y-2+b,3,3,INK);px(tr.x,tr.y-1+b,1,1,LIGHT);
+    }else if(tr.type==='amphora'){
+      px(tr.x-1,tr.y-5+b,3,5,INK);px(tr.x-2,tr.y-4+b,1,2,INK);px(tr.x+2,tr.y-4+b,1,2,INK);
+      px(tr.x-1,tr.y-6+b,3,1,INK);
+    }else if(tr.type==='chest'){
+      px(tr.x-3,tr.y-4+b,7,4,INK);px(tr.x-3,tr.y-5+b,7,1,MID);
+      px(tr.x-1,tr.y-3+b,2,2,LIGHT);
+    }else{ // идол
+      px(tr.x-2,tr.y-6+b,5,6,INK);px(tr.x-3,tr.y-2+b,7,2,INK);
+      px(tr.x-1,tr.y-5+b,1,1,LIGHT);px(tr.x+1,tr.y-5+b,1,1,LIGHT);
+      if((t*5|0)%2===0){px(tr.x+4,tr.y-8,1,1,INK);px(tr.x-5,tr.y-3,1,1,INK);}
+    }
+  }
+}
+function drawCrabs(){
+  for(const c of crabs){
+    const x=c.x|0,y=SEABED-4;
+    const leg=Math.sin(c.ph)>0?1:0;
+    px(x-3,y,7,3,INK);           // тело
+    px(x-4,y-2,2,2,INK);px(x+3,y-2,2,2,INK); // клешни
+    px(x-5,y-3+leg,1,2,INK);px(x+5,y-3+1-leg,1,2,INK);
+    px(x-2,y-1,1,1,LIGHT);px(x+2,y-1,1,1,LIGHT); // глаза
+    px(x-3,y+3,1,1,INK);px(x+3,y+3,1,1,INK);
+    px(x-1,y+3+leg,1,1,INK);px(x+1,y+3+1-leg,1,1,INK); // лапки
+  }
+}
+function drawBubbles(){
+  for(const b of bubbles){
+    const r=(t*4+b.ph|0)%2;
+    px(b.x-1,b.y-1,3,3,MID);
+    px(b.x,b.y,1,1,LIGHT);
+    if(r)px(b.x+2,b.y-2,1,1,MID);
+  }
+}
+function drawHeart(x,y,on){
+  const c=on?INK:LIGHT;
+  px(x+1,y,1,1,c);px(x+3,y,1,1,c);
+  px(x,y+1,5,2,c);
+  px(x+1,y+3,3,1,c);
+  px(x+2,y+4,1,1,c);
+}
+function drawHUD(){
+  text('D'+depth,3,2,1,INK);
+  // сердца-жизни
+  for(let i=0;i<3;i++)drawHeart(W/2-9+i*7,2,i<lives);
+  const s=String(score).padStart(6,'0');
+  text(s,W-3-textW(s,1),2,1,INK);
+  // воздух
+  text('AIR',3,9,1,air<25&&(t*4|0)%2===0?INK:MID);
+  px(17,9,36,5,MID);
+  px(18,10,34,3,LIGHT);
+  const fw=Math.max(0,Math.round(34*air/100));
+  px(18,10,fw,3,air<25&&((t*4|0)%2===0)?MID:INK);
+  if(grab){
+    // полоска борьбы
+    const bx=Math.max(2,Math.min(W-28,D.x-12))|0,by=Math.max(12,D.y-16)|0;
+    px(bx-1,by-1,26,7,INK);
+    for(let i2=0;i2<grab.need;i2++)
+      px(bx+i2*5,by,4,5,i2<grab.prog?LIGHT:MID);
+    if((t*6|0)%2===0)text('L R!',bx+4,by-8,1,INK);
+  }
+  if(msgT>0&&(t*5|0)%2===0)ctext(msg,52,1,INK);
+}
+function drawBox(x,y,w,h){
+  px(x,y,w,h,LIGHT);
+  CX.strokeStyle=INK;CX.lineWidth=1;
+  CX.strokeRect(x+0.5,y+0.5,w-1,h-1);
+}
+function draw(){
+  CX.save();
+  if(shake>0)CX.translate((Math.random()-0.5)*3|0,(Math.random()-0.5)*3|0);
+  px(-4,-4,W+8,H+8,BG);
+  // фоновые пузырьки
+  for(const p of parts)if(p.bg)px(p.x,p.y,1,1,MID);
+  drawFloor();
+  drawTreasures();
+  drawCrabs();
+  drawBubbles();
+  drawOcto();
+  drawDiver();
+  for(const p of parts)if(!p.bg)px(p.x,p.y,p.life>0.3?2:1,1,p.c);
+  if(state==='title'){
+    ctext('OCTOPUS-22 II',14,2,INK);
+    ctext('OCEAN MYSTERY',30,1,MID);
+    ctext('HE HID THE TREASURE',74,1,INK);
+    ctext('FIND IT FIRST',82,1,INK);
+    if((t*2|0)%2===0)ctext('PRESS START',94,1,INK);
+    const bs='BEST '+String(best).padStart(6,'0');
+    text(bs,W-3-textW(bs,1),2,1,MID);
+    text('L/R MOVE',3,2,1,MID);
+  }else{
+    drawHUD();
+    if(state==='over'){
+      drawBox(14,36,W-28,56);
+      ctext('GAME OVER',42,2,INK);
+      ctext('SCORE '+String(score).padStart(6,'0'),60,1,INK);
+      ctext('BEST  '+String(best).padStart(6,'0'),70,1,INK);
+      if(newBest&&(t*3|0)%2===0)ctext('NEW RECORD!',80,1,INK);
+      else if(overT>0.7&&(t*2|0)%2===0)ctext('PRESS START',82,1,INK);
+    }
+  }
+  CX.restore();
+}
+
+/* ---------- цикл ---------- */
+mkTents();
+let last=performance.now();
+function frame(now){
+  let dt=(now-last)/1000;last=now;
+  if(dt>0.05)dt=0.05;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

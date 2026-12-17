@@ -11,8 +11,8 @@ PORT="${PORT:-8082}"
 MODEL="${MODEL:-qwen27-q4}"
 DRAFT="${DRAFT:-/models/qwen27-q4/Qwen3.8-27B-DFlash2-Q4_K_M.gguf}"
 ALIAS="${ALIAS:-qwen3.8-27b}"
-CTX="${CTX:-262144}"       # 256K per session (model native); lower with CTX= to save KV
-SESSIONS="${SESSIONS:-2}"  # lets OpenCode overlap a small side request
+CTX="${CTX:-262144}"       # preserve the full native context window
+SESSIONS="${SESSIONS:-1}"  # prioritize one generation; set 2 for overlapping requests
 THINK="${THINK:-off}"      # fastest: no reasoning tokens
 DFLASH="${DFLASH:-1}"      # 1 = DFlash2 speculative decoding
 LOG="${LOG:-$ROOT/logs/gufo-server.log}"
