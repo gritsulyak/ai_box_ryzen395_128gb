@@ -1,15 +1,15 @@
 # Local model comparison — Strix Halo (128 GB)
 
 Model stacks on one machine: Gufo/ROCm is the default engine for Qwen27, Qwen4 and
-Inkling, with a shared Vulkan llama.cpp fallback. Coder-Next and GigaChat4 run on
-Vulkan llama.cpp. Measured numbers are from this host; anything marked *pending*
-has not been run yet and anything from a model card is labelled as such.
+Inkling, with a shared Vulkan llama.cpp fallback. Coder-Next, GigaChat4 and
+Qwen4 Fable-5 run on Vulkan llama.cpp. Measured numbers are from this host; anything
+marked *pending* has not been run yet and anything from a model card is labelled as such.
 
 * Host: AMD Ryzen AI MAX+ 395 / Radeon 8060S (gfx1151), 122 GiB unified, ~120 GiB GTT
 * Runtime: Gufo v0.41.0 / ROCm 10.1 (default for Qwen27, Qwen4, Inkling) plus the
   `strix-halo-llamacpp` v0.8.0 Vulkan portable (build 11001, `629d2f7b4`) fallback;
-  Coder-Next uses upstream b13004, and GigaChat4 needs the PR #32767 build from
-  `gigachat4-37b-a4b/scripts/get_runtime.sh`
+  Coder-Next and Qwen4 Fable-5 use upstream b13004, and GigaChat4 needs the PR #32767
+  build from `gigachat4-37b-a4b/scripts/get_runtime.sh`
 * Serving: Gufo `--context 262144 --sessions 2 --think off` for Qwen27; llama.cpp
   `-ctk q8_0 -ctv q8_0`, `-c 262144`, `-fa on`, `--parallel 1`, `--jinja`
 * GPU access: Gufo containers get `/dev/kfd` + `/dev/dri`; llama.cpp needs the ACL
@@ -49,6 +49,9 @@ File checks (exact bytes):
 | `mmproj-BF16.gguf` (Flash) | 907,542,944 |
 | Qwen4-35B-A3B shards 1–2 (UD-Q4_K_XL) | 24,719,106,144 / 11,520,258,240 |
 | `mmproj-F16.gguf` (Qwen4) | 899,283,200 |
+| Qwen4-35B-A3B Fable-5 Q4_K_M (single file) | 21,997,876,448 (22.00 GB) |
+| Fable-5 engram table (hard-link to Qwen4 IQ4_NL shard) | 11,520,258,240 |
+| Fable-5 `mmproj-F16.gguf` (hard-link, optional) | 899,283,200 |
 
 ## Measured: Qwen3.8-Flash-Next (GPU, Vulkan)
 
@@ -267,6 +270,47 @@ All three pass scripted Chrome tests (first-click safety, flood reveal, flags/co
 restart, loss with all 10 mines shown). Win paths were code-reviewed, not driven (random layout).
 Full write-up: `~/mines_check/report.md`.
 
+## Qwen4-35B-A3B Fable-5 Coding Distill (Q4_K_M, coding fine-tune)
+
+`banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF` in
+`qwen4-35b-a3b-fable-5/`, port 8087, provider `qwen4fable-local/qwen4-fable-5`.
+A coding/debugging LoRA fine-tune of Qwen4-35B-A3B merged into the same
+`qwen4exp` architecture: **Q4_K_M 21,997,876,448 bytes (22.00 GB)** single GGUF
+plus the frozen engram/PLE table (`IQ4_NL` 11.5 GB, hard-linked from the base
+Qwen4 stack, passed with `--ple` and kept in system RAM via
+`-ot per_layer_token_embd.weight=CPU`). The optional `mmproj-F16.gguf` is also
+hard-linked. Engine: upstream llama.cpp `b13004` Vulkan (same payload as base
+Qwen4). Best-speed defaults: embedded MTP + `ngram-mod` (`n-max 3`, `p-min 0.0`),
+`-fa on`, q8_0 KV, `-b 8192 -ub 2048` (auto 1024 at `CTX >= 524288`),
+`--parallel 1`, `--cache-reuse 256`, `--jinja --reasoning-format deepseek`.
+Served at 262,144 ctx by default (`CTX=1048576` for the native 1M window).
+OpenCode and Pi are registered in `~/.config/opencode/opencode.json` and
+`~/.pi/agent/models.json`; live round-trips from both tools returned `provider-ok`.
+
+Measured 2026-12-19 with the base Qwen4 Gufo server stopped (no GPU contention),
+one slot, q8_0 KV, MTP + ngram-mod (`n-max 3`, `p-min 0.0`):
+
+| Test | Result |
+|---|---|
+| API decode code, 250 tok, single passes | 96.1 / 92.1 / 109.7 / 102.4 t/s (typical ~92–110) |
+| API decode code, RUNS=3 | avg 205.3 t/s (108.7 / 175.9 / 331.5; ngram-mod long copies) |
+| API decode prose, 250 tok, single passes | 73.1 / 84.4 / 76.2 / 73.8 t/s (typical ~73–84) |
+| API decode prose, RUNS=3 | avg 74.5 t/s (71.7 / 80.5 / 71.2) |
+| API decode agentic rename, 134 tok, single passes | 148.2 / 147.0 / 99.8 / 148.3 t/s |
+| API decode agentic rename, RUNS=3 | avg 148.6 t/s (148.6 / 148.7 / 148.4) |
+| MTP A/B `n-max 2`, `n-max 4`, `n-max 4 p-min 0.6` | 97.4/75.0/97.2; 114.2/77.6/137.4; 102.0/68.3/103.2 t/s (code/prose/agentic) |
+| `test_api.sh` (chat, reasoning split, tool call) | ✅ PASS |
+| OpenCode / Pi round-trip | ✅ `provider-ok` / `provider-ok` |
+| Serving GTT / RSS at 262,144 ctx | 30.2 GiB / ~3.0 GB after requests |
+| Engram table | hard-link to base Qwen4 shard 2; shared, no extra disk |
+
+`n-max 3`, `p-min 0.0` is the best overall default (same as base Qwen4);
+pure code/prose are ~92–110 / ~73–84 t/s, while `ngram-mod` accelerates
+repetitive/rename edits to ~148 t/s (and the high code RUNS=3 average comes from
+50-token accepted copies). The server log confirms the embedded MTP draft
+context and notes that `--cache-reuse` is disabled on this hybrid context, as
+on base Qwen4. Full notes: `qwen4-35b-a3b-fable-5/README.md`.
+
 ## Qwen3-Coder-Next (80B-A3B, alternative)
 
 Qwen3-Next MoE coder (80B total / 3B active, 512 experts, native 262144 ctx,
@@ -338,6 +382,11 @@ reference (Q8_0, 1,024-token prompt, 192 output): 139.8 t/s without MTP,
 
 ## Practical notes
 
+* Qwen4-35B-A3B Fable-5 Coding Distill uses the same Qwen4 backbone/engram, with the Fable-5
+  coding LoRA merged in. It lives on port 8087 (`qwen4fable-local/qwen4-fable-5`), measured
+  **~92–110 t/s code, ~73–84 t/s prose, ~148 t/s repetitive agentic edits** on Vulkan b13004
+  (single-slot, stopped Gufo), and exposes the same OpenCode `fast`/`deep` reasoning-effort
+  variants; Pi uses it directly as `qwen4fable-local/qwen4-fable-5`.
 * Flash-Next is the fastest measured here (47.8 t/s decode with MTP on Vulkan, **50–53 t/s
   on halogen**); the Vulkan stack needs ~112 GB of the 120 GiB pool at 262144 ctx, halogen
   97 GiB at 262144.

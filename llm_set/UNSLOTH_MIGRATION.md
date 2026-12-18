@@ -1,6 +1,6 @@
 # Unsloth quantization report & migration plan
 
-Scope: the 8 models managed by `control.py`. Goal: move remaining models onto
+Scope: the 9 models managed by `control.py`. Goal: move remaining models onto
 Unsloth dynamic (`UD-*`) quants to improve decode speed **without losing
 quality**. This host is decode-bandwidth-bound on the 256-bit LPDDR5X bus, so
 tokens/s ≈ 1 / (bytes streamed per token); Unsloth's looped layer reordering
@@ -18,8 +18,11 @@ buys quality-per-byte, which is exactly the lever this box can exploit.
 | inkling-2-mini | 8084 | Gufo | UD-Q4_K_XL | unsloth | ✅ | — |
 | qwen3-coder-next | 8085 | llama.cpp b13004 Vulkan | UD-Q4_K_XL | unsloth | ✅ | 51.8 t/s |
 | gigachat4-37b-a4b | 8086 | llama.cpp PR #32767 Vulkan | **Q4_K_M** | ai-sage | ❌ | 80.3 / 59.3 / 95.8 t/s |
+| qwen4-35b-a3b-fable-5 | 8087 | llama.cpp b13004 Vulkan | Q4_K_M (Fable-5 coding distill) | banyohavlusu23 | n/a (fine-tune) | ~92–110 code / ~73–84 prose / ~148 edit t/s (MTP+ngram) |
 
-6 of 8 are already on Unsloth. Only **Ornith** and **GigaChat4** are not.
+6 of the 8 base-model stacks are already on Unsloth. Only **Ornith** and
+**GigaChat4** are not; the Fable-5 stack is a Q4_K_M fine-tune (no Unsloth
+variant published).
 
 ## Ornith-1.5-122B → Unsloth (actionable)
 

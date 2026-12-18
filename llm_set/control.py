@@ -6,7 +6,7 @@
   ./control.py start NAME   start one model (waits for health), then exit
   ./control.py stop NAME    stop one model, then exit
 
-NAME = model folder name, model name, or its number (1..8).  Env: REFRESH=seconds (default 2).
+NAME = model folder name, model name, or its number (1..9).  Env: REFRESH=seconds (default 2).
 """
 import curses
 import glob
@@ -35,6 +35,7 @@ MODELS = [
     ("inkling-2-mini",              "Inkling-2-Mini",               8084, "gufo-inkling"),
     ("qwen3-coder-next",            "Qwen3-Coder-Next",             8085, ""),
     ("gigachat4-37b-a4b",           "GigaChat4-37B-A4B",            8086, ""),
+    ("qwen4-35b-a3b-fable-5",       "Qwen4-35B-A3B Fable-5",        8087, ""),
 ]
 
 # Old names kept as aliases so existing commands keep working.
@@ -55,6 +56,12 @@ ALIASES = {
     "gigachat4": "gigachat4-37b-a4b",
     "gigachat4_37b_a4b": "gigachat4-37b-a4b",
     "gigachat": "gigachat4-37b-a4b",
+    "qwen4_fable_5": "qwen4-35b-a3b-fable-5",
+    "qwen4_fable5": "qwen4-35b-a3b-fable-5",
+    "qwen4-fable-5": "qwen4-35b-a3b-fable-5",
+    "fable5": "qwen4-35b-a3b-fable-5",
+    "fable_5": "qwen4-35b-a3b-fable-5",
+    "qwen4fable": "qwen4-35b-a3b-fable-5",
 }
 
 
