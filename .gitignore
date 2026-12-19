@@ -48,3 +48,6 @@ Thumbs.db
 *.safetensors
 *.onnx
 *.hgn
+
+# Runtime context size state
+llm_set/*/.ctx
