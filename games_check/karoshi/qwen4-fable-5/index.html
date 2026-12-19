@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Karoshi 2026</title>
+<style>
+  html,body{margin:0;padding:0;background:#0a0a12;overflow:hidden;height:100%;
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eee;
+    touch-action:none;-webkit-user-select:none;user-select:none;}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  canvas{display:block;image-rendering:pixelated;background:#101018;}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;background:rgba(8,8,16,.92);z-index:10;padding:16px;box-sizing:border-box;text-align:center;}
+  .hidden{display:none!important;}
+  h1{font-size:clamp(28px,8vw,64px);letter-spacing:6px;margin:0 0 4px;color:#ff3344;
+    text-shadow:0 0 24px rgba(255,51,68,.6);}
+  .sub{opacity:.7;margin-bottom:18px;font-size:14px;}
+  button{background:#1b1b2b;color:#eee;border:2px solid #ff3344;padding:12px 28px;font-size:18px;
+    border-radius:8px;margin:6px;cursor:pointer;min-width:200px;}
+  button:active{background:#ff3344;}
+  #charPick{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0;}
+  .charOpt{border:2px solid #333;border-radius:10px;padding:8px;cursor:pointer;background:#14141f;}
+  .charOpt.sel{border-color:#ff3344;box-shadow:0 0 14px rgba(255,51,68,.5);}
+  .charOpt canvas{display:block;}
+  .optLabel{font-size:12px;opacity:.8;margin-top:4px;}
+  #levelGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:420px;margin:10px auto;}
+  #levelGrid button{min-width:0;width:100%;aspect-ratio:1;padding:0;font-size:20px;}
+  #levelGrid button.locked{opacity:.3;pointer-events:none;}
+  #levelGrid button.done{border-color:#33cc66;}
+  .touch{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;}
+  #btnLeft{left:14px;}#btnRight{left:104px;}#btnJump{right:14px;}
+  .touch button{min-width:76px;min-height:76px;border-radius:50%;opacity:.55;font-size:26px;padding:0;}
+  #deathFlash{position:absolute;inset:0;background:#ff3344;opacity:0;pointer-events:none;z-index:8;transition:opacity .35s;}
+  #counter{position:absolute;top:8px;right:12px;font-size:13px;opacity:.7;z-index:6;}
+  .small{font-size:12px;opacity:.6;max-width:420px;}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game"></canvas></div>
+
+<div id="title" class="screen">
+  <h1>KAROSHI</h1>
+  <div class="sub">2026 Edition — the puzzle game where dying is the objective</div>
+  <div style="font-size:15px;opacity:.85;margin-bottom:6px;">Choose your salaryman</div>
+  <div id="charPick"></div>
+  <button id="btnPlay">▶ PLAY</button>
+  <div class="small">Tap ◀ ▶ to move, ● to jump. Spikes, saws, lasers — every level you must die in the intended way. A parody of Jesse Venbrux's classic series.</div>
+</div>
+
+<div id="levels" class="screen hidden">
+  <div class="sub" style="font-size:20px;">Select a shift</div>
+  <div id="levelGrid"></div>
+  <button id="btnBack">← Back</button>
+  <div class="small">Deaths so far: <span id="totalDeaths">0</span></div>
+</div>
+
+<div id="complete" class="screen hidden">
+  <h1 style="font-size:34px;">SHIFT COMPLETE</h1>
+  <div id="completeMsg" class="sub"></div>
+  <button id="btnNext">Next Level →</button>
+  <button id="btnMenu">Level Select</button>
+</div>
+
+<div class="touch"><button id="btnLeft">◀</button></div>
+<div class="touch"><button id="btnRight">▶</button></div>
+<div class="touch"><button id="btnJump">●</button></div>
+<div id="deathFlash"></div>
+<div id="counter"></div>
+
+<script>
+"use strict";
+/* ================= KAROSHI 2026 =================
+   Puzzle-platformer: the goal of EVERY level is to die.
+   # solid   B button (opens the vertical 'n' gate above it)
+   n gate    ^ v < > saw/spikes (instant death, deadly on contact)
+   D void    L horizontal pulsing laser   J vertical pulsing laser
+==================================================== */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const TILE = 24;
+let COLS = 20, ROWS = 12;
+
+function resize(){
+  const w = window.innerWidth, h = window.innerHeight;
+  canvas.width = Math.max(1,Math.floor(w));
+  canvas.height = Math.max(1,Math.floor(h));
+  canvas._scale = Math.min(w/(COLS*TILE), h/(ROWS*TILE));
+}
+window.addEventListener("resize", resize); resize();
+
+/* ---------- characters ---------- */
+const SKINS = [
+  {name:"Tanaka",  skin:"#f2c9a0", suit:"#222a3d", tie:"#cc2233", hair:"#111"},
+  {name:"Sato",    skin:"#e8b98a", suit:"#1b1b1b", tie:"#ff9900", hair:"#222"},
+  {name:"Kimura",  skin:"#f7d8b8", suit:"#33415c", tie:"#2a7fff", hair:"#000"},
+  {name:"Watanabe",skin:"#c98e63", suit:"#3d2233", tie:"#22cc88", hair:"#1a1a2a"},
+];
+let charIdx = Math.min(SKINS.length-1, Math.max(0, +(localStorage.getItem("k2026_char")||0)));
+
+function drawSalaryman(c, cx, by, s, ch, dead){
+  // cx = center x, by = feet y, s = pixel size
+  const w = s*0.72, h = s*1.35;
+  c.save(); c.translate(cx, by);
+  if(dead) c.rotate(Math.PI/2);
+  c.fillStyle = ch.suit;
+  c.fillRect(-w/2, -h*0.62, w, h*0.36);            // torso
+  c.fillRect(-w/2+2, -h*0.26, w*0.38, h*0.26);    // left leg
+  c.fillRect(w/2-2-w*0.38, -h*0.26, w*0.38, h*0.26); // right leg
+  c.fillStyle = ch.skin;
+  c.beginPath(); c.arc(0,-h*0.78,s*0.26,0,7); c.fill(); // head
+  c.fillStyle = ch.hair;
+  c.beginPath(); c.arc(0,-h*0.78,s*0.26,Math.PI,0); c.fill();
+  c.fillStyle = ch.tie;
+  c.fillRect(-s*0.05,-h*0.6,s*0.1,h*0.22);          // tie
+  c.strokeStyle = "#300"; c.lineWidth = 2;
+  const ey = -h*0.78;
+  for(const ex of dead ? [-s*0.12, s*0.12] : [-s*0.11, s*0.11]){
+    c.beginPath();
+    c.moveTo(ex-2.5,ey-2.5); c.lineTo(ex+2.5,ey+2.5);
+    c.moveTo(ex+2.5,ey-2.5); c.lineTo(ex-2.5,ey+2.5);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/* ---------- title screen: char picker ---------- */
+function buildCharPick(){
+  const box = document.getElementById("charPick");
+  box.innerHTML = "";
+  SKINS.forEach((ch,i)=>{
+    const d = document.createElement("div");
+    d.className = "charOpt" + (i===charIdx?" sel":"");
+    const cv = document.createElement("canvas");
+    cv.width = 56; cv.height = 80;
+    const c2 = cv.getContext("2d");
+    drawSalaryman(c2, 28, 64, 40, ch, false);
+    d.appendChild(cv);
+    const lab = document.createElement("div"); lab.className="optLabel"; lab.textContent=ch.name;
+    d.appendChild(lab);
+    d.onclick = ()=>{ charIdx=i; localStorage.setItem("k2026_char",i); buildCharPick(); };
+    box.appendChild(d);
+  });
+}
+buildCharPick();
+
+/* ---------- levels (all 20x12, bottom row is always solid floor) ---------- */
+const LEVELS = [
+ {name:"1. First Day", hint:"Walk right. The spikes know what you are.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....^^^............",
+  "....................",
+  "####################",
+ ]},
+ {name:"2. Overtime", hint:"Spikes above and below. Squeeze through.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....^^^......^^^....",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....^^^.....^^^.....",
+  "....................",
+  "####################",
+ ]},
+ {name:"3. The Gate", hint:"Buttons open gates. One path stays open.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "..........n.........",
+  "..........n....B....",
+  "..........n.........",
+  "......B............",
+  "....................",
+  "....................",
+  "^^^...^^^...^^^....",
+  "....................",
+  "####################",
+ ]},
+ {name:"4. Saw Corridor", hint:"Saws guard the buttons. Time it... or walk straight in.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "..........n.........",
+  "..........n.........",
+  "..........n...<><>...",
+  "....................",
+  "....................",
+  "....................",
+  "B..^^^..B....^^^....",
+  "####################",
+  "####################",
+ ]},
+ {name:"5. Laser Lunch", hint:"The lasers pulse. One gap is open — find it.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  ".L..L..L..L..L..L...",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "####################",
+ ]},
+ {name:"6. Void", hint:"A chasm. You can jump — but not that far.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "#####..#######...###",
+  "####################",
+ ]},
+ {name:"7. Two Gates", hint:"Buttons on both ends. The gate blocks you either way.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....n.........n.....",
+  "....n.........n.....",
+  "....n.........n.....",
+  "B...............B....",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "####################",
+ ]},
+ {name:"8. Vertical Vision", hint:"A laser sweeps vertically. The gate is safe. Too safe?",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....n........n......",
+  "....n........n......",
+  "....n........n......",
+  "....n........n...J...",
+  "....n........n......",
+  "....................",
+  "....................",
+  "....................",
+  "####################",
+ ]},
+ {name:"9. The Gauntlet", hint:"Everything at once. Choose your death.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....n........n......",
+  "....n........n...<><>",
+  "....n........n......",
+  "B......L......L...J..",
+  "....................",
+  "....................",
+  "^^^........^^^.......",
+  "....................",
+  "####################",
+ ]},
+ {name:"10. CEO", hint:"The final meeting. Die like a boss.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....n...n...n...n....",
+  "....n...n...n...n..^",
+  "B...<><>...J...^^^...",
+  "....................",
+  "....................",
+  "....................",
+  "^^...^^^...^^...^^^...",
+  "####################",
+ ]},
+];
+
+let unlocked = Math.min(LEVELS.length-1, Math.max(0, +(localStorage.getItem("k2026_unlocked")||0)));
+let cleared  = JSON.parse(localStorage.getItem("k2026_cleared")||"[]");
+let deaths   = +(localStorage.getItem("k2026_deaths")||0);
+
+function updateCounter(){ document.getElementById("counter").textContent = "💀 " + deaths; }
+updateCounter();
+
+/* ---------- game state ---------- */
+let state = "title";
+let level = 0, grid = [], px=0, py=0, vx=0, vy=0, onGround=false;
+let deadTimer = 0, tick = 0;
+const keys = {left:false,right:false,jump:false};
+let jumpPrev = false, jumpLatch = false;
+
+function loadLevel(i){
+  level = i;
+  grid = LEVELS[i].grid.map(r=>r.split(""));
+  COLS = grid[0].length; ROWS = grid.length;
+  resize();
+  // spawn above the leftmost floor tile
+  px = TILE*1.5; py = (ROWS-1)*TILE - 2;
+  vx=0; vy=0; onGround=false;
+  state="playing";
+  showScreen(null);
+}
+
+function tile(x,y){
+  if(x<0||y<0||x>=COLS||y>=ROWS) return ".";
+  return grid[y][x];
+}
+function isSolid(t){ return t==="#"; }
+
+function die(){
+  if(state!=="playing") return;
+  state="dead"; deadTimer=45;
+  deaths++; localStorage.setItem("k2026_deaths",deaths); updateCounter();
+  const f=document.getElementById("deathFlash");
+  f.style.opacity=".6"; setTimeout(()=>f.style.opacity="0",80);
+  if(navigator.vibrate) navigator.vibrate(120);
+}
+
+function completeLevel(){
+  if(!cleared.includes(level)) cleared.push(level);
+  localStorage.setItem("k2026_cleared",JSON.stringify(cleared));
+  if(level+1>unlocked){ unlocked=Math.min(LEVELS.length-1,level+1); localStorage.setItem("k2026_unlocked",unlocked); }
+  document.getElementById("completeMsg").textContent =
+    LEVELS[level].name + " — cleared in one death. The company thanks you for your sacrifice.";
+  showScreen("complete");
+  state="menu";
+}
+
+function physics(){
+  const PW = TILE*0.6, PH = TILE*1.3;
+  if(keys.left) vx=-2.2;
+  else if(keys.right) vx=2.2;
+  else vx*=0.5, Math.abs(vx)<0.1 && (vx=0);
+  if(keys.jump && !jumpLatch && onGround){ vy=-6.2; onGround=false; jumpLatch=true; }
+  if(!keys.jump) jumpLatch=false;
+  vy = Math.min(vy+0.38, 8);
+
+  // horizontal
+  if(vx!==0){
+    const nx = px+vx;
+    if(!hitTile(nx,py,PW,PH)) px=nx;
+    else px = vx>0 ? Math.floor((nx+PW)/TILE)*TILE-PW-0.01
+                    : Math.floor(nx/TILE+1)*TILE+0.01;
+  }
+  // vertical
+  let ny = py+vy;
+  onGround=false;
+  if(!hitTile(px,ny,PW,PH)) py=ny;
+  else if(vy>0){ py = Math.floor((ny+PH)/TILE)*TILE-PH-0.01; vy=0; onGround=true; }
+  else { vy=0; py=Math.floor(ny/TILE+1)*TILE+0.01; }
+
+  // hazards
+  const x1=Math.floor(px/TILE), x2=Math.floor((px+PW-0.01)/TILE);
+  const y1=Math.floor(py/TILE), y2=Math.floor((py+PH-0.01)/TILE);
+  for(let cy=y1;cy<=y2;cy++) for(let cx=x1;cx<=x2;cx++){
+    const t=tile(cx,cy);
+    if(t==="^"||t==="v"||t==="<"||t===">"||t==="L"||t==="J") return die();
+    if(t==="B" && onGround){
+      for(let yy=cy-1;yy>=0&&grid[yy][cx]==="n";yy--) grid[yy][cx]=".";
+    }
+  }
+  if(py > ROWS*TILE+60) die();
+}
+function hitTile(x,y,w,h){
+  const cx1=Math.floor(x/TILE), cx2=Math.floor((x+w-0.01)/TILE);
+  const cy1=Math.floor(y/TILE), cy2=Math.floor((y+h-0.01)/TILE);
+  for(let cy=cy1;cy<=cy2;cy++) for(let cx=cx1;cx<=cx2;cx++) if(isSolid(tile(cx,cy))) return true;
+  return false;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const w=canvas.width, h=canvas.height, s=canvas._scale||1;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle="#0d0d16"; ctx.fillRect(0,0,w,h);
+  ctx.setTransform(s,0,0,s,(w-COLS*TILE*s)/2,(h-ROWS*TILE*s)/2);
+  const pulse = (tick%90)<45;
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const t = grid[y] ? grid[y][x] : ".";
+    const X=x*TILE, Y=y*TILE;
+    if(t==="#"){
+      ctx.fillStyle="#3a3a52"; ctx.fillRect(X,Y,TILE,TILE);
+      ctx.fillStyle="#46465f"; ctx.fillRect(X,Y,TILE,3);
+    } else if(t==="n"){
+      ctx.fillStyle="#6b4a22"; ctx.fillRect(X+TILE/2-4,Y,8,TILE);
+      ctx.fillStyle="#8a6a3a"; ctx.fillRect(X+TILE/2-4,Y+TILE/2-4,8,8);
+    } else if(t==="B"){
+      ctx.fillStyle = onGround ? "#ffcc33" : "#8a6a11";
+      ctx.fillRect(X+2,Y+TILE-7,TILE-4,7);
+    } else if(t==="^"||t==="v"||t==="<"||t===">"){
+      drawSpike(X,Y,t);
+    } else if(t==="L"||t==="J"){
+      ctx.fillStyle="#881122"; ctx.fillRect(X+5,Y+5,TILE-10,TILE-10);
+      if(pulse){
+        ctx.fillStyle="rgba(255,40,60,.8)";
+        if(t==="L") ctx.fillRect(X+TILE-2,Y+TILE/2-2,TILE*COLS,4);
+        else ctx.fillRect(X+TILE/2-2,Y+TILE-2,4,TILE*ROWS);
+      }
+    }
+  }
+  if(state==="playing") drawSalaryman(ctx, px+TILE*0.3, py+TILE, TILE, SKINS[charIdx], false);
+  else if(state==="dead") drawSalaryman(ctx, px+TILE*0.3, py+TILE, TILE, SKINS[charIdx], true);
+  ctx.setTransform(1,0,0,1,0,0);
+  if(state==="dead"){
+    ctx.fillStyle="rgba(255,51,68,.9)"; ctx.font="bold 30px sans-serif";
+    ctx.textAlign="center"; ctx.fillText("DEAD", w/2, h/2);
+  }
+}
+function drawSpike(X,Y,t){
+  ctx.fillStyle="#cc2233";
+  ctx.beginPath();
+  for(let i=0;i<3;i++){
+    if(t==="^"){ ctx.moveTo(X+i*8,Y+TILE); ctx.lineTo(X+i*8+4,Y+4); ctx.lineTo(X+i*8+8,Y+TILE); }
+    if(t==="v"){ ctx.moveTo(X+i*8,Y); ctx.lineTo(X+i*8+4,Y+TILE-4); ctx.lineTo(X+i*8+8,Y); }
+    if(t==="<"){ ctx.moveTo(X+TILE,Y+i*8); ctx.lineTo(X+4,Y+i*8+4); ctx.lineTo(X+TILE,Y+i*8+8); }
+    if(t===">"){ ctx.moveTo(X,Y+i*8); ctx.lineTo(X+TILE-4,Y+i*8+4); ctx.lineTo(X,Y+i*8+8); }
+  }
+  ctx.fill();
+}
+
+function loop(){
+  tick++;
+  if(state==="playing") physics();
+  if(state==="dead"){ deadTimer--; if(deadTimer<=0) completeLevel(); }
+  render();
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* ---------- input ---------- */
+function bind(id,k){
+  const el=document.getElementById(id);
+  const on=e=>{e.preventDefault();keys[k]=true;};
+  const off=e=>{e.preventDefault();keys[k]=false;};
+  el.addEventListener("touchstart",on,{passive:false});
+  el.addEventListener("touchend",off,{passive:false});
+  el.addEventListener("touchcancel",off,{passive:false});
+  el.addEventListener("mousedown",on);
+  el.addEventListener("mouseup",off);
+  el.addEventListener("mouseleave",off);
+}
+bind("btnLeft","left"); bind("btnRight","right"); bind("btnJump","jump");
+window.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
+  if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
+  if(e.key==="ArrowUp"||e.key===" "||e.key==="w")keys.jump=true;
+});
+window.addEventListener("keyup",e=>{
+  if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
+  if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+  if(e.key==="ArrowUp"||e.key===" "||e.key==="w")keys.jump=false;
+});
+
+/* ---------- screens ---------- */
+function showScreen(id){
+  for(const s of ["title","levels","complete"])
+    document.getElementById(s).classList.toggle("hidden", s!==id);
+  const showTouch = (id===null);
+  document.querySelectorAll(".touch").forEach(t=>t.style.display=showTouch?"block":"none");
+}
+function buildLevelGrid(){
+  const g=document.getElementById("levelGrid"); g.innerHTML="";
+  LEVELS.forEach((lv,i)=>{
+    const b=document.createElement("button");
+    b.textContent=i+1;
+    b.title=lv.name;
+    if(i>unlocked)b.classList.add("locked");
+    if(cleared.includes(i))b.classList.add("done");
+    b.onclick=()=>loadLevel(i);
+    g.appendChild(b);
+  });
+  document.getElementById("totalDeaths").textContent=deaths;
+}
+document.getElementById("btnPlay").onclick=()=>{ buildLevelGrid(); showScreen("levels"); };
+document.getElementById("btnBack").onclick=()=>showScreen("title");
+document.getElementById("btnMenu").onclick=()=>{ buildLevelGrid(); showScreen("levels"); };
+document.getElementById("btnNext").onclick=()=>loadLevel(Math.min(level+1, LEVELS.length-1));
+showScreen("title");
+</script>
+</body>
+</html>
