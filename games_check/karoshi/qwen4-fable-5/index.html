@@ -132,10 +132,10 @@ function drawSalaryman(c, cx, by, s, ch, dead){
 /* ---------- title screen: char picker ---------- */
 function buildCharPick(){
   const box = document.getElementById("charPick");
-  box.innerHTML = "";
+  box.innerHTML = "....................";
   SKINS.forEach((ch,i)=>{
     const d = document.createElement("div");
-    d.className = "charOpt" + (i===charIdx?" sel":"");
+    d.className = "charOpt" + (i===charIdx?" sel":"....................");
     const cv = document.createElement("canvas");
     cv.width = 56; cv.height = 80;
     const c2 = cv.getContext("2d");
@@ -149,9 +149,11 @@ function buildCharPick(){
 }
 buildCharPick();
 
-/* ---------- levels (all 20x12, bottom row is always solid floor) ---------- */
+/* ---------- levels (all 20x12) ----------
+   Every level ends with its deadly trap at the right edge.
+   The corridor in between is the puzzle — one intended death per level. */
 const LEVELS = [
- {name:"1. First Day", hint:"Walk right. The spikes know what you are.",
+ {name:"1. First Day", hint:"Spikes wait at the end of the hall. Walk.",
   grid:[
   "....................",
   "....................",
@@ -162,41 +164,71 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "....^^^............",
+  ".................^^^",
   "....................",
   "####################",
  ]},
- {name:"2. Overtime", hint:"Spikes above and below. Squeeze through.",
+ {name:"2. Overtime", hint:"A trapdoor at the end. Fall in.",
   grid:[
   "....................",
   "....................",
   "....................",
   "....................",
-  "....^^^......^^^....",
   "....................",
   "....................",
   "....................",
   "....................",
-  "....^^^.....^^^.....",
+  "....................",
+  "....................",
+  "....................",
+  "################....",
+ ]},
+ {name:"3. Laser Lunch", hint:"A pulsing laser guards the exit. Time your walk.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "...................J",
   "....................",
   "####################",
  ]},
- {name:"3. The Gate", hint:"Buttons open gates. One path stays open.",
+ {name:"4. The Gate", hint:"A gate bars the way. Find the button.",
   grid:[
   "....................",
   "....................",
   "....................",
-  "..........n.........",
-  "..........n....B....",
-  "..........n.........",
-  "......B............",
   "....................",
   "....................",
-  "^^^...^^^...^^^....",
+  "....................",
+  "....................",
+  "....................",
+  "................n...",
+  "........B.......n..^",
+  "................n...",
+  "####################",
+ ]},
+ {name:"5. Double Beam", hint:"Two lasers, same pulse. Walk through both.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "................J..J",
   "....................",
   "####################",
  ]},
- {name:"4. Saw Corridor", hint:"Saws guard the path. Walk straight in.",
+ {name:"6. The Leap", hint:"Saws and a trapdoor at the end. One jump ends it.",
   grid:[
   "....................",
   "....................",
@@ -207,11 +239,26 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "<><><><>............",
+  "..............><>...",
   "....................",
+  "################....",
+ ]},
+ {name:"7. Two Gates", hint:"Two gates, one button. Sequence matters.",
+  grid:[
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  "....................",
+  ".......n.....n......",
+  ".......n.....n......",
+  "....B.......n..n....",
+  ".......n.....n......",
   "####################",
  ]},
- {name:"5. Laser Lunch", hint:"The lasers pulse. Walk into one and find out.",
+ {name:"8. Beam & Gate", hint:"The gate opens; the laser pulses. Combine.",
   grid:[
   "....................",
   "....................",
@@ -221,12 +268,12 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "....................",
-  "..L..L..L..L..L..L...",
-  "....................",
+  "................n...",
+  "....B.........n...J.",
+  "................n...",
   "####################",
  ]},
- {name:"6. Void", hint:"A chasm. You can jump — but not that far.",
+ {name:"9. The Gauntlet", hint:"Saws, a laser, a trapdoor. One way through.",
   grid:[
   "....................",
   "....................",
@@ -237,11 +284,11 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
+  ".....><.......J...^.",
   "....................",
-  "....................",
-  "#####...########...###",
+  "################....",
  ]},
- {name:"7. Two Gates", hint:"Gates never stop you. They just block the view.",
+ {name:"10. CEO", hint:"The final meeting: everything at once. Die like a boss.",
   grid:[
   "....................",
   "....................",
@@ -251,54 +298,9 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
+  "........n......n....",
+  "....B....><...J..^^.",
   "....................",
-  "....................",
-  "^^^.................",
-  "####################",
- ]},
- {name:"8. Vertical Vision", hint:"A laser sweeps vertically. Walk into it.",
-  grid:[
-  "....................",
-  "....................",
-  "....................",
-  "....................",
-  "....................",
-  "....................",
-  "....................",
-  "....................",
-  "....................",
-  "..................J...",
-  "....................",
-  "####################",
- ]},
- {name:"9. The Gauntlet", hint:"Everything at once. Choose your death.",
-  grid:[
-  "....................",
-  "....................",
-  "....................",
-  "....n........n......",
-  "....n........n...<><>",
-  "....n........n......",
-  "B......L......L...J..",
-  "....................",
-  "....................",
-  "^^^........^^^.......",
-  "....................",
-  "####################",
- ]},
- {name:"10. CEO", hint:"The final meeting. Die like a boss.",
-  grid:[
-  "....................",
-  "....................",
-  "....................",
-  "....................",
-  "....n...n...n...n....",
-  "....n...n...n...n..^",
-  "B...<><>...J...^^^...",
-  "....................",
-  "....................",
-  "....................",
-  "^^...^^^...^^...^^^...",
   "####################",
  ]},
 ];
@@ -319,7 +321,7 @@ let jumpPrev = false, jumpLatch = false;
 
 function loadLevel(i){
   level = i;
-  grid = LEVELS[i].grid.map(r=>r.split(""));
+  grid = LEVELS[i].grid.map(r=>r.split("...................."));
   COLS = grid[0].length; ROWS = grid.length;
   resize();
   // spawn standing on the bottom floor row
@@ -330,10 +332,10 @@ function loadLevel(i){
 }
 
 function tile(x,y){
-  if(x<0||y<0||x>=COLS||y>=ROWS) return ".";
+  if(x<0||y<0||x>=COLS||y>=ROWS) return "....................";
   return grid[y][x];
 }
-function isSolid(t){ return t==="#"; }
+function isSolid(t){ return t==="#..................."; }
 
 function die(){
   if(state!=="playing") return;
@@ -382,9 +384,9 @@ function physics(){
   const y1=Math.floor(py/TILE), y2=Math.floor((py+PH-0.01)/TILE);
   for(let cy=y1;cy<=y2;cy++) for(let cx=x1;cx<=x2;cx++){
     const t=tile(cx,cy);
-    if(t==="^"||t==="v"||t==="<"||t===">"||t==="L"||t==="J") return die();
-    if(t==="B" && onGround){
-      for(let yy=cy-1;yy>=0&&grid[yy][cx]==="n";yy--) grid[yy][cx]=".";
+    if(t==="^..................."||t==="v"||t==="<..................."||t===">..................."||t==="L..................."||t==="J...................") return die();
+    if(t==="B..................." && onGround){
+      for(let yy=cy-1;yy>=0&&grid[yy][cx]==="n...................";yy--) grid[yy][cx]="....................";
     }
   }
   if(py > ROWS*TILE+60) die();
@@ -404,24 +406,24 @@ function render(){
   ctx.setTransform(s,0,0,s,(w-COLS*TILE*s)/2,(h-ROWS*TILE*s)/2);
   const pulse = (tick%90)<45;
   for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
-    const t = grid[y] ? grid[y][x] : ".";
+    const t = grid[y] ? grid[y][x] : "....................";
     const X=x*TILE, Y=y*TILE;
-    if(t==="#"){
+    if(t==="#..................."){
       ctx.fillStyle="#3a3a52"; ctx.fillRect(X,Y,TILE,TILE);
       ctx.fillStyle="#46465f"; ctx.fillRect(X,Y,TILE,3);
-    } else if(t==="n"){
+    } else if(t==="n..................."){
       ctx.fillStyle="#6b4a22"; ctx.fillRect(X+TILE/2-4,Y,8,TILE);
       ctx.fillStyle="#8a6a3a"; ctx.fillRect(X+TILE/2-4,Y+TILE/2-4,8,8);
-    } else if(t==="B"){
+    } else if(t==="B..................."){
       ctx.fillStyle = onGround ? "#ffcc33" : "#8a6a11";
       ctx.fillRect(X+2,Y+TILE-7,TILE-4,7);
-    } else if(t==="^"||t==="v"||t==="<"||t===">"){
+    } else if(t==="^..................."||t==="v"||t==="<..................."||t===">..................."){
       drawSpike(X,Y,t);
-    } else if(t==="L"||t==="J"){
+    } else if(t==="L..................."||t==="J..................."){
       ctx.fillStyle="#881122"; ctx.fillRect(X+5,Y+5,TILE-10,TILE-10);
       if(pulse){
         ctx.fillStyle="rgba(255,40,60,.8)";
-        if(t==="L") ctx.fillRect(X+TILE-2,Y+TILE/2-2,TILE*COLS,4);
+        if(t==="L...................") ctx.fillRect(X+TILE-2,Y+TILE/2-2,TILE*COLS,4);
         else ctx.fillRect(X+TILE/2-2,Y+TILE-2,4,TILE*ROWS);
       }
     }
@@ -438,10 +440,10 @@ function drawSpike(X,Y,t){
   ctx.fillStyle="#cc2233";
   ctx.beginPath();
   for(let i=0;i<3;i++){
-    if(t==="^"){ ctx.moveTo(X+i*8,Y+TILE); ctx.lineTo(X+i*8+4,Y+4); ctx.lineTo(X+i*8+8,Y+TILE); }
+    if(t==="^..................."){ ctx.moveTo(X+i*8,Y+TILE); ctx.lineTo(X+i*8+4,Y+4); ctx.lineTo(X+i*8+8,Y+TILE); }
     if(t==="v"){ ctx.moveTo(X+i*8,Y); ctx.lineTo(X+i*8+4,Y+TILE-4); ctx.lineTo(X+i*8+8,Y); }
-    if(t==="<"){ ctx.moveTo(X+TILE,Y+i*8); ctx.lineTo(X+4,Y+i*8+4); ctx.lineTo(X+TILE,Y+i*8+8); }
-    if(t===">"){ ctx.moveTo(X,Y+i*8); ctx.lineTo(X+TILE-4,Y+i*8+4); ctx.lineTo(X,Y+i*8+8); }
+    if(t==="<..................."){ ctx.moveTo(X+TILE,Y+i*8); ctx.lineTo(X+4,Y+i*8+4); ctx.lineTo(X+TILE,Y+i*8+8); }
+    if(t===">..................."){ ctx.moveTo(X,Y+i*8); ctx.lineTo(X+TILE-4,Y+i*8+4); ctx.lineTo(X,Y+i*8+8); }
   }
   ctx.fill();
 }
@@ -498,7 +500,7 @@ function showScreen(id){
   document.querySelectorAll(".touch").forEach(t=>t.style.display=showTouch?"block":"none");
 }
 function buildLevelGrid(){
-  const g=document.getElementById("levelGrid"); g.innerHTML="";
+  const g=document.getElementById("levelGrid"); g.innerHTML="....................";
   LEVELS.forEach((lv,i)=>{
     const b=document.createElement("button");
     b.textContent=i+1;
