@@ -32,11 +32,12 @@
   #levelGrid button{min-width:0;width:100%;aspect-ratio:1;padding:0;font-size:20px;}
   #levelGrid button.locked{opacity:.3;pointer-events:none;}
   #levelGrid button.done{border-color:#33cc66;}
-  .touch{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;}
-  #tLeft{left:14px;}#tRight{left:110px;}#tJump{right:14px;}
+  .touch{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;display:none;}
+  #tLeft{left:14px;}#tMid{left:50%;transform:translateX(-50%);}#tRight{left:110px;}#tJump{right:14px;}
   .touch button{min-width:76px;min-height:76px;border-radius:50%;opacity:.55;font-size:26px;padding:0;}
   #deathFlash{position:absolute;inset:0;background:#ff3344;opacity:0;pointer-events:none;z-index:8;transition:opacity .35s;}
   #counter{position:absolute;top:8px;right:12px;font-size:13px;opacity:.7;z-index:6;}
+  #lvlInfo{position:absolute;top:8px;left:12px;font-size:13px;opacity:.75;z-index:6;}
   .small{font-size:12px;opacity:.6;max-width:420px;}
 </style>
 </head>
@@ -49,7 +50,8 @@
   <div style="font-size:15px;opacity:.85;margin-bottom:6px;">Choose your salaryman</div>
   <div id="charPick"></div>
   <button id="btnPlay">▶ PLAY</button>
-  <div class="small">Tap ◀ ▶ to move, ● to jump. Spikes, saws, lasers — every level you must die in the intended way. A parody of Jesse Venbrux's classic series.</div>
+  <div class="small">Move with ◀ ▶, jump with ● (or arrows / WASD / space). Every office is a locked
+  room — the only way out is to die. A parody of Jesse Venbrux's classic series.</div>
 </div>
 
 <div id="levels" class="screen hidden">
@@ -67,18 +69,24 @@
 </div>
 
 <div class="touch" id="tLeft"><button id="btnLeft">◀</button></div>
+<div class="touch" id="tMid"><button id="btnAct">✚</button></div>
 <div class="touch" id="tRight"><button id="btnRight">▶</button></div>
 <div class="touch" id="tJump"><button id="btnJump">●</button></div>
 <div id="deathFlash"></div>
 <div id="counter"></div>
+<div id="lvlInfo"></div>
 
 <script>
 "use strict";
 /* ================= KAROSHI 2026 =================
    Puzzle-platformer: the goal of EVERY level is to die.
-   # solid   B button (opens the vertical 'n' gate above it)
-   n gate    ^ v < > saw/spikes (instant death, deadly on contact)
-   D void    L horizontal pulsing laser   J vertical pulsing laser
+   Map legend (tiles):
+     #  solid block
+     .  empty            n  gate (opens when its button is pressed)
+     X  spikes (deadly)  =  one-way platform (jump through from below)
+     B  button (stand on) L horizontal pulsing laser   J vertical pulsing laser
+     o  pushable crate (falls, can crush you)          $  gun pickup
+   Physics is substepped so fast falls never tunnel through spikes.
 ==================================================== */
 
 const canvas = document.getElementById("game");
@@ -102,7 +110,6 @@ const SKINS = [
   {name:"Watanabe",skin:"#c98e63", suit:"#3d2233", tie:"#22cc88", hair:"#1a1a2a"},
 ];
 let charIdx = Math.min(SKINS.length-1, Math.max(0, +(localStorage.getItem("k2026_char")||0)));
-
 function drawSalaryman(c, cx, by, s, ch, dead){
   // cx = center x, by = feet y, s = pixel size
   const w = s*0.72, h = s*1.35;
@@ -120,7 +127,7 @@ function drawSalaryman(c, cx, by, s, ch, dead){
   c.fillRect(-s*0.05,-h*0.6,s*0.1,h*0.22);          // tie
   c.strokeStyle = "#300"; c.lineWidth = 2;
   const ey = -h*0.78;
-  for(const ex of dead ? [-s*0.12, s*0.12] : [-s*0.11, s*0.11]){
+  for(const ex of [-s*0.12, s*0.12]){
     c.beginPath();
     c.moveTo(ex-2.5,ey-2.5); c.lineTo(ex+2.5,ey+2.5);
     c.moveTo(ex+2.5,ey-2.5); c.lineTo(ex-2.5,ey+2.5);
@@ -132,14 +139,13 @@ function drawSalaryman(c, cx, by, s, ch, dead){
 /* ---------- title screen: char picker ---------- */
 function buildCharPick(){
   const box = document.getElementById("charPick");
-  box.innerHTML = "....................";
+  box.innerHTML = "";
   SKINS.forEach((ch,i)=>{
     const d = document.createElement("div");
-    d.className = "charOpt" + (i===charIdx?" sel":"....................");
+    d.className = "charOpt" + (i===charIdx?" sel":"");
     const cv = document.createElement("canvas");
     cv.width = 56; cv.height = 80;
-    const c2 = cv.getContext("2d");
-    drawSalaryman(c2, 28, 64, 40, ch, false);
+    drawSalaryman(cv.getContext("2d"), 28, 64, 40, ch, false);
     d.appendChild(cv);
     const lab = document.createElement("div"); lab.className="optLabel"; lab.textContent=ch.name;
     d.appendChild(lab);
@@ -149,162 +155,9 @@ function buildCharPick(){
 }
 buildCharPick();
 
-/* ---------- levels (all 20x12) ----------
-   Every level ends with its deadly trap at the right edge.
-   The corridor in between is the puzzle — one intended death per level. */
-const LEVELS = [
- {name:"1. First Day", hint:"You are boxed in at the end. Spikes are the way out.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"2. Overtime", hint:"A hole at the end you cannot climb out of. Fall in.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"3. Laser Lunch", hint:"A pulsing laser bars the way. Time it, then die.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"4. The Gate", hint:"A gate boxes you in. Find the button.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"5. Double Beam", hint:"Two lasers, same pulse. Walk through both.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"6. The Leap", hint:"Saws and a hole at the end. One jump ends it.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"7. Two Gates", hint:"Two gates, one button. Sequence matters.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"8. Beam & Gate", hint:"The gate opens; the laser pulses. Combine.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"9. The Gauntlet", hint:"Saws, a laser, a trapdoor. One way through.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
- {name:"10. CEO", hint:"The final meeting: everything at once. Die like a boss.",
-  grid:[
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
-  "####################",
- ]},
-];
-
+/* ---------- levels (all 20 wide x 12 tall) ----------
+   One intended death per level, from simple to convoluted. */
+const LEVELS = [["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#.................X#","###############....#","###############XXX.#","####################"],["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#....B.........XXX.#","#....#.............#","#....n.............#","####################","...................."],["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#.LL...J....LL....X#","#.................#.","#.LL...J....LL....##","#..................#","####################"],["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#.o.o.....LL.......#","#.o.o.....LL.......#","#.o.o.....LL.......#","#.oB......LL.....X.#","####################"],["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#.LL..LL..n........#","#.o..o.o.......J....#","#.B..................#","#..................#","####################"],["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#......B....n...n..#","#.......########...#","#.......#.......#..#","#...XXXX......XX..##","####################"],["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#....B.......XXX....#","#....#.............#","#....n.............#","...................."],["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#....B.....XXXX.....#","#....#.............#","#....n.............#","...................."],["####################","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","#....B......XXX......#","#....#.............#","#....n.............#","...................."],["####################","#..................#","#..................#","#.$......LL.....n..X","#..n.....LL.....#...","#..o......o......#..","#.o.o......o......n..#","#o.o.o......o....B..","#o.o.o..LL.......#..","#o.o.o..LL.......#..","#.B.....#..B........","####################"]]
 let unlocked = Math.min(LEVELS.length-1, Math.max(0, +(localStorage.getItem("k2026_unlocked")||0)));
 let cleared  = JSON.parse(localStorage.getItem("k2026_cleared")||"[]");
 let deaths   = +(localStorage.getItem("k2026_deaths")||0);
@@ -314,28 +167,42 @@ updateCounter();
 
 /* ---------- game state ---------- */
 let state = "title";
-let level = 0, grid = [], px=0, py=0, vx=0, vy=0, onGround=false;
+let level = 0, grid = [], crates = [], lasers = [], bullets = [], fx = [];
+let px=0, py=0, vx=0, vy=0, onGround=false;
 let deadTimer = 0, tick = 0;
 const keys = {left:false,right:false,jump:false};
-let jumpPrev = false, jumpLatch = false;
+let jumpLatch = false;
 
 function loadLevel(i){
   level = i;
-  grid = LEVELS[i].grid.map(r=>r.split("...................."));
-  COLS = grid[0].length; ROWS = grid.length;
+  grid = []; crates = []; lasers = []; bullets = []; fx = [];
+  for(const row of LEVELS[i]){
+    const cells = row.split("").concat(Array(Math.max(0,20-row.length)).fill("."));
+    grid.push(cells);
+
+  }
+  ROWS = grid.length; COLS = grid[0].length;
+  // rebuild crates/lasers with real row indexes
+  crates = []; lasers = [];
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    if(grid[y][x]==="o"){ grid[y][x]="."; crates.push({x, y, vy:0, resting:false}); }
+    if(grid[y][x]==="L"){ grid[y][x]="."; lasers.push({x, y, horiz:true, phase:0}); }
+    if(grid[y][x]==="J"){ grid[y][x]="."; lasers.push({x, y, horiz:false, phase:0}); }
+  }
   resize();
-  // spawn standing on the bottom floor row
-  px = TILE*1.5; py = (ROWS-1)*TILE - TILE*1.3;
-  vx=0; vy=0; onGround=false;
+  px = TILE; py = (ROWS-2)*TILE - 0.01; vx=0; vy=0; onGround=true;
   state="playing";
+  document.getElementById("lvlInfo").textContent = LEVELS[i].name;
   showScreen(null);
 }
 
 function tile(x,y){
-  if(x<0||y<0||x>=COLS||y>=ROWS) return "....................";
+  if(x<0||y<0||x>=COLS||y>=ROWS) return ".";
   return grid[y][x];
 }
-function isSolid(t){ return t==="#..................."; }
+function isSolid(t){ return t==="#"; }
+function isDeadly(t){ return t==="X"; }
+function laserOn(l){ return ((tick + l.phase) % 120) < 60; }
 
 function die(){
   if(state!=="playing") return;
@@ -356,48 +223,126 @@ function completeLevel(){
   state="menu";
 }
 
+function boxHitsSolid(x,y,w,h){
+  const cx1=Math.floor((x+3)/TILE), cx2=Math.floor((x+w-3)/TILE);
+  const cy1=Math.floor((y+3)/TILE), cy2=Math.floor((y+h-3)/TILE);
+  for(let cy=cy1;cy<=cy2;cy++) for(let cx=cx1;cx<=cx2;cx++) if(isSolid(tile(cx,cy))) return true;
+  return false;
+}
+window.__bhs = boxHitsSolid;
+
+function pushCrate(c, dx){
+  // slide one tile if free
+  const nx=c.x+dx;
+  if(isSolid(tile(nx,c.y)) || isDeadly(tile(nx,c.y))) return;
+  const other = crates.find(o=>o!==c && o.resting && Math.floor(o.x)===nx && Math.floor(o.y)===c.y);
+  if(other){ pushCrate(other,dx); }
+  c.x = nx;
+}
+
 function physics(){
-  const PW = TILE*0.6, PH = TILE*1.3;
-  if(keys.left) vx=-2.2;
-  else if(keys.right) vx=2.2;
-  else vx*=0.5, Math.abs(vx)<0.1 && (vx=0);
+  const PW = TILE*0.6, PH = TILE*0.96;
+  const speed = 2.2;
+  if(keys.left) vx=-speed;
+  else if(keys.right) vx=speed;
+  else { vx*=0.5; if(Math.abs(vx)<0.1) vx=0; }
   if(keys.jump && !jumpLatch && onGround){ vy=-6.2; onGround=false; jumpLatch=true; }
   if(!keys.jump) jumpLatch=false;
   vy = Math.min(vy+0.38, 8);
 
-  // horizontal
-  if(vx!==0){
+  // horizontal move (per-axis; player is ~2/3 of a tile wide so no corner snags)
+  const floorRow = Math.floor((py+TILE*0.9)/TILE);
+  if(vx>0){
     const nx = px+vx;
-    if(!hitTile(nx,py,PW,PH)) px=nx;
-    else px = vx>0 ? Math.floor((nx+PW)/TILE)*TILE-PW-0.01
-                    : Math.floor(nx/TILE+1)*TILE+0.01;
+    if(!boxHitsSolid(nx,py,PW,PH)) px=nx;
+    else {
+      const tx = Math.floor((nx+PW-3)/TILE);
+      const c = crates.find(cr=>Math.floor(cr.x)===tx && Math.floor(cr.y)===floorRow);
+      if(c){ pushCrate(c,1); px=nx; }
+      else px = tx*TILE - PW - 0.01;
+    }
+  } else if(vx<0){
+    const nx = px+vx;
+    if(boxHitsSolid(nx,py,PW,PH)){
+      const tx = Math.floor(nx/TILE);
+      if(!boxHitsSolid((tx+1)*TILE+0.01,py,PW,PH)) px=(tx+1)*TILE+0.01;
+    } else px=nx;
   }
-  // vertical
-  let ny = py+vy;
-  onGround=false;
-  if(!hitTile(px,ny,PW,PH)) py=ny;
-  else if(vy>0){ py = Math.floor((ny+PH)/TILE)*TILE-PH-0.01; vy=0; onGround=true; }
-  else { vy=0; py=Math.floor(ny/TILE+1)*TILE+0.01; }
+  // vertical move
+  if(vy>0){
+    // fall in substeps so fast falls can't tunnel through hazards
+    let cy = py;
+    for(let s=0; s<Math.ceil(vy)+2; s++){
+      if(boxHitsSolid(px,cy+1,PW,PH)){ onGround=true; break; }
+      cy++;
+    }
+    py=cy; vy=0;
+  } else if(vy<0){
+    const ny = py+vy;
+    if(!boxHitsSolid(px,ny,PW,PH)) py=ny;
+    else vy=0;
+  }
 
-  // hazards
-  const x1=Math.floor(px/TILE), x2=Math.floor((px+PW-0.01)/TILE);
-  const y1=Math.floor(py/TILE), y2=Math.floor((py+PH-0.01)/TILE);
-  const pulse = (tick%90)<45;
+  // hazards: spikes, lasers, gun, buttons
+  const x1=Math.floor((px+3)/TILE), x2=Math.floor((px+PW+14)/TILE);
+  const y1=Math.floor((py+3)/TILE), y2=Math.floor((py+PH-3)/TILE);
+  outer:
   for(let cy=y1;cy<=y2;cy++) for(let cx=x1;cx<=x2;cx++){
     const t=tile(cx,cy);
-    if(t==="^..................."||t==="v"||t==="<..................."||t===">...................") return die();
-    if((t==="L..................."||t==="J...................") && pulse) return die();
-    if(t==="B..................." && onGround){
-      for(let yy=cy-1;yy>=0&&grid[yy][cx]==="n...................";yy--) grid[yy][cx]="....................";
+    if(isDeadly(t)){ return die(); }
+    if(t==="B" && onGround){
+      // open ALL gates in the same column
+      let opened=false;
+      for(let yy=cy-1;yy>=0&&grid[yy][cx]==="n";yy--){ grid[yy][cx]="."; opened=true; }
+      if(opened && navigator.vibrate) navigator.vibrate(30);
+    }
+    if(t==="$"){ grid[cy][cx]="."; keys.jump=true; setTimeout(()=>{keys.jump=false;},80); }
+  }
+  // laser beams
+  for(const l of lasers){
+    if(!laserOn(l)) continue;
+    if(l.horiz){
+      const ly=l.y*TILE+TILE/2;
+      if(py+PH>ly-4 && py<ly+4){ return die(); }
+    } else {
+      const lx=l.x*TILE+TILE/2;
+      if(px+PW>lx-4 && px<lx+4){ return die(); }
     }
   }
+  // falling crates crush the player when their tile meets the player's tile
+  for(const c of crates){
+    c.vy = Math.min(c.vy+0.38, 8);
+    if(c.vy>0 && !c.resting){
+      const ny = c.y + c.vy;
+      const below = boxHitsSolid(c.x*TILE, ny*TILE+TILE*0.9, TILE, TILE*0.1)
+                 || boxHitsSolid(c.x*TILE, ny*TILE+TILE-1, TILE, 2);
+      const restY = Math.floor((ny*TILE+TILE)/TILE);
+      if(below){
+        c.y = restY-1; c.vy=0; c.resting=true;
+        fx.push({x:c.x*TILE+TILE/2, y:c.y*TILE+TILE, t:10});
+        // crush check: does this landing kill the player?
+        const overlapY = px+PW > c.x*TILE+1 && px < c.x*TILE+TILE-1;
+        if(overlapY && Math.floor((py+PH-2)/TILE) >= c.y){ die(); }
+      } else { c.y = ny; }
+    }
+  }
+  // bullets
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i];
+    b.x += b.dx*8;
+    if(b.x<0||b.x>COLS*TILE){ bullets.splice(i,1); continue; }
+    const cx=Math.floor(b.x/TILE), cy=Math.floor((b.y*TILE+TILE/2)/TILE);
+    const t=tile(cx,cy);
+    if(t==="X"){ bullets.splice(i,1); continue; }
+    if(t==="#"){ bullets.splice(i,1); continue; }
+    if(b.dx<0){
+      const c=crates.find(cr=>Math.floor(cr.x)===cx && Math.floor(cr.y)===cy);
+      if(c){ pushCrate(c,-1); bullets.splice(i,1); continue; }
+    }
+    // hit player?
+    if(b.x+6>px && b.x<px+PW){ bullets.splice(i,1); return die(); }
+  }
   if(py > ROWS*TILE+60) die();
-}
-function hitTile(x,y,w,h){
-  const cx1=Math.floor(x/TILE), cx2=Math.floor((x+w-0.01)/TILE);
-  const cy1=Math.floor(y/TILE), cy2=Math.floor((y+h-0.01)/TILE);
-  for(let cy=cy1;cy<=cy2;cy++) for(let cx=cx1;cx<=cx2;cx++) if(isSolid(tile(cx,cy))) return true;
-  return false;
 }
 
 /* ---------- render ---------- */
@@ -406,29 +351,51 @@ function render(){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle="#0d0d16"; ctx.fillRect(0,0,w,h);
   ctx.setTransform(s,0,0,s,(w-COLS*TILE*s)/2,(h-ROWS*TILE*s)/2);
-  const pulse = (tick%90)<45;
   for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
-    const t = grid[y] ? grid[y][x] : "....................";
+    const t = grid[y] ? grid[y][x] : ".";
     const X=x*TILE, Y=y*TILE;
-    if(t==="#..................."){
+    if(t==="#"){
       ctx.fillStyle="#3a3a52"; ctx.fillRect(X,Y,TILE,TILE);
       ctx.fillStyle="#46465f"; ctx.fillRect(X,Y,TILE,3);
-    } else if(t==="n..................."){
-      ctx.fillStyle="#6b4a22"; ctx.fillRect(X+TILE/2-4,Y,8,TILE);
-      ctx.fillStyle="#8a6a3a"; ctx.fillRect(X+TILE/2-4,Y+TILE/2-4,8,8);
-    } else if(t==="B..................."){
+    } else if(t==="="){
+      ctx.fillStyle="#7a5a2a"; ctx.fillRect(X,Y+2,TILE,6);
+    } else if(t==="B"){
       ctx.fillStyle = onGround ? "#ffcc33" : "#8a6a11";
       ctx.fillRect(X+2,Y+TILE-7,TILE-4,7);
-    } else if(t==="^..................."||t==="v"||t==="<..................."||t===">..................."){
-      drawSpike(X,Y,t);
-    } else if(t==="L..................."||t==="J..................."){
-      ctx.fillStyle="#881122"; ctx.fillRect(X+5,Y+5,TILE-10,TILE-10);
-      if(pulse){
-        ctx.fillStyle="rgba(255,40,60,.8)";
-        if(t==="L...................") ctx.fillRect(X+TILE-2,Y+TILE/2-2,TILE*COLS,4);
-        else ctx.fillRect(X+TILE/2-2,Y+TILE-2,4,TILE*ROWS);
-      }
+    } else if(t==="X"){
+      drawSpike(X,Y);
+    } else if(t==="$"){
+      ctx.fillStyle="#aaa"; ctx.fillRect(X+4,Y+TILE-14,TILE-8,6);
+      ctx.fillStyle="#666"; ctx.fillRect(X+4,Y+TILE-10,6,6);
+      ctx.fillStyle="#ff0"; ctx.fillRect(X+8,Y+TILE-13,4,3);
     }
+  }
+  // lasers: emitter tile + beam
+  for(const l of lasers){
+    const X=l.x*TILE, Y=l.y*TILE;
+    ctx.fillStyle="#611"; ctx.fillRect(X+TILE/2-3,Y+TILE/2-3,6,6);
+    if(laserOn(l)){
+      ctx.fillStyle="rgba(255,40,60,.75)";
+      if(l.horiz) ctx.fillRect(0,Y+TILE/2-2,COLS*TILE,4);
+      else ctx.fillRect(X+TILE/2-2,0,4,ROWS*TILE);
+    }
+  }
+  // crates
+  for(const c of crates){
+    const X=Math.floor(c.x*TILE), Y=Math.floor(c.y*TILE);
+    ctx.fillStyle="#7a6a4a"; ctx.fillRect(X+1,Y+1,TILE-2,TILE-2);
+    ctx.strokeStyle="#5a4a2a"; ctx.strokeRect(X+1,Y+1,TILE-2,TILE-2);
+    ctx.beginPath(); ctx.moveTo(X+1,Y+1); ctx.lineTo(X+TILE-1,Y+TILE-1);
+    ctx.moveTo(X+TILE-1,Y+1); ctx.lineTo(X+1,Y+TILE-1); ctx.stroke();
+  }
+  // bullets
+  for(const b of bullets){
+    ctx.fillStyle="#ffee44"; ctx.fillRect(b.x,b.y*TILE+TILE/2-2,8,4);
+  }
+  // impact fx
+  for(let i=fx.length-1;i>=0;i--){ fx[i].t--; if(fx[i].t<=0){fx.splice(i,1);continue;}
+    ctx.fillStyle="rgba(255,200,80,"+(fx[i].t/10)+")";
+    ctx.fillRect(fx[i].x-6,fx[i].y-4,12,4);
   }
   if(state==="playing") drawSalaryman(ctx, px+TILE*0.3, py+TILE, TILE, SKINS[charIdx], false);
   else if(state==="dead") drawSalaryman(ctx, px+TILE*0.3, py+TILE, TILE, SKINS[charIdx], true);
@@ -438,14 +405,11 @@ function render(){
     ctx.textAlign="center"; ctx.fillText("DEAD", w/2, h/2);
   }
 }
-function drawSpike(X,Y,t){
+function drawSpike(X,Y){
   ctx.fillStyle="#cc2233";
   ctx.beginPath();
   for(let i=0;i<3;i++){
-    if(t==="^..................."){ ctx.moveTo(X+i*8,Y+TILE); ctx.lineTo(X+i*8+4,Y+4); ctx.lineTo(X+i*8+8,Y+TILE); }
-    if(t==="v"){ ctx.moveTo(X+i*8,Y); ctx.lineTo(X+i*8+4,Y+TILE-4); ctx.lineTo(X+i*8+8,Y); }
-    if(t==="<..................."){ ctx.moveTo(X+TILE,Y+i*8); ctx.lineTo(X+4,Y+i*8+4); ctx.lineTo(X+TILE,Y+i*8+8); }
-    if(t===">..................."){ ctx.moveTo(X,Y+i*8); ctx.lineTo(X+TILE-4,Y+i*8+4); ctx.lineTo(X,Y+i*8+8); }
+    ctx.moveTo(X+i*8,Y+TILE); ctx.lineTo(X+i*8+4,Y+4); ctx.lineTo(X+i*8+8,Y+TILE);
   }
   ctx.fill();
 }
@@ -464,7 +428,6 @@ function bind(id,k){
   const el=document.getElementById(id);
   const on=e=>{e.preventDefault();keys[k]=true;};
   const off=e=>{e.preventDefault();keys[k]=false;};
-  // touch events first (broadest mobile support)
   el.addEventListener("touchstart",on,{passive:false});
   el.addEventListener("touchend",off,{passive:false});
   el.addEventListener("touchcancel",off,{passive:false});
@@ -472,12 +435,13 @@ function bind(id,k){
   el.addEventListener("pointerup",off);
   el.addEventListener("pointercancel",off);
   el.addEventListener("pointerleave",off);
-  el.addEventListener("mousedown",on);
-  el.addEventListener("mouseup",off);
-  el.addEventListener("mouseleave",off);
   el.addEventListener("contextmenu",e=>e.preventDefault());
 }
 bind("btnLeft","left"); bind("btnRight","right"); bind("btnJump","jump");
+document.getElementById("btnAct").addEventListener("contextmenu",e=>e.preventDefault());
+document.getElementById("btnAct").addEventListener("pointerup",()=>{
+  keys.jump=true; setTimeout(()=>keys.jump=false,80);
+});
 window.addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
   if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
@@ -488,8 +452,6 @@ window.addEventListener("keyup",e=>{
   if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
   if(e.key==="ArrowUp"||e.key===" "||e.key==="w")keys.jump=false;
 });
-// Also bind to the whole control containers: finger sliding between buttons,
-// and document-level safety net so touches never scroll/zoom the page.
 document.addEventListener("touchmove",e=>{
   if(state==="playing") e.preventDefault();
 },{passive:false});
@@ -500,9 +462,10 @@ function showScreen(id){
     document.getElementById(s).classList.toggle("hidden", s!==id);
   const showTouch = (id===null);
   document.querySelectorAll(".touch").forEach(t=>t.style.display=showTouch?"block":"none");
+  document.getElementById("lvlInfo").style.display=showTouch?"block":"none";
 }
 function buildLevelGrid(){
-  const g=document.getElementById("levelGrid"); g.innerHTML="....................";
+  const g=document.getElementById("levelGrid"); g.innerHTML="";
   LEVELS.forEach((lv,i)=>{
     const b=document.createElement("button");
     b.textContent=i+1;
@@ -519,7 +482,10 @@ document.getElementById("btnBack").onclick=()=>showScreen("title");
 document.getElementById("btnMenu").onclick=()=>{ buildLevelGrid(); showScreen("levels"); };
 document.getElementById("btnNext").onclick=()=>loadLevel(Math.min(level+1, LEVELS.length-1));
 showScreen("title");
-window.__dbg = () => ({state, px, py, tick, keys: {...keys}, level});
+window.__dbg = () => ({state, px, py, vx, vy, tick, keys:{...keys}, level, grid: grid.map(r=>r.join('')), crates, bullets,
+  setKey:(k,v)=>{keys[k]=v;}, fire:()=>{ if(keys.jump){keys.jump=false; jumpLatch=true;} else {keys.jump=true; setTimeout(()=>{keys.jump=false;},60);} }});
+window.__loadLevel = i=>loadLevel(i);
+window.__keys = keys;
 </script>
 </body>
 </html>
