@@ -153,7 +153,7 @@ buildCharPick();
    Every level ends with its deadly trap at the right edge.
    The corridor in between is the puzzle — one intended death per level. */
 const LEVELS = [
- {name:"1. First Day", hint:"Spikes wait at the end of the hall. Walk.",
+ {name:"1. First Day", hint:"You are boxed in at the end. Spikes are the way out.",
   grid:[
   "....................",
   "....................",
@@ -163,12 +163,12 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "....................",
+  "................####",
   ".................^^^",
   "....................",
   "####################",
  ]},
- {name:"2. Overtime", hint:"A trapdoor at the end. Fall in.",
+ {name:"2. Overtime", hint:"A hole at the end you cannot climb out of. Fall in.",
   grid:[
   "....................",
   "....................",
@@ -180,10 +180,10 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "....................",
+  "................####",
   "################....",
  ]},
- {name:"3. Laser Lunch", hint:"A pulsing laser guards the exit. Time your walk.",
+ {name:"3. Laser Lunch", hint:"A pulsing laser bars the way. Time it, then die.",
   grid:[
   "....................",
   "....................",
@@ -193,12 +193,12 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "....................",
+  "...................#",
   "...................J",
   "....................",
   "####################",
  ]},
- {name:"4. The Gate", hint:"A gate bars the way. Find the button.",
+ {name:"4. The Gate", hint:"A gate boxes you in. Find the button.",
   grid:[
   "....................",
   "....................",
@@ -208,9 +208,9 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "................n...",
+  "................n###",
   "........B.......n..^",
-  "................n...",
+  "................n###",
   "####################",
  ]},
  {name:"5. Double Beam", hint:"Two lasers, same pulse. Walk through both.",
@@ -223,12 +223,12 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "....................",
+  "..................##",
   "................J..J",
   "....................",
   "####################",
  ]},
- {name:"6. The Leap", hint:"Saws and a trapdoor at the end. One jump ends it.",
+ {name:"6. The Leap", hint:"Saws and a hole at the end. One jump ends it.",
   grid:[
   "....................",
   "....................",
@@ -254,7 +254,7 @@ const LEVELS = [
   "....................",
   ".......n.....n......",
   ".......n.....n......",
-  "....B.......n..n....",
+  "....B.......n..n..^.",
   ".......n.....n......",
   "####################",
  ]},
@@ -268,9 +268,9 @@ const LEVELS = [
   "....................",
   "....................",
   "....................",
-  "................n...",
+  "................n###",
   "....B.........n...J.",
-  "................n...",
+  "................n###",
   "####################",
  ]},
  {name:"9. The Gauntlet", hint:"Saws, a laser, a trapdoor. One way through.",
@@ -301,7 +301,7 @@ const LEVELS = [
   "........n......n....",
   "....B....><...J..^^.",
   "....................",
-  "####################",
+  "################....",
  ]},
 ];
 
@@ -382,9 +382,11 @@ function physics(){
   // hazards
   const x1=Math.floor(px/TILE), x2=Math.floor((px+PW-0.01)/TILE);
   const y1=Math.floor(py/TILE), y2=Math.floor((py+PH-0.01)/TILE);
+  const pulse = (tick%90)<45;
   for(let cy=y1;cy<=y2;cy++) for(let cx=x1;cx<=x2;cx++){
     const t=tile(cx,cy);
-    if(t==="^..................."||t==="v"||t==="<..................."||t===">..................."||t==="L..................."||t==="J...................") return die();
+    if(t==="^..................."||t==="v"||t==="<..................."||t===">...................") return die();
+    if((t==="L..................."||t==="J...................") && pulse) return die();
     if(t==="B..................." && onGround){
       for(let yy=cy-1;yy>=0&&grid[yy][cx]==="n...................";yy--) grid[yy][cx]="....................";
     }
@@ -475,11 +477,6 @@ function bind(id,k){
   el.addEventListener("mouseleave",off);
   el.addEventListener("contextmenu",e=>e.preventDefault());
 }
-// Also bind to the whole control containers: finger sliding between buttons,
-// and document-level safety net so touches never scroll/zoom the page.
-document.addEventListener("touchmove",e=>{
-  if(state==="playing") e.preventDefault();
-},{passive:false});
 bind("btnLeft","left"); bind("btnRight","right"); bind("btnJump","jump");
 window.addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
@@ -491,6 +488,11 @@ window.addEventListener("keyup",e=>{
   if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
   if(e.key==="ArrowUp"||e.key===" "||e.key==="w")keys.jump=false;
 });
+// Also bind to the whole control containers: finger sliding between buttons,
+// and document-level safety net so touches never scroll/zoom the page.
+document.addEventListener("touchmove",e=>{
+  if(state==="playing") e.preventDefault();
+},{passive:false});
 
 /* ---------- screens ---------- */
 function showScreen(id){
