@@ -1,0 +1,64 @@
+<!doctype html><meta charset="utf-8"><title>pending</title>
+<body style="margin:0;background:#000">
+<iframe id="f" src="../index.html" width="400" height="780" style="border:0"></iframe>
+<pre id="result">pending</pre>
+<script>
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const f = document.getElementById('f');
+let started = false;
+
+function touch(el, type){
+  const t = new Touch({identifier: 1, target: el, clientX: 100, clientY: 100});
+  el.dispatchEvent(new TouchEvent(type, {touches: type==='touchend'?[]:[t],
+    targetTouches: type==='touchend'?[]:[t], changedTouches:[t],
+    bubbles:true, cancelable:true}));
+}
+
+async function run(){
+  if(started) return; started = true;
+  const d = f.contentDocument, w = f.contentWindow;
+  const R = {};
+  const sleepIn = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    // start game
+    d.getElementById('btnPlay').click();
+    await sleepIn(150);
+    R.levelsVisible = !d.getElementById('levels').classList.contains('hidden');
+    d.getElementById('levelGrid').children[0].click(); // level 1
+    await sleepIn(150);
+    R.touchBtnsVisible = d.getElementById('btnLeft').parentElement.style.display === 'block';
+    R.dbgAfterStart = JSON.stringify(w.__dbg());
+
+    // hold right for ~2.5s: player should walk into spikes and die -> complete screen
+    const right = d.getElementById('btnRight');
+    touch(right, 'touchstart');
+    R.keysDuringHold = JSON.stringify(w.__dbg().keys);
+    await sleepIn(2500);
+    touch(right, 'touchend');
+    await sleepIn(1200);
+    R.dbgAfterWalk = JSON.stringify(w.__dbg());
+    R.completedAfterWalk = !d.getElementById('complete').classList.contains('hidden');
+
+    // go back to level select, test left button + jump via level 1 again
+    d.getElementById('btnMenu').click();
+    await sleepIn(100);
+    d.getElementById('levelGrid').children[0].click();
+    await sleepIn(150);
+    const left = d.getElementById('btnLeft');
+    const jump = d.getElementById('btnJump');
+    // player walks left off the ledge; just verify no crash and death path works via hold-right again
+    touch(left,'touchstart'); await sleepIn(300); touch(left,'touchend');
+    touch(jump,'touchstart'); await sleepIn(100); touch(jump,'touchend');
+    touch(right,'touchstart');
+    await sleepIn(2500);
+    touch(right,'touchend');
+    R.completedSecondRun = !d.getElementById('complete').classList.contains('hidden');
+    R.ok = R.levelsVisible && R.touchBtnsVisible && R.completedAfterWalk;
+  } catch(e){ R.error = String(e); }
+  const s = JSON.stringify(R);
+  document.getElementById('result').textContent = s;
+  document.title = 'R:' + s;
+}
+f.addEventListener('load', () => setTimeout(run, 300));
+setTimeout(run, 1200);
+</script>
