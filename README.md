@@ -52,6 +52,9 @@ every push that touches `games_check/`.
 * `nu_pogodi/` — «Ну, погоди!» egg-catching arcade
 * `monopoly/` — classic Monopoly in Russian + English, touch-friendly
 * `soko/` — Sokoban with solver-verified levels
+* `karoshi/` — Karoshi: puzzle platformer where the goal is to die on purpose;
+  `qwen4b35a3/karoshi2026/` is a mobile-first 2026 remake (15 levels, character
+  customization, touch controls)
 
 Small scripts, configs, game sources and test evidence are tracked; browser profiles, caches
 and logs are not (see `.gitignore`).
