@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="250" viewBox="0 0 480 250" role="img" aria-labelledby="title desc">
+  <title id="title">Karoshi 2026 Clock Out</title>
+  <desc id="desc">Original cartoon artwork of a salaryman and a sailor escaping a neon office.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111a30"/>
+      <stop offset="1" stop-color="#0b1120"/>
+    </linearGradient>
+    <linearGradient id="exit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6ee7f9"/>
+      <stop offset="1" stop-color="#8af0c8"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="250" fill="url(#bg)"/>
+  <g stroke="#263652" stroke-width="3" fill="none">
+    <rect x="22" y="28" width="82" height="62"/>
+    <path d="M63 28v62M22 59h82"/>
+    <rect x="376" y="28" width="82" height="62"/>
+    <path d="M417 28v62M376 59h82"/>
+  </g>
+  <circle cx="240" cy="42" r="24" fill="#1c2a43" stroke="#6ee7f9" stroke-width="3"/>
+  <path d="M240 42V28M240 42l12 7" stroke="#6ee7f9" stroke-width="3" stroke-linecap="round"/>
+  <rect x="0" y="202" width="480" height="48" fill="#26364f"/>
+  <rect x="0" y="202" width="480" height="5" fill="#4b6687"/>
+  <g fill="#ffcf5c">
+    <rect x="70" y="174" width="82" height="28" rx="4"/>
+    <rect x="328" y="174" width="82" height="28" rx="4"/>
+  </g>
+  <g transform="translate(398 112)">
+    <rect width="54" height="90" rx="5" fill="#173f52" stroke="#6ee7f9" stroke-width="4"/>
+    <rect x="7" y="8" width="40" height="74" rx="3" fill="none" stroke="#b8f7ff" stroke-width="2"/>
+    <text x="27" y="52" fill="#b8f7ff" font-family="system-ui,sans-serif" font-size="12" font-weight="800" text-anchor="middle">EXIT</text>
+  </g>
+  <g transform="translate(110 102)">
+    <rect x="0" y="28" width="30" height="72" rx="4" fill="#4f8cff"/>
+    <rect x="12" y="32" width="6" height="48" fill="#ff5d73"/>
+    <rect x="4" y="0" width="22" height="28" rx="5" fill="#f2c39b"/>
+    <rect x="4" y="0" width="22" height="7" fill="#2b2330"/>
+    <rect x="2" y="96" width="11" height="20" fill="#17223a"/>
+    <rect x="17" y="96" width="11" height="20" fill="#17223a"/>
+    <rect x="-4" y="34" width="7" height="42" rx="3" fill="#4f8cff"/>
+    <rect x="27" y="34" width="7" height="42" rx="3" fill="#4f8cff"/>
+  </g>
+  <g transform="translate(220 112)">
+    <rect x="0" y="28" width="30" height="72" rx="4" fill="#f4f7ff"/>
+    <rect x="0" y="28" width="30" height="8" fill="#2c6e9e"/>
+    <path d="M8 36h14l-7 12z" fill="#2c6e9e"/>
+    <rect x="4" y="0" width="22" height="28" rx="5" fill="#f2c39b"/>
+    <rect x="2" y="0" width="26" height="7" fill="#2c6e9e"/>
+    <rect x="0" y="6" width="30" height="4" fill="#2c6e9e"/>
+    <rect x="2" y="96" width="11" height="20" fill="#17223a"/>
+    <rect x="17" y="96" width="11" height="20" fill="#17223a"/>
+    <circle cx="27" cy="4" r="3" fill="#ffcf5c"/>
+  </g>
+  <path d="M155 150h55" stroke="#6ee7f9" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round"/>
+  <path d="M202 142l12 8-12 8" fill="none" stroke="#6ee7f9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

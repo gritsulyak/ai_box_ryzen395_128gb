@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#111522">
+  <meta name="description" content="Karoshi 2026: Clock Out — an original, non-graphic mobile puzzle platformer about escaping the office.">
+  <title>Karoshi 2026: Clock Out</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="brand">
+      <span class="eyebrow">INDIE PUZZLE PLATFORMER</span>
+      <h1>KAROSHI <span>2026</span></h1>
+      <p>CLOCK OUT EDITION</p>
+    </header>
+
+    <section id="menu-panel" class="panel menu-panel" aria-labelledby="menu-title">
+      <h2 id="menu-title" class="sr-only">Game menu</h2>
+      <img class="cover" src="assets/cover.svg" alt="Original pixel-art salaryman escaping an office through a glowing exit">
+      <p class="safe-note">An original, non-graphic take on the Karoshi-inspired puzzle genre. Escape the office—no self-harm is depicted.</p>
+
+      <div class="section-heading">
+        <h3>CHOOSE YOUR EMPLOYEE</h3>
+        <span>Select a character</span>
+      </div>
+      <div class="character-grid" role="group" aria-label="Choose character">
+        <button class="character-card selected" data-character="salaryman" type="button">
+          <span class="avatar avatar-salaryman" aria-hidden="true">🧑‍💼</span>
+          <strong>Salaryman</strong>
+          <small>Balanced</small>
+        </button>
+        <button class="character-card" data-character="engineer" type="button">
+          <span class="avatar avatar-engineer" aria-hidden="true">👷</span>
+          <strong>Engineer</strong>
+          <small>Quick</small>
+        </button>
+        <button class="character-card" data-character="executive" type="button">
+          <span class="avatar avatar-executive" aria-hidden="true">🕴️</span>
+          <strong>Executive</strong>
+          <small>Classic</small>
+        </button>
+        <button class="character-card" data-character="sailor" type="button">
+          <span class="avatar avatar-sailor" aria-hidden="true">⚓</span>
+          <strong>Sailor</strong>
+          <small>Mobile crew</small>
+        </button>
+      </div>
+
+      <div class="customize-grid">
+        <label>Outfit
+          <input id="outfit-color" type="color" value="#4f8cff" aria-label="Outfit color">
+        </label>
+        <label>Tie
+          <input id="tie-color" type="color" value="#ff5d73" aria-label="Tie color">
+        </label>
+        <label>Hair
+          <select id="hair-style" aria-label="Hair style">
+            <option value="short">Short</option>
+            <option value="side">Side part</option>
+            <option value="bun">Bun</option>
+          </select>
+        </label>
+      </div>
+
+      <button id="play-button" class="primary" type="button">START SHIFT</button>
+      <p class="hint">Touch controls · keyboard supported · character settings save locally</p>
+    </section>
+
+    <section id="game-panel" class="panel game-panel hidden" aria-label="Game">
+      <div class="hud">
+        <div class="hud-level">
+          <span id="level-label">LEVEL 1 / 8</span>
+          <strong id="level-name">First Shift</strong>
+        </div>
+        <div id="objective" class="objective">Reach the exit</div>
+        <button id="menu-button" class="small-button" type="button">MENU</button>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="480" height="720" aria-label="Puzzle platformer game area"></canvas>
+        <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+          <div class="overlay-card">
+            <span id="overlay-kicker" class="eyebrow">SHIFT COMPLETE</span>
+            <h2 id="overlay-title">Nice work!</h2>
+            <p id="overlay-text">The next puzzle is waiting.</p>
+            <button id="overlay-button" class="primary" type="button">NEXT LEVEL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="Touch controls">
+        <div class="control-group movement-controls">
+          <button id="left-button" class="control" type="button" aria-label="Move left">←</button>
+          <button id="right-button" class="control" type="button" aria-label="Move right">→</button>
+        </div>
+        <div class="control-group action-controls">
+          <button id="action-button" class="control action-control" type="button">ACTION</button>
+          <button id="jump-button" class="control jump-control" type="button">JUMP</button>
+        </div>
+      </div>
+      <div class="secondary-controls">
+        <button id="restart-button" class="small-button" type="button">RESTART</button>
+        <button id="mute-button" class="small-button" type="button">SOUND ON</button>
+      </div>
+      <p class="hint game-hint">Move: ← → &nbsp; Jump: SPACE &nbsp; Action: E &nbsp; Restart: R</p>
+    </section>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

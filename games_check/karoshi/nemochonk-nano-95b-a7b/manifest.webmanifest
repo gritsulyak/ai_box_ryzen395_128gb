@@ -1,0 +1,17 @@
+{
+  "name": "Karoshi 2026: Clock Out",
+  "short_name": "Karoshi 2026",
+  "description": "A non-graphic, mobile-friendly indie puzzle platformer about escaping the office.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0e17",
+  "theme_color": "#111522",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

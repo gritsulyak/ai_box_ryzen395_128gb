@@ -6,7 +6,7 @@
   ./control.py start NAME   start one model (waits for health), then exit
   ./control.py stop NAME    stop one model, then exit
 
-NAME = model folder name, model name, or its number (1..9).  Env: REFRESH=seconds (default 2).
+NAME = model folder name, model name, or its number (1..10; 0 = 10).  Env: REFRESH=seconds (default 2).
 """
 import curses
 import glob
@@ -36,6 +36,7 @@ MODELS = [
     ("qwen3-coder-next",            "Qwen3-Coder-Next",             8085, ""),
     ("gigachat4-37b-a4b",           "GigaChat4-37B-A4B",            8086, ""),
     ("qwen4-35b-a3b-fable-5",       "Qwen4-35B-A3B Fable-5",        8087, ""),
+    ("nemochonk-nano-95b-a7b",      "NemoChonk Nano 95B-A7B",       8088, ""),
 ]
 
 # Old names kept as aliases so existing commands keep working.
@@ -62,6 +63,11 @@ ALIASES = {
     "fable5": "qwen4-35b-a3b-fable-5",
     "fable_5": "qwen4-35b-a3b-fable-5",
     "qwen4fable": "qwen4-35b-a3b-fable-5",
+    "nemochonk": "nemochonk-nano-95b-a7b",
+    "nemochonk_nano": "nemochonk-nano-95b-a7b",
+    "nemochonk-nano": "nemochonk-nano-95b-a7b",
+    "nemochonk_nano_95b_a7b": "nemochonk-nano-95b-a7b",
+    "nemochonk-nano-95b-a7b": "nemochonk-nano-95b-a7b",
 }
 
 
@@ -422,8 +428,12 @@ def run_script(d, script):
 def resolve(name):
     """Accept a number, folder name, display name, old name, or unique slug."""
     name = (name or "").strip()
-    if name.isdigit() and 1 <= int(name) <= len(MODELS):
-        return MODELS[int(name) - 1][0]
+    if name.isdigit():
+        n = int(name)
+        if 1 <= n <= len(MODELS):
+            return MODELS[n - 1][0]
+        if n == 0 and len(MODELS) >= 10:
+            return MODELS[9][0]
     low = name.lower()
     low = ALIASES.get(low, low)
     for d, label, _p, _c in MODELS:
@@ -568,7 +578,7 @@ def draw(stdscr, states, sel, msg, colors):
     add(foot + 1, 1, " selected: ", curses.A_NORMAL)
     add(foot + 1, 13, label, curses.A_BOLD | (colors.get("TITLE", 0) if colors else 0))
     add(foot + 1, 13 + len(label), f"  [{d}]  http://127.0.0.1:{port}", curses.A_DIM)
-    keys = f"s start  x stop  a start-all  k stop-all  ↑/↓/1-{len(MODELS)} select  r refresh  q quit"
+    keys = f"s start  x stop  a start-all  k stop-all  ↑/↓/1-9,0 select  r refresh  q quit"
     add(foot + 2, 1, keys, curses.A_DIM)
     if msg:
         add(foot + 3, 1, msg[:w - 2], curses.A_NORMAL)
@@ -610,8 +620,9 @@ def panel(stdscr):
             sel = max(0, sel - 1)
         elif key in (curses.KEY_DOWN,):
             sel = min(len(MODELS) - 1, sel + 1)
-        elif ord("1") <= key <= ord("9") and key - ord("1") < len(MODELS):
-            sel = key - ord("1")
+        elif (ord("1") <= key <= ord("9") and key - ord("1") < len(MODELS)) or \
+                (key == ord("0") and len(MODELS) >= 10):
+            sel = len(MODELS) - 1 if key == ord("0") else key - ord("1")
         elif key in (ord("s"), ord("S")):
             d, label, _port, _c = MODELS[sel]
             st = states[sel]
