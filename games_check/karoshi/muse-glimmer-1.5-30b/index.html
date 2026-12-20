@@ -58,8 +58,14 @@
   #overlay .box{background:var(--panel);border:2px solid var(--yellow);border-radius:16px;padding:22px;max-width:420px;width:100%}
   .stamp{display:inline-block;background:var(--red);color:#fff;font-weight:900;letter-spacing:3px;padding:8px 16px;border-radius:8px;transform:rotate(-4deg);font-size:20px}
   /* touch controls */
-  #touch{display:none;justify-content:space-between;gap:12px;margin-top:12px;width:100%;max-width:960px;user-select:none}
-  body.touch #touch.playing{display:flex}
+  #touch{display:none;justify-content:space-between;gap:12px;margin-top:12px;width:100%;max-width:960px;user-select:none;-webkit-user-select:none;touch-action:none}
+  /* In game, pin the pad to the bottom of the screen (respecting the
+     notch) instead of leaving it in flow below the fold — on a phone the
+     buttons were unreachable without scrolling the canvas away. */
+  body.touch #touch.playing{display:flex;position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;
+    background:rgba(17,20,31,.85);border:1px solid #333d5e;border-radius:16px;padding:10px 12px;
+    box-shadow:0 8px 30px rgba(0,0,0,.6)}
   .cluster{display:flex;gap:12px;align-items:flex-end}
   .tbtn{width:68px;height:68px;border-radius:50%;border:3px solid #000;background:#2a3352;color:#fff;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center;touch-action:none}
   .tbtn:active,.tbtn.on{background:var(--yellow);color:#201800}
@@ -259,9 +265,9 @@ const LEVELS=[
 "#......................#",
 "#......................#",
 "#......................#",
-"#................F.....#",
+"#..............F.......#",
 "#......................#",
-"#.............#####....#",
+"#.........#####........#",
 "#......................#",
 "#.......#..............#",
 "#....#.................#",
@@ -335,8 +341,8 @@ const LEVELS=[
 "#......................#",
 "#......................#",
 "#......................#",
-"#...............^......#",
-"#.............#####....#",
+"#..............^.......#",
+"#.........#####........#",
 "#......................#",
 "#.......#..............#",
 "#....#.................#",
@@ -372,7 +378,7 @@ const LEVELS=[
 "#.......W..............#",
 "#SG.....W.............^#",
 "########################"]},
-{name:'Bouncing Bullet', hint:'Shoot the purple deflector, then get under the bullet as it comes back down. Mind the timing.', map:[
+{name:'Bouncing Bullet', hint:'The pistol is on your LEFT. Shoot the purple deflector at floor level, then get under the bullet as it comes back down. Mind the timing.', map:[
 "########################",
 "#......................#",
 "#......................#",
@@ -481,7 +487,7 @@ function showScreen(name){
   const el=$('screen-'+name); if(el) el.classList.add('active');
   $('hud').classList.toggle('active', name==='game' && !!player);
   $('hint').style.display = (name==='game' && !!player) ? 'block':'none';
-  document.body.classList.toggle('touch', !!document.body.classList.contains('touch'));
+  if(isTouchDevice()) document.body.classList.add('touch');
   $('touch').classList.toggle('playing', name==='game');
   if(name==='menu') updateProgressLine();
   if(name==='levels') renderLevels();
@@ -509,6 +515,8 @@ function loadLevel(idx){
     else if(c==='G'){ /* keep as pickup tile */ }
   }
   player={x:spawn.x,y:spawn.y,w:28,h:36,vx:0,vy:0,dir:1,grounded:false,onPlatform:false};
+  $('tFire').disabled=true; /* re-enabled on gun pickup */
+  $('stage').scrollIntoView({block:'start',behavior:'instant'});
   $('hudLevel').textContent=`Level ${idx+1}/${LEVELS.length} — ${lv.name}`;
   $('hudName').textContent=`${currentChar().name} • ${lv.flipped?'controls flipped':lv.wrap?'room wraps':lv.idle?'do nothing':''}`;
   $('hint').textContent='💡 '+lv.hint;
@@ -543,12 +551,23 @@ function bindTouch(id,prop){
   const off=e=>{ e.preventDefault(); touch[prop]=false; el.classList.remove('on'); };
   el.addEventListener('pointerdown',on); el.addEventListener('pointerup',off);
   el.addEventListener('pointerleave',off); el.addEventListener('pointercancel',off);
+  /* Touch-event fallback for browsers/engines where pointer events are
+     flaky, plus capture so a finger sliding slightly off the button does
+     not drop the input mid-hold. Setting the same flag twice is harmless. */
+  el.addEventListener('touchstart',e=>{ e.preventDefault(); on(e); }, {passive:false});
+  el.addEventListener('touchend',e=>{ e.preventDefault(); off(e); }, {passive:false});
+  el.addEventListener('touchcancel',e=>{ e.preventDefault(); off(e); }, {passive:false});
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 bindTouch('tLeft','left'); bindTouch('tRight','right'); bindTouch('tJump','jump'); bindTouch('tFire','fire');
 $('tReset').addEventListener('click',()=>loadLevel(levelIndex));
-if(window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
+function isTouchDevice(){ return window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window; }
+if(isTouchDevice()) document.body.classList.add('touch');
 window.addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true,passive:true});
+/* Never leave a control stuck on if the finger leaves the page / app. */
+window.addEventListener('blur',()=>{ touch={left:false,right:false,jump:false,fire:false}; keys={};
+  document.querySelectorAll('.tbtn.on').forEach(b=>b.classList.remove('on')); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ touch={left:false,right:false,jump:false,fire:false}; keys={}; } });
 
 function readInput(){
   let left=keys['ArrowLeft']||keys['KeyA']||touch.left;
@@ -629,7 +648,9 @@ function fire(){
   if(!hasGun || gunCooldown>0) return;
   gunCooldown=18; sfx.shoot();
   const d=player.dir;
-  bullets.push({x:player.x+player.w/2 + d*16, y:player.y+12, dx:d, dy:0, bounced:false, age:0});
+  /* w/h are required: rectsOverlap(b, playerBox) reads a.w/a.h, and with
+     them undefined the returned-bullet hit test was always false. */
+  bullets.push({x:player.x+player.w/2 + d*16, y:player.y+12, dx:d, dy:0, bounced:false, age:0, lastDef:null, w:6, h:6});
 }
 function updateBullets(){
   for(let i=bullets.length-1;i>=0;i--){
@@ -637,15 +658,20 @@ function updateBullets(){
     const tx=Math.floor(b.x/TILE), ty=Math.floor(b.y/TILE);
     const c=grid[ty]?.[tx];
     let remove=false;
-    if(c==='D'){
-      b.bounced=true; sfx.hit();
+    if(c==='D' && b.lastDef!==tx+','+ty){
+      /* Deflect only on ENTERING a deflector tile. The bullet moves 7px/frame
+         and a tile is 40px, so without this guard it re-deflected every frame
+         while inside the tile and cycled right->up->left->down in place,
+         never actually travelling to the next deflector. */
+      b.bounced=true; b.lastDef=tx+','+ty; sfx.hit();
       if(b.dx===1 && b.dy===0){ b.dx=0; b.dy=-1; b.y-=4; }
       else if(b.dx===0 && b.dy===-1){ b.dx=-1; b.dy=0; b.x-=4; }
       else if(b.dx===-1 && b.dy===0){ b.dx=0; b.dy=1; b.x+=4; }
       else if(b.dx===0 && b.dy===1){ b.dx=1; b.dy=0; b.y+=4; }
-    } else if(c==='W'){ grid[ty][tx]='.'; sfx.hit(); remove=true; }
+    } else if(c!=='D'){ b.lastDef=null; }
+    if(c==='W'){ grid[ty][tx]='.'; sfx.hit(); remove=true; }
     else if(c==='E'){ explode(tx,ty); remove=true; }
-    else if(isSolidTile(tx,ty)){ remove=true; }
+    else if(c!=='D' && isSolidTile(tx,ty)){ remove=true; }
     else if(b.x<0||b.x>=W||b.y<0||b.y>=H){ remove=true; }
     if(!remove && b.bounced && b.age>20 && rectsOverlap(b,{x:player.x+3,y:player.y+3,w:player.w-6,h:player.h-6})){
       die('bullet'); remove=true;
@@ -701,12 +727,16 @@ function update(dt){
       player.x=nx;
       /* resolve solid tiles horizontally */
       const ty0=Math.floor(player.y/TILE), ty1=Math.floor((player.y+player.h-1)/TILE);
+      /* Springs ('T') are top-only: the vertical/spring checks below bounce
+         the player. As a full solid tile they blocked walking into them at
+         all — the player stopped one pixel short and never bounced. */
+      const solidSide=(tx,ty)=> isSolidTile(tx,ty) && grid[ty]?.[tx]!=='T';
       if(dir>0){
         const tx=Math.floor((player.x+player.w)/TILE);
-        for(let ty=ty0;ty<=ty1;ty++) if(isSolidTile(tx,ty)){ player.x=tx*TILE-player.w-0.1; break; }
+        for(let ty=ty0;ty<=ty1;ty++) if(solidSide(tx,ty)){ player.x=tx*TILE-player.w-0.1; break; }
       } else {
         const tx=Math.floor(player.x/TILE);
-        for(let ty=ty0;ty<=ty1;ty++) if(isSolidTile(tx,ty)){ player.x=(tx+1)*TILE+0.1; break; }
+        for(let ty=ty0;ty<=ty1;ty++) if(solidSide(tx,ty)){ player.x=(tx+1)*TILE+0.1; break; }
       }
       /* wrap-around rooms */
       if(lv.wrap){
@@ -734,16 +764,44 @@ function update(dt){
   const tx0=Math.floor((player.x+2)/TILE), tx1=Math.floor((player.x+player.w-2)/TILE);
   if(player.vy>=0){
     const ty=Math.floor((player.y+player.h)/TILE);
-    for(let tx=tx0;tx<=tx1;tx++){
-      if(isSolidTile(tx,ty)){
-        if(grid[ty][tx]==='T'){ player.y=ty*TILE-player.h; player.vy=-19.5; player.grounded=false; sfx.jump(); }
-        else { player.y=ty*TILE-player.h; player.vy=0; player.grounded=true; }
-        break;
+    /* Only land on real tiles. isSolidTile() returns true for ty>=ROWS
+       (out of bounds below the world), but landing there put the player on
+       an invisible floor at y=524 inside pits — the fall check below never
+       fired, so pits never killed (Level 11/12). Skip out-of-bounds rows
+       and let the fall check do its job. */
+    if(ty>=0 && ty<ROWS){
+      for(let tx=tx0;tx<=tx1;tx++){
+        if(isSolidTile(tx,ty)){
+          if(grid[ty][tx]==='T'){ player.y=ty*TILE-player.h; player.vy=-19.5; player.grounded=false; sfx.jump(); }
+          else { player.y=ty*TILE-player.h; player.vy=0; player.grounded=true; }
+          break;
+        }
       }
     }
   } else {
     const ty=Math.floor(player.y/TILE);
     for(let tx=tx0;tx<=tx1;tx++) if(isSolidTile(tx,ty)){ player.y=(ty+1)*TILE+0.1; player.vy=0; break; }
+  }
+  /* Stand on pushable safes: they were purely horizontal obstacles, so a
+     player jumping onto one fell straight through it — Level 4 (Pushy)
+     was impossible. Same top-landing rule as the moving platform. */
+  if(player.vy>=0 && !player.grounded){
+    for(const s of pushSafes){
+      if(prevBottom<=s.y+4 && player.y+player.h>=s.y && player.y+player.h<=s.y+16
+        && player.x+player.w>s.x+2 && player.x<s.x+s.w-2){
+        player.y=s.y-player.h; player.vy=0; player.grounded=true; break;
+      }
+    }
+  }
+  /* Walk-on spring bounce: a spring sits in the floor row, so a player
+     walking in at floor level is grounded on the tile BELOW it and the
+     tile-landing check above never sees 'T'. Bounce from the feet row
+     instead (only while falling/grounded, never while jumping up). */
+  if(player.vy>=0){
+    const fty=Math.floor((player.y+player.h-1)/TILE);
+    for(let tx=tx0;tx<=tx1;tx++){
+      if(grid[fty]?.[tx]==='T'){ player.y=fty*TILE-player.h; player.vy=-19.5; player.grounded=false; player.onPlatform=false; sfx.jump(); break; }
+    }
   }
   if(player.grounded && (inp.left||inp.right)) walkPhase+=dt*12; else walkPhase+=dt*2;
 
@@ -928,10 +986,12 @@ function drawIdle(){ if(screen!=='game'){ draw(); } }
 let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
+  /* Schedule the next frame FIRST: an exception in update()/draw() must
+     never be able to kill the whole game loop (it did, on pit falls). */
+  requestAnimationFrame(loop);
   if(screen==='game' && player) update(dt);
   else elapsed+=dt;
   draw();
-  requestAnimationFrame(loop);
 }
 
 /* ---------- menus ---------- */
@@ -1006,8 +1066,9 @@ $('btnSound').textContent=soundOn?'🔊':'🔇';
 $('touch').addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 
-/* boot: draw a menu backdrop without a live level */
-grid=LEVELS[0].map(r=>r.split('')); player=null;
+/* boot: draw a menu backdrop without a live level.
+   LEVELS[i] is {name, hint, map:[...]} — .map is the row array, not a method. */
+grid=LEVELS[0].map.map(r=>r.split('')); player=null;
 showScreen('menu');
 requestAnimationFrame(loop);
 </script>

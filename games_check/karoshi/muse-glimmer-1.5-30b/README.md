@@ -55,3 +55,11 @@ IndieFAQs). Findings:
   button aligned under hanging safe, fans aligned over springs, deflector
   square closed, X-platform at floor level over a pit.
 - Served locally and fetched with HTTP 200.
+- Headless Chrome (puppeteer-core, mobile emulation 390×844 + touch):
+  all 13 levels playtested to a death by scripted touch/keyboard input —
+  walking, jumping, pushing safes, springs, guns, deflectors, switches,
+  moving platform, wrap and flipped controls all complete. Zero page errors.
+  (This caught and fixed: a boot crash that prevented the game loop from
+  ever starting, pit falls killing the loop, safes/springs being unusable,
+  deflectors spinning in place, unreachable L2/L7 platforms, and bullets
+  being unable to hit the player.)
