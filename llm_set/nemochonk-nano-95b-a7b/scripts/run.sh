@@ -20,13 +20,10 @@ MMPROJ="${MMPROJ:-$MODELS/mmproj/mmproj-F16.gguf}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8088}"
-# Context saved from control.py lives in .ctx and applies on the next start;
-# an explicit CTX=... still overrides it for one run.
-if [ -z "${CTX:-}" ] && [ -r "$ROOT/.ctx" ]; then
-  _saved_ctx="$(tr -d '[:space:]' < "$ROOT/.ctx" || true)"
-  case "$_saved_ctx" in ''|*[!0-9]*) ;; *) CTX="$_saved_ctx" ;; esac
-fi
-CTX="${CTX:-262144}"           # native is 1048576; raise only if you need it
+# Context saved by op_ctx.py in .ctx applies on the next start; an explicit
+# CTX=... still overrides it for one run.
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144
 BATCH="${BATCH:-8192}"
 # ubatch 2048 is shallow default; drop to the measured-safe 1024 for 512K+
 # windows (amdgpu compute-ring watchdog at deep context).

@@ -15,7 +15,8 @@ DRAFT="${DRAFT:-$MODELS/$QUANT/Inkling-2-Mini-DFlash2-Q4_K_M.gguf}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8084}"
-CTX="${CTX:-262144}"            # 0 = model native 1048576
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144
 SESSIONS="${SESSIONS:-1}"
 ALIAS="${ALIAS:-inkling-2-mini}"
 SPEC="${SPEC:-dflash2}"         # dflash2 = Gufo DFlash2; off = no speculation

@@ -16,7 +16,8 @@ DSPARK="${DSPARK:-$MODELS/$QUANT/mainline/dspark-Inkling-2-Mini-Q8_0.gguf}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8084}"
-CTX="${CTX:-262144}"
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144
 BATCH="${BATCH:-4096}"
 UBATCH="${UBATCH:-2048}"
 THREADS="${THREADS:-16}"

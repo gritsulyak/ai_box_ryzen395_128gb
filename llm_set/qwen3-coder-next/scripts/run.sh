@@ -11,7 +11,8 @@ MODEL="${MODEL:-$MODELS/Qwen3-Coder-Next-$QUANT.gguf}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8085}"
-CTX="${CTX:-262144}"           # model native
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144
 BATCH="${BATCH:-8192}"
 UBATCH="${UBATCH:-2048}"
 THREADS="${THREADS:-16}"

@@ -13,7 +13,8 @@ MMPROJ="${MMPROJ:-$MODELS/mmproj-F16.gguf}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8083}"
-CTX="${CTX:-262144}"
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144
 SESSIONS="${SESSIONS:-1}"
 ALIAS="${ALIAS:-qwen4-35b-a3b}"
 MTP="${MTP:-1}"

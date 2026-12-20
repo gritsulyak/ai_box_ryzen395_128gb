@@ -166,8 +166,8 @@ VISION=1 ./scripts/start.sh
 
 All flags can also be set per invocation, e.g.
 `CTX=524288 UBATCH=1024 KV_TYPE=q8_0 ./scripts/start.sh`. A context saved by
-`control.py` in `.ctx` is read on the next start; an explicit `CTX=...` still
-overrides it for that run.
+`op_ctx.py` (or `op_ctx set muse 512K`) in `.ctx` is read on the next start;
+an explicit `CTX=...` still overrides it for that run.
 
 ## Server flags (why)
 

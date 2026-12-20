@@ -18,6 +18,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144
 MODE="${MODE:-gguf}"
 TAG="${HALOGEN_TAG:-0.21.0}"
 NAME="${NAME:-qwen3.8-flash-next-halogen}"
@@ -76,8 +78,10 @@ fi
 
 # KV_SLOTS=1: issue #172 - overlapping requests on K-quant GGUFs can return
 # empty replies. Raise to 2+ only with an IQ4_XS/hgn checkpoint.
+HALOGEN_KV_POOL_POSITIONS="${HALOGEN_KV_POOL_POSITIONS:-$CTX}"
+HALOGEN_CTX="${HALOGEN_CTX:-$CTX}"
 ENV=(
-  -e "HALOGEN_KV_POOL_POSITIONS=${HALOGEN_KV_POOL_POSITIONS:-262144}"
+  -e "HALOGEN_KV_POOL_POSITIONS=${HALOGEN_KV_POOL_POSITIONS}"
   -e "HALOGEN_KV_SLOTS=${HALOGEN_KV_SLOTS:-1}"
   -e "HALOGEN_MAX_TOK=${HALOGEN_MAX_TOK:-8192}"
   -e "HALOGEN_CACHE_DIR=${HALOGEN_CACHE_DIR:-/models/cache}"

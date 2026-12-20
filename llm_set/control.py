@@ -43,6 +43,7 @@ MODELS = [
 # Old names kept as aliases so existing commands keep working.
 ALIASES = {
     "qwen3_8_flash_next": "qwen3.8-flash-next",
+    "ornith": "ornith-1.5-122b",
     "ornith15_122b": "ornith-1.5-122b",
     "qwen3_8_27b_opencode": "qwen3.8-27b",
     "qwen3_8_27b_gufo": "qwen3.8-27b",

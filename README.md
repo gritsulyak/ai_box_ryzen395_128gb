@@ -23,6 +23,8 @@ start/stop/status/bench scripts:
 | `muse-glimmer-1.5-30b/` | Muse Glimmer 1.5 30B (Meta) UD-Q4_K_XL + DFlash-2, 256K ctx, Vulkan llama.cpp b13548 (8089) | `scripts/download_model.sh` + `scripts/get_runtime.sh` |
 
 * `control.py` — terminal panel to monitor, start and stop all models.
+* `op_ctx.py` — set each model's `.ctx` start-up context and sync OpenCode/Pi
+  model context windows (`op_ctx` wrapper in `~/bin`, also on `PATH` via `.bashrc`).
 * `COMPARISON.md` — measured throughput, quant sizes, MTP notes and ports.
 * `download_queue.sh` — serialized downloader for Qwen3.8-27B and Ornith-1.5-122B.
 
@@ -32,6 +34,10 @@ Quick start:
 cd llm_set
 ./control.py status     # one-shot table
 ./control.py            # interactive panel
+op_ctx list             # saved/running/OpenCode/Pi contexts
+op_ctx set muse 512K    # write .ctx + fix OpenCode/Pi (restart to serve)
+op_ctx set muse 1M --restart
+op_ctx sync             # create missing .ctx and fix all client settings
 ```
 
 Weights, runtime binaries and logs are excluded from git. Ten stacks fetch their weights

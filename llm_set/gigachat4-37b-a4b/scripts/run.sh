@@ -13,7 +13,8 @@ MODEL="${MODEL:-$MODELS/GigaChat4-37B-A4B-$QUANT/GigaChat4-37B-A4B-$QUANT.gguf}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8086}"
-CTX="${CTX:-262144}"           # daily window; CTX=1048576 for the native 1M
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144   # saved by op_ctx.py; CTX=... overrides
 BATCH="${BATCH:-8192}"
 # ubatch 2048 trips the amdgpu compute-ring watchdog (vk::DeviceLostError)
 # from ~64K depth on gfx1151; 1024 is the largest measured-safe value.

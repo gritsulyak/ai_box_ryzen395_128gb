@@ -73,7 +73,7 @@ nemochonk-nano-95b-a7b/
 │   ├── test_api.sh              plain chat + reasoning split + tool call
 │   └── decode_speed.sh          API decode t/s + MTP acceptance
 ├── logs/
-├── .ctx                         control.py-saved context override
+├── .ctx                         op_ctx.py-saved context override
 └── opencode.jsonc               OpenCode provider "nemochonk-local"
 ```
 
@@ -138,7 +138,7 @@ Tunables in `run.sh`: `CTX`, `PORT` (8088), `QUANT` (UD-Q4_K_XL), `MODEL`,
 (`nemochonk-nano-95b-a7b`), `VISION` (0), `MTP` (1), `MTP_NMAX` (3),
 `MTP_PMIN` (0.0), `MTP_NGRAM` (1), `KV_TYPE` (q8_0), `CACHE_REUSE` (256),
 `REASONING_EFFORT` (unset = model default `high`), `REASONING_BUDGET` (-1).
-`CTX` saved from `control.py` is read from `.ctx`; an explicit `CTX=...`
+`CTX` saved from `op_ctx.py` is read from `.ctx`; an explicit `CTX=...`
 overrides it for one run.
 
 ## Measured speed (this host, 2026-12-19)
@@ -183,9 +183,9 @@ agent use; deeper acceptance experiments are cheap to rerun with
 The default is 262,144 tokens. To serve the native 1M window, restart with
 `CTX=1048576`; `run.sh` then picks `UBATCH=1024` automatically (2048 at depth
 can trip the amdgpu compute-ring watchdog). Weights + q8_0 KV at 1M fit in the
-120 GiB GTT pool, but stop the other big stacks first. `control.py` can save
-the context for this folder in `.ctx` (git-ignored), which `run.sh` reads on
-the next start.
+120 GiB GTT pool, but stop the other big stacks first. `op_ctx.py` saves the
+context for this folder in `.ctx` (git-ignored), which `run.sh` reads on the
+next start, and syncs the OpenCode/Pi context windows.
 
 ## OpenCode
 

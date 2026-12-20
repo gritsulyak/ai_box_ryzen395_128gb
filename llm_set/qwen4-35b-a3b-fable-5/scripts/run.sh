@@ -19,7 +19,8 @@ TEMPLATE="${TEMPLATE:-}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8087}"
-CTX="${CTX:-262144}"           # native is 1048576; raise only if you need it
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144
 BATCH="${BATCH:-8192}"
 # ubatch 2048 is fastest shallow, but on gfx1151 large ubatches can trip the
 # amdgpu compute-ring watchdog at deep context. Default to 2048 shallow and the

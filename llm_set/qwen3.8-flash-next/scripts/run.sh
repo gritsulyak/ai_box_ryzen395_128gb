@@ -13,7 +13,8 @@ TEMPLATE="${TEMPLATE:-$ROOT/config/chat_template.jinja}"
 
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8080}"
-CTX="${CTX:-262144}"
+. "$ROOT/../ctx_helpers.sh"
+load_saved_ctx "$ROOT" CTX 262144
 BATCH="${BATCH:-2048}"
 UBATCH="${UBATCH:-1024}"
 THREADS="${THREADS:-16}"
