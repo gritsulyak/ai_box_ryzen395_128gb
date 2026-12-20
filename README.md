@@ -43,6 +43,24 @@ GigaChat4's runtime is built from an open llama.cpp PR by its `scripts/get_runti
 NemoChonk uses upstream llama.cpp b13467 and Muse Glimmer 1.5 uses upstream b13548
 (see their `runtime/README.md`).
 
+## `mcp/ddg/` — local web-search MCP for OpenCode
+
+The built-in OpenCode `websearch` (Exa) returns HTTP 403 on this host, and local
+models were passing DuckDuckGo search URLs to `fetch_content` (bot challenge).
+`mcp/ddg/` vendors the fixed ddg MCP server: it adds a clear `grep_search` tool,
+server instructions steering models away from built-in `websearch`, and a guard
+that rejects search-engine URLs in `fetch_content`. Root `opencode.jsonc`
+disables built-in `websearch` and attaches this server.
+
+```bash
+bash mcp/ddg/install.sh                                  # pinned venv
+~/.local/share/ddg-mcp/venv/bin/python mcp/ddg/test_search.py
+bash mcp/ddg/test_local_model.sh                         # Muse end-to-end
+python3 mcp/ddg/audit_usage.py                           # tool-usage audit
+```
+
+See `mcp/ddg/README.md` for the failed-call evidence and fix details.
+
 ## `games_check/` — model capability tests
 
 Same prompt, same machine, one model at a time. Models build a self-contained browser game;

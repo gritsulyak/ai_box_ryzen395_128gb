@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "websearch": false,
+  "mcp": {
+    "servers": {
+      "ddg": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": [
+          "/home/rtg/.local/share/ddg-mcp/venv/bin/python",
+          "/home/rtg/github/ai_box_ryzen395_128gb/mcp/ddg/server.py"
+        ]
+      }
+    }
+  }
+}
