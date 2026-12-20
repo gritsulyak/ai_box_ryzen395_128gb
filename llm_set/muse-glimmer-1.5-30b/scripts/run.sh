@@ -45,7 +45,11 @@ UBATCH="${UBATCH:-1024}"
 THREADS="${THREADS:-8}"
 THREADS_BATCH="${THREADS_BATCH:-32}"
 ALIAS="${ALIAS:-muse-glimmer-1.5-30b}"
-VISION="${VISION:-0}"
+# VISION=auto (default) loads mmproj when the file exists; 0/1 force it off/on.
+VISION="${VISION:-auto}"
+if [ "$VISION" = "auto" ]; then
+  if [ -f "$MMPROJ_PATH" ]; then VISION=1; else VISION=0; fi
+fi
 # f16 KV by default: with 39 local SWA-2048 layers + 13 global layers the
 # 256K cache is ~3.3 GiB, and f16 avoids q8 dequant overhead on prefill.
 # KV_TYPE=q8_0 cuts it to ~1.8 GiB at 256K (~7.0 GiB at 1M) for 1M headroom.

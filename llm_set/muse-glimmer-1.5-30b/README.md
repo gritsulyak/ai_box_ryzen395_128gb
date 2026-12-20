@@ -6,8 +6,9 @@ Meta's **Muse Glimmer 1.5 30B** on AMD Strix Halo / Ryzen AI MAX+ 395
 `[Local, Local, Local, Global]` attention, native **1M+** context and
 controllable reasoning effort. **Apache 2.0**.
 
-**Default profile:** UD-Q4_K_XL + f16 KV + DFlash-2 + `reasoning_effort=xhigh`,
-text-only (`VISION=0`). The served window comes from `.ctx` (launcher fallback
+**Default profile:** UD-Q4_K_XL + f16 KV + DFlash-2 + `reasoning_effort=xhigh`;
+vision auto-loads `mmproj` when present (`VISION=auto`, override with `0`/`1`).
+The served window comes from `.ctx` (launcher fallback
 262144; `op_ctx set muse 1M`). The SWA-aware KV cache is small (39 local layers
 cache only 2048 tokens), so f16 KV is ~3.3 GiB at 256K and ~13 GiB at 1M;
 `KV_TYPE=q8_0` halves that.
@@ -108,7 +109,8 @@ Context and vision examples:
 op_ctx set muse 256K                     # write .ctx + sync OpenCode/Pi
 op_ctx set muse 1M --restart             # native 1M profile
 CTX=1048576 KV_TYPE=q8_0 ./scripts/start.sh
-VISION=1 ./scripts/start.sh              # loads mmproj
+VISION=1 ./scripts/start.sh              # force vision on
+VISION=0 ./scripts/start.sh              # force text-only
 ```
 
 `.ctx` applies on next start; explicit `CTX=...` overrides for one run.
@@ -131,11 +133,11 @@ VISION=1 ./scripts/start.sh              # loads mmproj
 | `--spec-type draft-dflash2` | DFlash-2 block-diffusion speculation |
 | `--spec-draft-model <dflash> --spec-draft-ngl 999` | drafter fully on iGPU |
 | `--spec-draft-n-max 7 --spec-draft-p-min 0.0 --spec-draft-sampling greedy` | measured best; 8+ collapses |
-| `--metrics`, `--mmproj <mmproj>` | metrics; mmproj only when `VISION=1` |
+| `--metrics`, `--mmproj <mmproj>` | metrics; mmproj auto-added when file exists (`VISION=auto`) |
 
 Tunables: `CTX`, `PORT` (8089), `QUANT` (UD-Q4_K_XL), `MODEL`, `DFLASH_ON` (1),
 `DFLASH_QUANT`, `DFLASH_MODEL`, `DFLASH_NMAX` (7), `DFLASH_PMIN` (0.0),
-`DFLASH_SAMPLING` (greedy), `MMPROJ_QUANT`, `MMPROJ_PATH`, `VISION` (0),
+`DFLASH_SAMPLING` (greedy), `MMPROJ_QUANT`, `MMPROJ_PATH`, `VISION` (auto),
 `KV_TYPE` (f16), `BATCH` (8192), `UBATCH` (1024), `THREADS` (8),
 `THREADS_BATCH` (32), `HOST`, `ALIAS`, `CACHE_REUSE` (0; rejected by this
 hybrid SWA context), `REASONING_EFFORT` (xhigh), `REASONING_BUDGET` (-1),
@@ -206,8 +208,8 @@ reasoning split, tool call), `bench.sh` (llama-bench; stop server first,
   #26841; run `./scripts/get_runtime.sh`.
 * **Vision/mmproj load error (`muse-glimmer-1.5`)** — runtime predates PR
   #35153; update runtime or start with `VISION=0`.
-* **DFlash-2/mmproj missing** — run `./scripts/download_model.sh`; or use `DFLASH_ON=0`
-  / `VISION=0`.
+* **DFlash-2/mmproj missing** — run `./scripts/download_model.sh`; or use
+  `DFLASH_ON=0` / `VISION=0` (auto vision stays off when mmproj is absent).
 * **`vk::DeviceLostError`/ring timeout** — keep `UBATCH=1024`.
 * **Slow prefill / allocation failure at 1M** — stop other stacks; try
   `KV_TYPE=q8_0` (halves ~13 GiB f16 KV).

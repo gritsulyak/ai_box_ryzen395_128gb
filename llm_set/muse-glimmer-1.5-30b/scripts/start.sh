@@ -7,7 +7,6 @@ mkdir -p logs
 PORT="${PORT:-8089}"
 QUANT="${QUANT:-UD-Q4_K_XL}"
 DFLASH_ON="${DFLASH_ON:-1}"
-VISION="${VISION:-0}"
 
 case "$QUANT" in
   UD-Q4_K_XL|UD-Q5_K_M|UD-Q5_K_XL|UD-Q6_K_XL)
@@ -28,6 +27,12 @@ case "$QUANT" in
     echo "QUANT=$QUANT is not supported" >&2
     exit 2 ;;
 esac
+
+# VISION=auto (default) loads mmproj when the file exists; 0/1 force it off/on.
+VISION="${VISION:-auto}"
+if [ "$VISION" = "auto" ]; then
+  if [ -f "$MMPROJ_PATH" ]; then VISION=1; else VISION=0; fi
+fi
 
 if curl -sf "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
   echo "server already running on port $PORT"
