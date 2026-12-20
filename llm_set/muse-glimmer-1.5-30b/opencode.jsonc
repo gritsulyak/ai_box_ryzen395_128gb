@@ -1,0 +1,89 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "muse-glimmer-local/muse-glimmer-1.5-30b",
+  "providers": {
+    "muse-glimmer-local": {
+      "name": "Muse Glimmer 1.5 30B (local llama.cpp)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8089/v1"
+      },
+      "models": {
+        "muse-glimmer-1.5-30b": {
+          "name": "Muse Glimmer 1.5 30B UD-Q4_K_XL",
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content"
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "variants": [
+            {
+              "id": "fast",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "deep",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            },
+            {
+              "id": "max",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            }
+          ]
+        },
+        // Repo-scale profile: start the server with CTX=1048576 first
+        // (CTX=1048576 ./scripts/start.sh). Same weights/alias; this entry
+        // only raises the context budget OpenCode plans against.
+        "muse-glimmer-1.5-30b-1m": {
+          "modelID": "muse-glimmer-1.5-30b",
+          "name": "Muse Glimmer 1.5 30B · 1M ctx (server CTX=1048576)",
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content"
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "variants": [
+            {
+              "id": "fast",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "deep",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            },
+            {
+              "id": "max",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -19,6 +19,8 @@ start/stop/status/bench scripts:
 | `qwen3-coder-next/` | Qwen3-Coder-Next 80B-A3B UD-Q4_K_XL, Vulkan llama.cpp (8085) | `scripts/download_model.sh` |
 | `gigachat4-37b-a4b/` | GigaChat4-37B-A4B Q4_K_M + q8 KV, 256K ctx, Vulkan llama.cpp (8086) | `scripts/download_model.sh` + `scripts/get_runtime.sh` |
 | `qwen4-35b-a3b-fable-5/` | Qwen4-35B-A3B Fable-5 Coding Distill Q4_K_M + MTP/ngram-mod, Vulkan llama.cpp (8087) | `scripts/download_model.sh` |
+| `nemochonk-nano-95b-a7b/` | NemoChonk Nano 95B-A7B (Mistral 5 Nano Preview) UD-Q4_K_XL + MTP, Vulkan llama.cpp b13467 (8088) | `scripts/download_model.sh` |
+| `muse-glimmer-1.5-30b/` | Muse Glimmer 1.5 30B (Meta) UD-Q4_K_XL + DFlash-2, 256K ctx, Vulkan llama.cpp b13548 (8089) | `scripts/download_model.sh` + `scripts/get_runtime.sh` |
 
 * `control.py` — terminal panel to monitor, start and stop all models.
 * `COMPARISON.md` — measured throughput, quant sizes, MTP notes and ports.
@@ -32,11 +34,14 @@ cd llm_set
 ./control.py            # interactive panel
 ```
 
-Weights, runtime binaries and logs are excluded from git. Eight stacks fetch their weights
-with `scripts/download_model.sh`; the halogen stack reuses the Flash-Next GGUF (or downloads
-its native checkpoint on first `MODE=hgn` start), and the Fable-5 stack hard-links the base
-Qwen4 engram table. Each folder's README has the exact flags.
-GigaChat4's runtime is built from an open llama.cpp PR by its `scripts/get_runtime.sh`.
+Weights, runtime binaries and logs are excluded from git. Ten stacks fetch their weights
+with `scripts/download_model.sh` (Qwen3.8-27B's script wraps `gufo model install`);
+the halogen stack reuses the Flash-Next GGUF (or downloads its native checkpoint on
+first `MODE=hgn` start), and the Fable-5 stack hard-links the base Qwen4 engram table.
+Each folder's README has the exact flags.
+GigaChat4's runtime is built from an open llama.cpp PR by its `scripts/get_runtime.sh`;
+NemoChonk uses upstream llama.cpp b13467 and Muse Glimmer 1.5 uses upstream b13548
+(see their `runtime/README.md`).
 
 ## `games_check/` — model capability tests
 

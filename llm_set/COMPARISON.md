@@ -1,17 +1,23 @@
 # Local model comparison — Strix Halo (128 GB)
 
 Model stacks on one machine: Gufo/ROCm is the default engine for Qwen27, Qwen4 and
-Inkling, with a shared Vulkan llama.cpp fallback. Coder-Next, GigaChat4 and
-Qwen4 Fable-5 run on Vulkan llama.cpp. Measured numbers are from this host; anything
-marked *pending* has not been run yet and anything from a model card is labelled as such.
+Inkling, with a shared Vulkan llama.cpp fallback. Coder-Next, GigaChat4, Qwen4
+Fable-5, NemoChonk and Muse Glimmer 1.5 run on Vulkan llama.cpp. Measured numbers
+are from this host; anything marked *pending* has not been run yet and anything from
+a model card is labelled as such.
 
 * Host: AMD Ryzen AI MAX+ 395 / Radeon 8060S (gfx1151), 122 GiB unified, ~120 GiB GTT
 * Runtime: Gufo v0.41.0 / ROCm 10.1 (default for Qwen27, Qwen4, Inkling) plus the
   `strix-halo-llamacpp` v0.8.0 Vulkan portable (build 11001, `629d2f7b4`) fallback;
-  Coder-Next and Qwen4 Fable-5 use upstream b13004, and GigaChat4 needs the PR #32767
-  build from `gigachat4-37b-a4b/scripts/get_runtime.sh`
+  Coder-Next and Qwen4 Fable-5 use upstream b13004, GigaChat4 needs the PR #32767
+  build from `gigachat4-37b-a4b/scripts/get_runtime.sh`, NemoChonk uses upstream
+  b13467 (standalone MTP) and Muse Glimmer 1.5 uses upstream b13548 (adds the
+  Glimmer 1.5 vision/video projector `muse-glimmer-1.5` on top of the b13004/
+  b13467 payloads, which already have DFlash-2 and `--reasoning-effort`)
 * Serving: Gufo `--context 262144 --sessions 2 --think off` for Qwen27; llama.cpp
-  `-ctk q8_0 -ctv q8_0`, `-c 262144`, `-fa on`, `--parallel 1`, `--jinja`
+  `-c 262144`, `-fa on`, `--parallel 1`, `--jinja`, q8_0 KV for
+  GigaChat4/NemoChonk/Coder-Next/Fable-5 and f16 KV for Muse Glimmer (SWA-aware
+  cache is small); ports 8080–8089 plus 8731 for halogen
 * GPU access: Gufo containers get `/dev/kfd` + `/dev/dri`; llama.cpp needs the ACL
   on `/dev/dri/renderD128` for user `rtg` (applied 2026-12-01)
 
@@ -52,6 +58,12 @@ File checks (exact bytes):
 | Qwen4-35B-A3B Fable-5 Q4_K_M (single file) | 21,997,876,448 (22.00 GB) |
 | Fable-5 engram table (hard-link to Qwen4 IQ4_NL shard) | 11,520,258,240 |
 | Fable-5 `mmproj-F16.gguf` (hard-link, optional) | 899,283,200 |
+| NemoChonk UD-Q4_K_XL shards 1–2 | 49,524,185,280 / 3,858,659,584 |
+| NemoChonk `mtp-…-Q8_0.gguf` | 3,530,492,736 |
+| NemoChonk `mmproj-F16.gguf` | 3,339,516,384 |
+| Muse Glimmer 1.5 `UD-Q4_K_XL` (single file) | 15,686,273,120 (14.61 GiB) |
+| Muse Glimmer 1.5 `dflash-…-Q4_K_M.gguf` | 1,883,987,232 |
+| Muse Glimmer 1.5 `mmproj-…-Q4_K_M.gguf` | 1,664,293,824 |
 
 ## Measured: Qwen3.8-Flash-Next (GPU, Vulkan)
 
@@ -379,6 +391,115 @@ and is now the default in all scripts. One PR bug: saving a hybrid GDN+DSA slot
 to RAM prompt cache aborts, so the stack runs `--cache-ram 0`. Model-card H100
 reference (Q8_0, 1,024-token prompt, 192 output): 139.8 t/s without MTP,
 188.9 t/s with MTP-3.
+
+## NemoChonk Nano 95B-A7B (Mistral 5 Nano Preview, 256K daily / 1M capable)
+
+`mistralai/NemoChonk-Nano-95B-A7B-Preview` (GGUF mirror
+`unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF`) in `nemochonk-nano-95b-a7b/`,
+port 8088, provider `nemochonk-local/nemochonk-nano-95b-a7b`. Mistral's 95.2B
+total / 6.7B active MoE (MXFP4 base, tokenizer n4-v6 ~262k vocab), hybrid
+GDP linear-attention + DSA sparse-attention, native **1,048,576** context,
+multimodal input (text + image, text output), reasoning effort
+`low`/`high`/`max` (default `high`), license **Mistral 5 Ecosystem Open-Weight
+License**. Trained jointly with NVIDIA through the Nemotron Coalition.
+
+**Default profile:** UD-Q4_K_XL two shards **53.38 GB** + standalone Q8_0 MTP
+drafter **3.53 GB** + optional F16 mmproj **3.34 GB** (**60.25 GB** total) in
+`models/NemoChonk-Nano-95B-A7B-Preview-GGUF/`, q8_0 KV, served at
+**262,144** (`CTX=1048576` for the native 1M window; launcher switches
+`UBATCH` to 1024 at 512K+), MTP-3 + `ngram-mod` (`--spec-type
+draft-mtp,ngram-mod`), text-only (`VISION=0`; `VISION=1` loads the mmproj).
+The trunk GGUF has no embedded nextn head, so the standalone MTP sidecar is
+required for speculation. `QUANT=UD-Q8_K_XL` (~58 GB) is the higher-quality
+option in `scripts/download_model.sh`.
+
+**Runtime:** upstream llama.cpp **b13467** (`ef5421c58`, 2026-12-18), Vulkan,
+with the bundled Mesa RADV driver from the Qwen4 stack. That release carries
+the `nemochonk` architecture / GDP + DSA hybrid graph (PR #35028), standalone
+MTP draft support (PR #35052), MtMD multimodal support and
+`--reasoning-effort` for the Mistral v15 chat template. Details in
+`nemochonk-nano-95b-a7b/runtime/README.md`.
+
+Measured 2026-12-19 (gfx1151, 262,144 ctx, q8_0 KV, one slot, 250 generated
+tokens per prompt class; full sweep in the folder README):
+
+| Config | code t/s | prose t/s | agentic t/s | draft acceptance (code/prose/agentic) |
+|---|---:|---:|---:|---|
+| MTP off | 34.41 | 34.34 | 34.30 | — |
+| **MTP n-max 2** | **40.18** | **31.28** | **42.52** | 71 % / 47 % / 77 % |
+| MTP n-max 2 + ngram-mod | 38.90 | 30.50 | 42.48 | 71 % / 47 % / 62 % |
+| MTP n-max 3 (plain) | 34.31 | 27.12 | 41.39 | 53 % / 34 % / 68 % |
+| MTP n-max 3 + ngram-mod *(default)* | 34.59 | 27.32 | 41.67 | 53 % / 34 % / 55 % |
+| MTP n-max 4 | 30.60 | 27.34 | 39.25 | 45 % / 33 % / 61 % |
+| MTP n-max 5 | 27.14 | 11.85 | 16.60 | 40 % / 18 % / 52 % |
+
+MTP-2 without ngram-mod was the best MTP config on every prompt class (and
+beat MTP off on code and agentic; plain MTP off was ~3 t/s faster on prose),
+while MTP-5 collapsed (prose acceptance 18 %); the launcher default stayed
+MTP-3 + ngram-mod (`MTP_NMAX=3 MTP_NGRAM=1`), and MTP-2 is a restart away with
+`MTP_NMAX=2 MTP_NGRAM=0 ./scripts/start.sh`. Post-sweep real traffic in
+`logs/llama-server.log` (162 requests on the default profile) shows
+**~490–530 t/s prefill** on 1.7k–3.5k token prompts and **~29–34 t/s decode**
+on 1.0k–1.4k token generations with ~45–53 % draft acceptance (mean accepted
+length ~2.4). The stack was rebuilt around upstream b13467, so the older
+b13004 bundle cannot load it.
+
+## Muse Glimmer 1.5 30B (Meta, 256K daily / 1M capable)
+
+`unsloth/Muse-Glimmer-1.5-30B-GGUF` in `muse-glimmer-1.5-30b/`, port 8089,
+provider `muse-glimmer-local/muse-glimmer-1.5-30b`. Meta's **~29.6B dense
+multimodal** model (text + image + video input, text output; 52 layers;
+`[Local, Local, Local, Global]` × 13 = **39 SWA-2048 + 13 full-attention
+layers**; gated GQA 32/2 heads × 128; hidden 6656; FFN 19,968; 202,048-token
+vocabulary; RoPE θ 500,000 on the local layers; native **1,048,576** context;
+reasoning effort `low`/`medium`/`high`/`xhigh`, default `xhigh`;
+**Apache 2.0**).
+
+**Default profile:** UD-Q4_K_XL **15.69 GB** + DFlash-2 Q4_K_M drafter
+**1.88 GB** + optional Q4_K_M mmproj **1.66 GB** (**19.23 GB** total) in
+`models/Muse-Glimmer-1.5-30B-GGUF/`, f16 KV, served at **262,144**
+(`CTX=1048576` for the native window; f16 KV is ~3.3 GiB at 256K and ~13.1 GiB
+at 1M, `KV_TYPE=q8_0` cuts those to ~1.8 / ~7.0 GiB), DFlash-2
+`--spec-type draft-dflash2` with n-max 7 / p-min 0 / greedy drafting,
+text-only by default (`VISION=0`; `VISION=1` loads the mmproj).
+
+**Runtime:** upstream llama.cpp **b13548** (`18e1bd7e5`), Vulkan, with the
+bundled Mesa RADV driver from the sibling stacks. b13004/b13467 already carry
+the Glimmer 1.0 `muse-glimmer` text graph, DFlash-2 (`draft-dflash2`) and
+`--reasoning-effort`, but not the Glimmer 1.5 vision/video projector type
+(`muse-glimmer-1.5`, PR #35153, merged 2026-12-18); b13548 adds it. Details in
+`muse-glimmer-1.5-30b/runtime/README.md`.
+
+Measured 2026-12-20 (gfx1151, 262,144 ctx, f16 KV, one slot, 8 threads,
+`reasoning_effort=low`, 250 generated tokens per class; full sweep in the
+folder README):
+
+| DFlash-2 config | code t/s | prose t/s | agentic t/s | acceptance (code/prose/agentic) |
+|---|---:|---:|---:|---|
+| off | 15.03 | 15.03 | 15.01 | — |
+| n-max 5 | 50.59 | 27.47 | 45.19 | 74 % / 32 % / 65 % |
+| n-max 6 | 51.70 | 27.49 | 49.80 | 70 % / 28 % / 64 % |
+| **n-max 7 (default)** | **54.55** | **27.09** | **51.02** | 65 % / 25 % / 59 % |
+| n-max 8 (single run) | 31.57 | 14.21 | 30.09 | 66 % / 22 % / 59 % |
+| n-max 9 (single run) | 29.85 | 14.31 | 31.38 | 59 % / 20 % / 55 % |
+
+Raw `llama-bench` (`-p 512 -n 128 -r 2`, no speculation, f16 KV, ubatch 1024):
+pp512 **412.06 / 324.73 / 230.22 t/s** and tg128 **15.19 / 14.59 / 13.47 t/s**
+at depth 0 / 32K / 128K. The 14.6 GiB dense trunk is bandwidth-bound at ~15 t/s
+without DFlash-2; speculation makes it **~3.4× faster on code and agentic
+edits** and ~1.8× on prose, where draft acceptance is only ~25 %. n-max 8–9
+falls off a cliff (~30 t/s code, ~14 t/s prose), so keep 7; p-min 0.5/0.8
+raised acceptance but lowered throughput, and probabilistic drafting did not
+beat greedy overall. With the model-card sampler (`temp 1.0`, top-p 0.95,
+top-k 64) the same profile measures ~45–55 t/s code, ~27 t/s prose and
+~45–50 t/s agentic (noisier, since sampled continuations change acceptance).
+
+**Memory:** measured **21.5 GiB GTT** text-only at 256K and **23.3 GiB with
+`VISION=1`** (mmproj adds ~1.8 GiB). A vision smoke test (red/blue
+checkerboard) passed; the runtime caps images at 1024 tokens by default
+(model supports 4096). The stack is small enough to coexist with another
+resident model, but decode is still bandwidth-bound, so generate on one at a
+time.
 
 ## Practical notes
 

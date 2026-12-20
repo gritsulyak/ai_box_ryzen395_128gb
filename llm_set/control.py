@@ -6,7 +6,7 @@
   ./control.py start NAME   start one model (waits for health), then exit
   ./control.py stop NAME    stop one model, then exit
 
-NAME = model folder name, model name, or its number (1..10; 0 = 10).  Env: REFRESH=seconds (default 2).
+NAME = model folder name, model name, or its number (1..11; 0 = 10).  Env: REFRESH=seconds (default 2).
 """
 import curses
 import glob
@@ -37,6 +37,7 @@ MODELS = [
     ("gigachat4-37b-a4b",           "GigaChat4-37B-A4B",            8086, ""),
     ("qwen4-35b-a3b-fable-5",       "Qwen4-35B-A3B Fable-5",        8087, ""),
     ("nemochonk-nano-95b-a7b",      "NemoChonk Nano 95B-A7B",       8088, ""),
+    ("muse-glimmer-1.5-30b",        "Muse Glimmer 1.5 30B",         8089, ""),
 ]
 
 # Old names kept as aliases so existing commands keep working.
@@ -68,6 +69,17 @@ ALIASES = {
     "nemochonk-nano": "nemochonk-nano-95b-a7b",
     "nemochonk_nano_95b_a7b": "nemochonk-nano-95b-a7b",
     "nemochonk-nano-95b-a7b": "nemochonk-nano-95b-a7b",
+    "muse": "muse-glimmer-1.5-30b",
+    "glimmer": "muse-glimmer-1.5-30b",
+    "muse_glimmer": "muse-glimmer-1.5-30b",
+    "muse-glimmer": "muse-glimmer-1.5-30b",
+    "muse-glimmer-1.5": "muse-glimmer-1.5-30b",
+    "muse_glimmer_1_5": "muse-glimmer-1.5-30b",
+    "muse-glimmer-1.5-30b": "muse-glimmer-1.5-30b",
+    "muse_glimmer_1_5_30b": "muse-glimmer-1.5-30b",
+    "meta-muse-glimmer": "muse-glimmer-1.5-30b",
+    "glimmer-1.5": "muse-glimmer-1.5-30b",
+    "glimmer-1.5-30b": "muse-glimmer-1.5-30b",
 }
 
 
@@ -578,7 +590,7 @@ def draw(stdscr, states, sel, msg, colors):
     add(foot + 1, 1, " selected: ", curses.A_NORMAL)
     add(foot + 1, 13, label, curses.A_BOLD | (colors.get("TITLE", 0) if colors else 0))
     add(foot + 1, 13 + len(label), f"  [{d}]  http://127.0.0.1:{port}", curses.A_DIM)
-    keys = f"s start  x stop  a start-all  k stop-all  ↑/↓/1-9,0 select  r refresh  q quit"
+    keys = f"s start  x stop  a start-all  k stop-all  ↑/↓/1-9,0,- select  r refresh  q quit"
     add(foot + 2, 1, keys, curses.A_DIM)
     if msg:
         add(foot + 3, 1, msg[:w - 2], curses.A_NORMAL)
@@ -621,8 +633,12 @@ def panel(stdscr):
         elif key in (curses.KEY_DOWN,):
             sel = min(len(MODELS) - 1, sel + 1)
         elif (ord("1") <= key <= ord("9") and key - ord("1") < len(MODELS)) or \
-                (key == ord("0") and len(MODELS) >= 10):
-            sel = len(MODELS) - 1 if key == ord("0") else key - ord("1")
+                (key == ord("0") and len(MODELS) >= 10) or \
+                (key == ord("-") and len(MODELS) >= 11):
+            if key == ord("-"):
+                sel = 10
+            else:
+                sel = 9 if key == ord("0") else key - ord("1")
         elif key in (ord("s"), ord("S")):
             d, label, _port, _c = MODELS[sel]
             st = states[sel]
