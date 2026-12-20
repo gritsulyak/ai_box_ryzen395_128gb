@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#11141f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>KAROSHI 2026 — Suicide Salaryman (Mobile Fan Remake)</title>
+<style>
+  :root{--bg:#11141f;--panel:#1b2033;--panel2:#242b45;--ink:#f2ead8;--dim:#9aa3c0;--red:#ff4d5e;--yellow:#ffd166;--teal:#2ec4b6;--blue:#4d96ff}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overscroll-behavior:none}
+  body{display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:10px 10px 20px}
+  header{width:100%;max-width:960px;text-align:center;margin:4px 0 8px}
+  h1{margin:0;font-size:clamp(28px,6vw,52px);letter-spacing:2px;text-shadow:0 4px 0 #000,0 0 24px rgba(255,77,94,.35)}
+  h1 span{color:var(--red)} h1 em{color:var(--yellow);font-style:normal}
+  .sub{color:var(--dim);font-size:13px;margin-top:4px}
+  .warn{background:#3a2b12;border:1px solid #8a6d1f;color:#ffe9a8;border-radius:10px;padding:8px 12px;font-size:13px;max-width:960px;width:100%;text-align:center}
+  .stage{width:100%;max-width:960px;margin-top:10px;position:relative}
+  canvas#game{width:100%;height:auto;display:block;background:#20263d;border:3px solid #000;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.6);touch-action:none;image-rendering:pixelated}
+  .screen{display:none;width:100%;max-width:960px;margin-top:12px}
+  .screen.active{display:block}
+  .card{background:var(--panel);border:1px solid #333d5e;border-radius:14px;padding:16px}
+  h2{margin:0 0 10px;font-size:22px;letter-spacing:1px}
+  p,li{font-size:15px;line-height:1.5} .dim{color:var(--dim);font-size:13px}
+  .btnrow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+  button,select,input[type=text]{font:inherit}
+  .btn{background:var(--red);color:#fff;border:0;border-radius:12px;padding:13px 20px;font-weight:800;cursor:pointer;min-height:48px}
+  .btn.alt{background:var(--panel2);color:var(--ink);border:1px solid #465078}
+  .btn.teal{background:var(--teal);color:#08211d}
+  .btn:disabled{opacity:.45}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .charcard,.lvlcard{background:var(--panel2);border:2px solid #465078;border-radius:12px;padding:10px;text-align:center;cursor:pointer}
+  .charcard.sel,.lvlcard.sel{border-color:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
+  .charcard.locked,.lvlcard.locked{opacity:.45;cursor:not-allowed}
+  .charcard canvas{width:72px;height:92px;image-rendering:pixelated}
+  .charcard b{display:block;margin-top:6px}.charcard small{color:var(--dim)}
+  .lvlcard b{font-size:20px}.lvlcard span{display:block;color:var(--dim);font-size:13px;margin-top:4px}
+  .lvlcard .stars{color:var(--yellow);min-height:18px}
+  label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+  input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #465078;background:#0f1322;color:var(--ink)}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px}
+  .sw{width:38px;height:38px;border-radius:10px;border:2px solid #000;cursor:pointer}
+  .sw.sel{outline:3px solid var(--yellow)}
+  .pickrow{display:flex;flex-wrap:wrap;gap:8px}
+  .pick{padding:10px 14px;border-radius:10px;background:var(--panel2);border:1px solid #465078;color:var(--ink);cursor:pointer}
+  .pick.sel{background:var(--yellow);color:#201800;border-color:var(--yellow);font-weight:800}
+  #previewWrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  #preview{width:150px;height:190px;background:#0f1322;border-radius:12px;border:1px solid #465078;image-rendering:pixelated;flex:0 0 auto}
+  #hud{display:none;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;background:var(--panel);border:1px solid #333d5e;border-radius:12px;padding:8px 12px}
+  #hud.active{display:flex}
+  #hud b{font-size:16px} #hud span{color:var(--dim);font-size:13px}
+  .hudbtn{background:var(--panel2);color:var(--ink);border:1px solid #465078;border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer}
+  #hint{margin-top:8px;background:#122b28;border:1px solid #1f6b60;color:#c9fff5;border-radius:10px;padding:10px 12px;font-size:14px}
+  #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,6,12,.72);border-radius:12px;z-index:5;text-align:center;padding:16px}
+  #overlay.show{display:flex}
+  #overlay .box{background:var(--panel);border:2px solid var(--yellow);border-radius:16px;padding:22px;max-width:420px;width:100%}
+  .stamp{display:inline-block;background:var(--red);color:#fff;font-weight:900;letter-spacing:3px;padding:8px 16px;border-radius:8px;transform:rotate(-4deg);font-size:20px}
+  /* touch controls */
+  #touch{display:none;justify-content:space-between;gap:12px;margin-top:12px;width:100%;max-width:960px;user-select:none}
+  body.touch #touch.playing{display:flex}
+  .cluster{display:flex;gap:12px;align-items:flex-end}
+  .tbtn{width:68px;height:68px;border-radius:50%;border:3px solid #000;background:#2a3352;color:#fff;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center;touch-action:none}
+  .tbtn:active,.tbtn.on{background:var(--yellow);color:#201800}
+  .tbtn.big{width:84px;height:84px;font-size:15px;background:#7a2230}
+  .tbtn.fire{background:#233d7a;font-size:14px}
+  .tbtn:disabled{opacity:.4}
+  footer{max-width:960px;width:100%;margin-top:14px;color:var(--dim);font-size:12px;line-height:1.5;text-align:center}
+  @media(max-width:560px){.tbtn{width:60px;height:60px}.tbtn.big{width:76px;height:76px} h1{letter-spacing:1px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>KAROSHI <span>2026</span></h1>
+  <p class="sub">SUICIDE SALARYMAN &nbsp;•&nbsp; a mobile fan remake &nbsp;•&nbsp; 過労死 — “death by overwork”</p>
+</header>
+
+<div class="warn">⚠️ <b>Fictional satire.</b> You play a cartoon salaryman whose only “exit” is a comically brutal trap. Deaths are non-graphic “clock-out” stamps — no gore, no instructions for real harm. If you’re struggling, talk to someone you trust or a local crisis line. This game is a joke about overwork, not a guide.</div>
+
+<div class="stage" id="stage">
+  <canvas id="game" width="960" height="560" aria-label="Karoshi 2026 game canvas"></canvas>
+  <div id="overlay"><div class="box">
+    <span class="stamp" id="ovStamp">CLOCKED OUT</span>
+    <h2 id="ovTitle" style="margin-top:14px">Level clear!</h2>
+    <p id="ovText"></p>
+    <div class="btnrow" style="justify-content:center">
+      <button class="btn" id="ovNext">Next level →</button>
+      <button class="btn alt" id="ovReplay">Replay</button>
+      <button class="btn alt" id="ovLevels">Levels</button>
+    </div>
+  </div></div>
+</div>
+
+<div id="hud">
+  <div><b id="hudLevel">Level 1</b> <span id="hudName"></span></div>
+  <div><span id="hudDeaths">Deaths: 0</span></div>
+  <div>
+    <button class="hudbtn" id="btnReset" title="Reset level (R)">↺ Reset</button>
+    <button class="hudbtn" id="btnSound" title="Sound (M)">🔊</button>
+    <button class="hudbtn" id="btnHome" title="Menu">☰ Menu</button>
+  </div>
+</div>
+<div id="hint" style="display:none"></div>
+
+<!-- MENU -->
+<section class="screen active" id="screen-menu">
+  <div class="card">
+    <h2>⏰ The boss says: “Just one more level.”</h2>
+    <p>Every stage is a tiny office, factory or station. There is <b>no exit door</b>. Spikes, ceiling fans, electric floors, falling safes and your own bullets are the only way out. Walk, jump, push safes, pull switches, shoot — and <b>die</b>.</p>
+    <p class="dim">Researched from the original series by Jesse Venbrux (2008–2012): <i>Karoshi</i>, <i>Karoshi: Suicide Salaryman</i> (50 levels, Armor Games), <i>Super Karoshi</i> and <i>Mr. Karoshi</i> (iOS/Android). No official 2026 edition exists — this is a 2026 fan remake with harder, combined puzzles and full touch controls.</p>
+    <div class="btnrow">
+      <button class="btn" id="btnPlay">▶ &nbsp;Play</button>
+      <button class="btn alt" id="btnChars">👤 Characters &amp; customize</button>
+      <button class="btn alt" id="btnLevels">📋 Level select</button>
+      <button class="btn alt" id="btnHow">❓ How to play</button>
+    </div>
+    <p class="dim" id="progressLine"></p>
+  </div>
+</section>
+
+<!-- HOW TO PLAY -->
+<section class="screen" id="screen-how">
+  <div class="card">
+    <h2>How to play</h2>
+    <ul>
+      <li><b>Goal:</b> die in any level to clear it. Dying = winning here.</li>
+      <li><b>Touch:</b> ◀ ▶ to walk, JUMP to jump, FIRE when you have the pistol, ↺ to reset.</li>
+      <li><b>Keyboard:</b> ← → / A D walk, ↑ / Space / W jump, X / Z fire, R reset, M mute, Esc menu.</li>
+      <li><b>Push safes</b> by walking into them. Dropped safes become steps. Stand on a floor button to drop a hanging safe.</li>
+      <li><b>Purple deflectors</b> turn bullets 90°. <b>Wooden blocks</b> are shot away. <b>Red blocks</b> explode.</li>
+      <li><b>X-platforms</b> vanish once <i>every</i> switch in the room is on. <b>Springs</b> bounce you high. Some rooms wrap around, flip controls, or punish standing still.</li>
+    </ul>
+    <div class="btnrow"><button class="btn" id="btnHowBack">← Back</button></div>
+  </div>
+</section>
+
+<!-- CHARACTERS -->
+<section class="screen" id="screen-chars">
+  <div class="card">
+    <h2>Choose your salaryman</h2>
+    <p class="dim">Pick a preset, then customize. Saved on this device only.</p>
+    <div class="grid" id="charGrid"></div>
+    <h2 style="margin-top:22px">Customize</h2>
+    <div id="previewWrap">
+      <canvas id="preview" width="150" height="190"></canvas>
+      <div style="flex:1;min-width:260px">
+        <label>Display name</label>
+        <input type="text" id="custName" maxlength="16" placeholder="Mr. Karoshi">
+        <label>Skin tone</label><div class="swatches" id="swSkin"></div>
+        <label>Shirt / uniform colour</label><div class="swatches" id="swShirt"></div>
+        <label>Pants colour</label><div class="swatches" id="swPants"></div>
+        <label>Hair colour</label><div class="swatches" id="swHair"></div>
+        <label>Hair style</label><div class="pickrow" id="pickHair"></div>
+        <label>Hat</label><div class="pickrow" id="pickHat"></div>
+        <label>Accessory</label><div class="pickrow" id="pickAcc"></div>
+        <div class="btnrow">
+          <button class="btn teal" id="btnSaveChar">✓ Save character</button>
+          <button class="btn alt" id="btnCharsBack">← Back</button>
+          <button class="btn alt" id="btnPlayFromChars">▶ Play as this</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LEVELS -->
+<section class="screen" id="screen-levels">
+  <div class="card">
+    <h2>Level select</h2>
+    <p class="dim">Puzzles get harder: single traps → push / button combos → guns &amp; deflectors → switches &amp; moving platforms. Locked levels unlock by clocking out of the previous one.</p>
+    <div class="grid" id="levelGrid"></div>
+    <div class="btnrow"><button class="btn alt" id="btnLevelsBack">← Back</button></div>
+  </div>
+</section>
+
+<!-- TOUCH CONTROLS -->
+<div id="touch">
+  <div class="cluster">
+    <button class="tbtn" id="tLeft" aria-label="Move left">◀</button>
+    <button class="tbtn" id="tRight" aria-label="Move right">▶</button>
+  </div>
+  <div class="cluster">
+    <button class="tbtn fire" id="tFire" aria-label="Fire">FIRE</button>
+    <button class="tbtn" id="tReset" aria-label="Reset level">↺</button>
+    <button class="tbtn big" id="tJump" aria-label="Jump">JUMP</button>
+  </div>
+</div>
+
+<footer>
+  Fan remake, not affiliated with Jesse Venbrux / YoYo Games. Original sprites and screenshots were not copied — all art here is drawn in code.<br>
+  Sources consulted: Wikipedia “Karoshi (video game)”; Armor Games <i>Karoshi: Suicide Salaryman</i> (2008) walkthrough; CheatBook <i>Super Karoshi</i> walkthrough; IndieFAQs <i>Karoshi</i> walkthrough.
+</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   KAROSHI 2026 — mobile fan remake
+   Tile legend:
+   # wall | ^ spikes | * electric | F fan | P pushable safe |
+   H hanging safe | b button | s switch | x X-platform |
+   G gun | T spring | W wooden | E explosive | D deflector |
+   a/A teleporter (top/bottom) | S spawn | . empty
+   ============================================================ */
+const TILE=40, COLS=24, ROWS=14, W=960, H=560;
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+
+/* ---------- characters ---------- */
+const PRESETS=[
+ {id:'karoshi', name:'Mr. Karoshi', role:'Classic salaryman', skin:'#f2c79b', hair:'#151515', hairStyle:'short', shirt:'#24365e', pants:'#1c1c28', tie:'#c0392b', hat:'salary', acc:'tie', blurb:'The original. Ties his shoes, then his life.'},
+ {id:'captain', name:'Captain Karoshi', role:'Suicide sailoryman', skin:'#eab886', hair:'#d9a441', hairStyle:'short', shirt:'#f4f1e6', pants:'#24365e', tie:'#2e6fb7', hat:'sailor', acc:'tie', blurb:'Salaryman by day, harbourmaster of doom by night.'},
+ {id:'intern', name:'Intern Tanaka', role:'Freeter, unpaid', skin:'#f6d3a7', hair:'#2b2118', hairStyle:'messy', shirt:'#3f9d5c', pants:'#3a3f4a', tie:null, hat:'beanie', acc:'none', blurb:'One internship. One hundred overtime hours.'},
+ {id:'boss', name:'Boss Ito', role:'Middle management', skin:'#e8b184', hair:'#b8b8b8', hairStyle:'short', shirt:'#555b6b', pants:'#22232e', tie:'#d4af37', hat:'none', acc:'glasses', blurb:'He signs the form. He never reads it.'},
+ {id:'freeter', name:'Freeter Ren', role:'Part-time, full-time tired', skin:'#c98d5f', hair:'#111111', hairStyle:'mohawk', shirt:'#e67e22', pants:'#2c3e50', tie:null, hat:'cap', acc:'scarf', blurb:'Hourly wage. Hourly despair.'},
+ {id:'robot', name:'HR-2026', role:'Office robot', skin:'#c9d1d9', hair:'#888888', hairStyle:'bald', shirt:'#159a9c', pants:'#39424e', tie:'#ff4d5e', hat:'helmet', acc:'glasses', blurb:'Please do not feed. Please do not promote.'},
+];
+const SKINS=['#f2c79b','#eab886','#c98d5f','#8d5a3b','#6b4423','#c9d1d9'];
+const SHIRTS=['#24365e','#f4f1e6','#3f9d5c','#e67e22','#8e44ad','#c0392b','#159a9c','#555b6b'];
+const PANTS=['#1c1c28','#24365e','#3a3f4a','#5a3a22','#7a1f2b'];
+const HAIRS=['#151515','#2b2118','#d9a441','#b8b8b8','#c0392b','#159a9c'];
+const HAIRSTYLES=[['short','Short'],['messy','Messy'],['long','Long'],['bald','Bald'],['mohawk','Mohawk']];
+const HATS=[['none','None'],['salary','Salary cap'],['sailor','Sailor cap'],['beanie','Beanie'],['cap','Cap'],['helmet','Helmet'],['crown','Crown']];
+const ACCS=[['none','None'],['tie','Tie'],['scarf','Scarf'],['glasses','Glasses']];
+let charSel='karoshi';
+let custom=loadJSON('karoshi2026_char', null) || JSON.parse(JSON.stringify(PRESETS[0]));
+if(!custom.id) custom=JSON.parse(JSON.stringify(PRESETS[0]));
+function currentChar(){
+  const base=PRESETS.find(p=>p.id===custom.id)||PRESETS[0];
+  return Object.assign({}, base, custom, {name:custom.name||base.name});
+}
+function loadJSON(k,f){ try{const v=JSON.parse(localStorage.getItem(k)); return v??f;}catch(e){return f;} }
+function saveJSON(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} }
+let progress=loadJSON('karoshi2026_progress',{unlocked:0, done:{}, deaths:0});
+let soundOn=loadJSON('karoshi2026_sound',true);
+
+/* ---------- levels ---------- */
+/* Map rows are exactly COLS chars. */
+const LEVELS=[
+{name:'First Day', hint:'Walk right. The spikes are the exit. (In this office, they always are.)', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#S....................^#",
+"########################"]},
+{name:'Fan Club', hint:'Climb the steps. Then jump — into the ceiling fan. Not the door.', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#................F.....#",
+"#......................#",
+"#.............#####....#",
+"#......................#",
+"#.......#..............#",
+"#....#.................#",
+"#S.....................#",
+"########################"]},
+{name:'Button Up', hint:'Stand on the floor button. The hanging safe does the rest — don’t walk away.', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#.........H............#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#S........b............#",
+"########################"]},
+{name:'Pushy', hint:'Push the safe right, under the ledge. Climb it, then use the platform to reach the spikes.', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#...................^..#",
+"#..................###.#",
+"#......................#",
+".SP....................#",
+"########################"]},
+{name:'The Wrap', hint:'This room wraps around. Walk off the left edge… and arrive somewhere pointy.', wrap:true, map:[
+"########################",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+".S....................^^",
+"########################"]},
+{name:'Overworked', hint:'Do nothing. Standing still for a few seconds is fatal in this company.', idle:true, map:[
+"########################",
+"#......................#",
+"#.........F............#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#S.....................#",
+"########################"]},
+{name:'Reversed Fortune', hint:'Left and right are swapped this shift. Up is still up. Barely.', flipped:true, map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#...............^......#",
+"#.............#####....#",
+"#......................#",
+"#.......#..............#",
+"#....#.................#",
+"#S.....................#",
+"########################"]},
+{name:'Spring Board', hint:'Stand on the spring. Bounce straight up into the fan.', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#.........F............#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#S........T............#",
+"########################"]},
+{name:'Gunpowder', hint:'Pick up the pistol, then shoot the wooden block at foot level to open a doorway. Spikes await.', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#.......W..............#",
+"#.......W..............#",
+"#.......W..............#",
+"#SG.....W.............^#",
+"########################"]},
+{name:'Bouncing Bullet', hint:'Shoot the purple deflector, then get under the bullet as it comes back down. Mind the timing.', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#.....D.......D........#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#GS...........D........#",
+"########################"]},
+{name:'All Switches On', hint:'Press BOTH switches. The striped platform vanishes — then walk where it used to be.', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#S.s....xxxxxxxx......s#",
+"########........########"]},
+{name:'Platform Shift', hint:'Jump onto the moving platform and ride it across the pit. Spikes are on the far floor.', move:{y:11,x:2,x2:18,speed:1.6}, map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#S....................^#",
+"#####...........########"]},
+{name:'Final Shift', hint:'Shoot the wooden block at foot level, then bounce on the spring into the fan. Clock out for good.', map:[
+"########################",
+"#......................#",
+"#......................#",
+"#......................#",
+"#............F.........#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#......................#",
+"#.......W..............#",
+"#.......W..............#",
+"#.......W..............#",
+"#SG.....W....T........^#",
+"########################"]},
+];
+/* sanity self-check (dev aid, harmless in production) */
+(function validateLevels(){
+  LEVELS.forEach((lv,i)=>{
+    if(lv.map.length!==ROWS) console.warn('Level',i+1,'rows',lv.map.length);
+    lv.map.forEach((r,j)=>{ if(r.length!==COLS) console.warn('Level',i+1,'row',j+1,'len',r.length); });
+    const flat=lv.map.join('');
+    if((flat.match(/S/g)||[]).length!==1) console.warn('Level',i+1,'spawn count');
+    if(!/[\^\*F]/.test(flat) && !lv.idle) console.warn('Level',i+1,'no lethal tile');
+  });
+})();
+
+/* ---------- audio ---------- */
+let AC=null;
+function beep(freq,dur=0.08,type='square',vol=0.05,slide=0){
+  if(!soundOn) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type; o.frequency.value=freq;
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide), AC.currentTime+dur);
+    g.gain.value=vol; g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+const sfx={
+  jump:()=>beep(320,0.09,'square',0.04,220),
+  pickup:()=>{beep(660,0.07); setTimeout(()=>beep(880,0.09),70);},
+  switchOn:()=>beep(440,0.08,'square',0.05,220),
+  shoot:()=>beep(880,0.06,'sawtooth',0.05,-500),
+  hit:()=>beep(140,0.1,'square',0.06,-60),
+  explode:()=>beep(90,0.3,'sawtooth',0.08,-40),
+  dead:()=>beep(300,0.35,'sawtooth',0.06,-240),
+  win:()=>{beep(523,0.1); setTimeout(()=>beep(659,0.1),100); setTimeout(()=>beep(784,0.16),200);},
+};
+
+/* ---------- state ---------- */
+let screen='menu', levelIndex=0, grid=[], player=null, pushSafes=[], hanging=[], bullets=[], particles=[];
+let dropped=new Set(), xActive=true, switchesOn=new Set(), hasGun=false, gunCooldown=0;
+let teleCooldown=0, idleTimer=0, fireHeldPrev=false, dead=false, deadTimer=0, elapsed=0;
+let platform=null, walkPhase=0, fanAngle=0, hintShown=false;
+let keys={}, touch={left:false,right:false,jump:false,fire:false};
+
+function showScreen(name){
+  screen=name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=$('screen-'+name); if(el) el.classList.add('active');
+  $('hud').classList.toggle('active', name==='game' && !!player);
+  $('hint').style.display = (name==='game' && !!player) ? 'block':'none';
+  document.body.classList.toggle('touch', !!document.body.classList.contains('touch'));
+  $('touch').classList.toggle('playing', name==='game');
+  if(name==='menu') updateProgressLine();
+  if(name==='levels') renderLevels();
+  if(name==='chars'){ renderCharGrid(); drawPreview(); }
+  drawIdle();
+}
+function updateProgressLine(){
+  const done=Object.keys(progress.done).length;
+  $('progressLine').textContent=`Progress: ${done}/${LEVELS.length} levels clocked out • ${progress.deaths} total deaths • Playing as ${currentChar().name}`;
+}
+
+/* ---------- levels / reset ---------- */
+function loadLevel(idx){
+  levelIndex=idx; const lv=LEVELS[idx];
+  grid=lv.map.map(r=>r.split(''));
+  pushSafes=[]; hanging=[]; bullets=[]; particles=[]; dropped=new Set(); switchesOn=new Set();
+  xActive = grid.flat().includes('x'); hasGun=false; gunCooldown=0; teleCooldown=0; dead=false; deadTimer=0; idleTimer=0; hintShown=false;
+  platform = lv.move ? {y:lv.move.y*TILE, x:lv.move.x*TILE, x0:lv.move.x*TILE, x2:lv.move.x2*TILE, w:TILE*3, h:12, dx:0, dir:1, speed:lv.move.speed} : null;
+  let spawn={x:TILE,y:TILE};
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const c=grid[y][x];
+    if(c==='S'){ spawn={x:x*TILE+6, y:y*TILE+4}; grid[y][x]='.'; }
+    else if(c==='P'){ pushSafes.push({x:x*TILE,y:y*TILE,w:TILE,h:TILE,tx:x,ty:y}); grid[y][x]='.'; }
+    else if(c==='H'){ hanging.push({x:x*TILE,y:y*TILE,w:TILE,h:TILE,vy:0,state:'hang'}); grid[y][x]='.'; }
+    else if(c==='G'){ /* keep as pickup tile */ }
+  }
+  player={x:spawn.x,y:spawn.y,w:28,h:36,vx:0,vy:0,dir:1,grounded:false,onPlatform:false};
+  $('hudLevel').textContent=`Level ${idx+1}/${LEVELS.length} — ${lv.name}`;
+  $('hudName').textContent=`${currentChar().name} • ${lv.flipped?'controls flipped':lv.wrap?'room wraps':lv.idle?'do nothing':''}`;
+  $('hint').textContent='💡 '+lv.hint;
+  $('ovNext').textContent = idx===LEVELS.length-1 ? 'Finish →' : 'Next level →';
+  showScreen('game');
+}
+function isSolidTile(x,y){
+  if(y<0||y>=ROWS) return true;
+  if(x<0||x>=COLS) return !!currentLevel()?.wrap ? false : true;
+  if(dropped.has(x+','+y)) return true;
+  const c=grid[y][x];
+  if(c==='#'||c==='W'||c==='E'||c==='D') return true;
+  if(c==='x' && xActive) return true;
+  if(c==='T') return true;
+  return false;
+}
+function currentLevel(){ return LEVELS[levelIndex]; }
+function tileAtPx(px,py){ return grid[Math.floor(py/TILE)]?.[Math.floor(px/TILE)]; }
+
+/* ---------- input ---------- */
+window.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) e.preventDefault();
+  keys[e.code]=true;
+  if(e.code==='KeyR' && screen==='game') loadLevel(levelIndex);
+  if(e.code==='KeyM') toggleSound();
+  if(e.code==='Escape' && screen==='game') showScreen('menu');
+});
+window.addEventListener('keyup',e=>{ keys[e.code]=false; });
+function bindTouch(id,prop){
+  const el=$(id);
+  const on=e=>{ e.preventDefault(); touch[prop]=true; el.classList.add('on'); };
+  const off=e=>{ e.preventDefault(); touch[prop]=false; el.classList.remove('on'); };
+  el.addEventListener('pointerdown',on); el.addEventListener('pointerup',off);
+  el.addEventListener('pointerleave',off); el.addEventListener('pointercancel',off);
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+bindTouch('tLeft','left'); bindTouch('tRight','right'); bindTouch('tJump','jump'); bindTouch('tFire','fire');
+$('tReset').addEventListener('click',()=>loadLevel(levelIndex));
+if(window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
+window.addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true,passive:true});
+
+function readInput(){
+  let left=keys['ArrowLeft']||keys['KeyA']||touch.left;
+  let right=keys['ArrowRight']||keys['KeyD']||touch.right;
+  let jump=keys['ArrowUp']||keys['Space']||keys['KeyW']||touch.jump;
+  let fire=keys['KeyX']||keys['KeyZ']||keys['KeyJ']||touch.fire;
+  if(currentLevel()?.flipped) [left,right]=[right,left];
+  return {left,right,jump,fire};
+}
+
+/* ---------- death / progress ---------- */
+function die(cause){
+  if(dead) return; dead=true; deadTimer=0; sfx.dead();
+  const msgs={
+    spikes:'You walked straight into the spikes. Efficient.',
+    fan:'The ceiling fan completes the overtime shift.',
+    electric:'Electric floor. HR calls it “a performance review”.',
+    crush:'A safe fell on you. It was insured, unlike you.',
+    bullet:'You caught your own bullet. Very on-brand.',
+    explosion:'Boom. The red block had a point.',
+    fall:'Gravity did the paperwork.',
+    idle:'Four seconds of doing nothing. Overwork wins again.',
+    platform:'The platform moved. You didn’t.',
+  };
+  progress.deaths++; saveJSON('karoshi2026_progress',progress);
+  progress.done[levelIndex]=true;
+  progress.unlocked=Math.max(progress.unlocked, Math.min(LEVELS.length-1, levelIndex+1));
+  saveJSON('karoshi2026_progress',progress);
+  burst(player.x+player.w/2, player.y+player.h/2, '#ff4d5e');
+  $('ovStamp').textContent='CLOCKED OUT';
+  $('ovTitle').textContent = levelIndex===LEVELS.length-1 ? 'Final shift complete!' : 'Level clear!';
+  $('ovText').textContent=`Cause: ${msgs[cause]||'Clocked out.'} Total deaths: ${progress.deaths}`;
+  setTimeout(()=>{ if(dead) $('overlay').classList.add('show'); }, 650);
+  sfx.win();
+}
+function burst(x,y,color){
+  for(let i=0;i<22;i++) particles.push({x,y,vx:(Math.random()-0.5)*6,vy:-Math.random()*5-1,life:30+Math.random()*20,color});
+}
+$('ovNext').addEventListener('click',()=>{ $('overlay').classList.remove('show');
+  if(levelIndex<LEVELS.length-1) loadLevel(levelIndex+1); else { $('overlay').classList.remove('show'); showScreen('menu'); updateProgressLine(); } });
+$('ovReplay').addEventListener('click',()=>{ $('overlay').classList.remove('show'); loadLevel(levelIndex); });
+$('ovLevels').addEventListener('click',()=>{ $('overlay').classList.remove('show'); showScreen('levels'); });
+
+/* ---------- physics ---------- */
+function rectsOverlap(a,b){ return a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y; }
+function playerHitsTile(ch){
+  const shrink=4, box={x:player.x+shrink,y:player.y+shrink,w:player.w-8,h:player.h-6};
+  for(let ty=Math.floor(box.y/TILE); ty<=Math.floor((box.y+box.h-1)/TILE); ty++)
+    for(let tx=Math.floor(box.x/TILE); tx<=Math.floor((box.x+box.w-1)/TILE); tx++){
+      if(grid[ty]?.[tx]===ch) return true;
+    }
+  return false;
+}
+function tryPushSafe(safe,dir){
+  const ntx=safe.tx+dir, nty=safe.ty;
+  if(ntx<0||ntx>=COLS) return false;
+  if(isSolidTile(ntx,nty)) return false;
+  if(tileAtPx(ntx*TILE+20, nty*TILE+20)==='T'||tileAtPx(ntx*TILE+20, nty*TILE+20)==='H') return false;
+  if(pushSafes.some(o=>o!==safe && o.tx===ntx && o.ty===nty)) return false;
+  if(hanging.some(h=>h.state!=='landed' && Math.floor(h.x/TILE)===ntx && Math.floor(h.y/TILE)===nty)) return false;
+  if(!isSolidTile(ntx,nty+1) && grid[nty+1]?.[ntx]!=='T') {
+    /* only push on flat ground / platforms — keeps puzzles legible */
+    if(!dropped.has(ntx+','+(nty+1))) return false;
+  }
+  safe.tx=ntx; safe.x=ntx*TILE; return true;
+}
+function explode(cx,cy){
+  sfx.explode();
+  for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+    const tx=cx+dx, ty=cy+dy;
+    if(grid[ty] && (grid[ty][tx]==='W'||grid[ty][tx]==='E')) grid[ty][tx]='.';
+  }
+  burst(cx*TILE+20, cy*TILE+20, '#ffb703');
+  const dx=(player.x+player.w/2)-(cx*TILE+20), dy=(player.y+player.h/2)-(cy*TILE+20);
+  if(Math.hypot(dx,dy)<62) die('explosion');
+}
+function fire(){
+  if(!hasGun || gunCooldown>0) return;
+  gunCooldown=18; sfx.shoot();
+  const d=player.dir;
+  bullets.push({x:player.x+player.w/2 + d*16, y:player.y+12, dx:d, dy:0, bounced:false, age:0});
+}
+function updateBullets(){
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i]; b.age++; b.x+=b.dx*7; b.y+=b.dy*7;
+    const tx=Math.floor(b.x/TILE), ty=Math.floor(b.y/TILE);
+    const c=grid[ty]?.[tx];
+    let remove=false;
+    if(c==='D'){
+      b.bounced=true; sfx.hit();
+      if(b.dx===1 && b.dy===0){ b.dx=0; b.dy=-1; b.y-=4; }
+      else if(b.dx===0 && b.dy===-1){ b.dx=-1; b.dy=0; b.x-=4; }
+      else if(b.dx===-1 && b.dy===0){ b.dx=0; b.dy=1; b.x+=4; }
+      else if(b.dx===0 && b.dy===1){ b.dx=1; b.dy=0; b.y+=4; }
+    } else if(c==='W'){ grid[ty][tx]='.'; sfx.hit(); remove=true; }
+    else if(c==='E'){ explode(tx,ty); remove=true; }
+    else if(isSolidTile(tx,ty)){ remove=true; }
+    else if(b.x<0||b.x>=W||b.y<0||b.y>=H){ remove=true; }
+    if(!remove && b.bounced && b.age>20 && rectsOverlap(b,{x:player.x+3,y:player.y+3,w:player.w-6,h:player.h-6})){
+      die('bullet'); remove=true;
+    }
+    if(remove) bullets.splice(i,1);
+  }
+}
+function updateHanging(){
+  hanging.forEach(h=>{
+    if(h.state!=='falling') return;
+    h.vy=Math.min(h.vy+0.6, 14); h.y+=h.vy;
+    if(rectsOverlap(h,player)){ die('crush'); return; }
+    const belowTy=Math.floor((h.y+h.h)/TILE), tx=Math.floor((h.x+h.w/2)/TILE);
+    if(isSolidTile(tx,belowTy) || pushSafes.some(s=>rectsOverlap(h,s)) || dropped.has(tx+','+belowTy)){
+      h.y=Math.floor(h.y/TILE)*TILE; /* snap roughly to tile top */
+      h.y=belowTy*TILE-h.h;
+      h.state='landed'; dropped.add(tx+','+Math.floor(h.y/TILE));
+      sfx.hit(); burst(h.x+20,h.y+20,'#9aa3c0');
+    }
+  });
+}
+function update(dt){
+  if(dead){ deadTimer+=dt; if(deadTimer>0.65 && !hintShown){ /* overlay shown by timeout */ } return; }
+  elapsed+=dt; fanAngle+=dt*6; gunCooldown=Math.max(0,gunCooldown-dt*60); teleCooldown=Math.max(0,teleCooldown-dt*60);
+  const inp=readInput();
+  const lv=currentLevel();
+  if(lv.idle){ if(inp.left||inp.right||inp.jump||inp.fire) idleTimer=0; else { idleTimer+=dt; if(idleTimer>=4){ die('idle'); return; } } }
+
+  /* moving platform */
+  if(platform){
+    platform.x+=platform.dir*platform.speed;
+    platform.dx=platform.dir*platform.speed;
+    if(platform.x<=platform.x0){ platform.x=platform.x0; platform.dir=1; platform.dx=0; }
+    if(platform.x>=platform.x2){ platform.x=platform.x2; platform.dir=-1; platform.dx=0; }
+    /* carry player standing on platform */
+    if(player.grounded && player.onPlatform) player.x+=platform.dx;
+  }
+
+  /* horizontal */
+  const speed=3.2;
+  player.vx=0;
+  if(inp.left||inp.right){
+    const dir=inp.left?-1:1; player.dir=dir;
+    const nx=player.x+dir*speed;
+    let blocked=false;
+    for(const s of pushSafes){
+      if(rectsOverlap({x:nx,y:player.y,w:player.w,h:player.h}, s)){
+        if(tryPushSafe(s,dir)){ /* safe moved one tile; player may follow */ }
+        else blocked=true;
+      }
+    }
+    if(!blocked){
+      player.x=nx;
+      /* resolve solid tiles horizontally */
+      const ty0=Math.floor(player.y/TILE), ty1=Math.floor((player.y+player.h-1)/TILE);
+      if(dir>0){
+        const tx=Math.floor((player.x+player.w)/TILE);
+        for(let ty=ty0;ty<=ty1;ty++) if(isSolidTile(tx,ty)){ player.x=tx*TILE-player.w-0.1; break; }
+      } else {
+        const tx=Math.floor(player.x/TILE);
+        for(let ty=ty0;ty<=ty1;ty++) if(isSolidTile(tx,ty)){ player.x=(tx+1)*TILE+0.1; break; }
+      }
+      /* wrap-around rooms */
+      if(lv.wrap){
+        if(player.x<-player.w+4) player.x=W-4;
+        if(player.x>W-player.w+4) player.x=4;
+      }
+    }
+  }
+  /* jump */
+  const jumpPressed=inp.jump && !fireHeldPrev;
+  if(jumpPressed && player.grounded){ player.vy=-12.5; player.grounded=false; player.onPlatform=false; sfx.jump(); }
+  fireHeldPrev=inp.jump;
+  if(inp.fire) fire();
+
+  /* vertical */
+  const prevBottom=player.y+player.h;
+  player.vy=Math.min(player.vy+0.6, 15);
+  player.y+=player.vy;
+  player.grounded=false; player.onPlatform=false;
+  if(platform && player.vy>=0){
+    const onTop = prevBottom<=platform.y+4 && player.y+player.h>=platform.y && player.y+player.h<=platform.y+16
+      && player.x+player.w>platform.x && player.x<platform.x+platform.w;
+    if(onTop){ player.y=platform.y-player.h; player.vy=0; player.grounded=true; player.onPlatform=true; }
+  }
+  const tx0=Math.floor((player.x+2)/TILE), tx1=Math.floor((player.x+player.w-2)/TILE);
+  if(player.vy>=0){
+    const ty=Math.floor((player.y+player.h)/TILE);
+    for(let tx=tx0;tx<=tx1;tx++){
+      if(isSolidTile(tx,ty)){
+        if(grid[ty][tx]==='T'){ player.y=ty*TILE-player.h; player.vy=-19.5; player.grounded=false; sfx.jump(); }
+        else { player.y=ty*TILE-player.h; player.vy=0; player.grounded=true; }
+        break;
+      }
+    }
+  } else {
+    const ty=Math.floor(player.y/TILE);
+    for(let tx=tx0;tx<=tx1;tx++) if(isSolidTile(tx,ty)){ player.y=(ty+1)*TILE+0.1; player.vy=0; break; }
+  }
+  if(player.grounded && (inp.left||inp.right)) walkPhase+=dt*12; else walkPhase+=dt*2;
+
+  /* pickups / interactables (use feet overlap) */
+  const feet={x:player.x+4,y:player.y+player.h-10,w:player.w-8,h:8};
+  for(let ty=Math.floor(feet.y/TILE); ty<=Math.floor((feet.y+feet.h-1)/TILE); ty++)
+    for(let tx=Math.floor(feet.x/TILE); tx<=Math.floor((feet.x+feet.w-1)/TILE); tx++){
+      const c=grid[ty]?.[tx]; if(!c) continue;
+      if(c==='G'){ grid[ty][tx]='.'; hasGun=true; sfx.pickup(); $('tFire').disabled=false; }
+      if(c==='b'){
+        const bi=[...grid.flat()].filter(v=>v==='b').length; /* placeholder, handled below */
+        const idx=hangingIndexForButton(tx,ty);
+        if(idx>=0 && hanging[idx] && hanging[idx].state==='hang'){ hanging[idx].state='falling'; sfx.switchOn(); }
+      }
+      if(c==='s' && !switchesOn.has(tx+','+ty)){ switchesOn.add(tx+','+ty); sfx.switchOn(); checkXPlatforms(); }
+    }
+  /* teleporter */
+  if(teleCooldown<=0){
+    const tc=tileAtPx(player.x+player.w/2, player.y+player.h/2);
+    if(tc==='a'||tc==='A'){
+      const target=tc==='a'?'A':'a';
+      for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(grid[y][x]===target){
+        player.x=x*TILE+6; player.y=y*TILE+4; player.vy=0; teleCooldown=20; sfx.pickup(); return;
+      }
+    }
+  }
+  updateHanging(); updateBullets();
+  if(playerHitsTile('^')) die('spikes');
+  else if(playerHitsTile('*')) die('electric');
+  else if(playerHitsTile('F')) die('fan');
+  if(player.y>H+40) die('fall');
+  /* particles */
+  particles=particles.filter(p=>--p.life>0);
+  particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=0.2; });
+}
+let buttonIndexCache=null;
+function hangingIndexForButton(tx,ty){
+  /* buttons and hanging safes pair in row-major order */
+  const buttons=[], hangs=[];
+  /* recompute from current grid + hanging spawn order is already in hanging[] */
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(grid[y][x]==='b') buttons.push(x+','+y);
+  const idx=buttons.indexOf(tx+','+ty);
+  return idx>=0 && idx<hanging.length ? idx : -1;
+}
+function checkXPlatforms(){
+  const total=[...grid.flat()].filter(c=>c==='s').length;
+  if(total>0 && switchesOn.size>=total){ xActive=false; sfx.win(); burst(W/2,H/2,'#ffd166'); }
+}
+
+/* ---------- drawing ---------- */
+function drawTile(x,y,c){
+  const px=x*TILE, py=y*TILE;
+  switch(c){
+    case '#': ctx.fillStyle='#5b6b8f'; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle='#48597a'; ctx.fillRect(px,py+TILE-8,TILE,8);
+      ctx.fillStyle='#6f82ab'; ctx.fillRect(px,py,4,TILE); ctx.fillRect(px,py, TILE,4);
+      ctx.fillStyle='#3e4e6e'; for(let i=0;i<2;i++) ctx.fillRect(px+8+i*18,py+12,6,6); break;
+    case '^': ctx.fillStyle='#dfe6f2'; for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(px+i*10,py+TILE); ctx.lineTo(px+i*10+5,py+12); ctx.lineTo(px+i*10+10,py+TILE); ctx.fill(); }
+      ctx.fillStyle='#8b98b8'; ctx.fillRect(px,py+TILE-5,TILE,5); break;
+    case '*': ctx.fillStyle='#0e7490'; ctx.fillRect(px,py,TILE,TILE);
+      ctx.fillStyle='#22d3ee'; ctx.fillRect(px+4,py+4,TILE-8,4); ctx.fillRect(px+4,py+TILE-8,TILE-8,4);
+      ctx.fillStyle='#a5f3fc'; ctx.font='bold 20px system-ui'; ctx.textAlign='center'; ctx.fillText('⚡',px+20,py+29); break;
+    case 'F': ctx.save(); ctx.translate(px+20,py+20);
+      ctx.fillStyle='#333'; ctx.fillRect(-4,-20,8,20);
+      ctx.fillStyle='#94a3b8'; ctx.beginPath(); ctx.arc(0,0,18,0,Math.PI*2); ctx.fill();
+      ctx.save(); ctx.rotate(fanAngle);
+      ctx.fillStyle='#475569'; for(let i=0;i<4;i++){ ctx.rotate(Math.PI/2); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(16,-7); ctx.lineTo(16,7); ctx.fill(); }
+      ctx.restore(); ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fill();
+      ctx.restore(); break;
+    case 'W': ctx.fillStyle='#a16207'; ctx.fillRect(px+2,py+2,TILE-4,TILE-4);
+      ctx.strokeStyle='#713f12'; ctx.lineWidth=3; ctx.strokeRect(px+2,py+2,TILE-4,TILE-4);
+      ctx.beginPath(); ctx.moveTo(px+4,py+4); ctx.lineTo(px+TILE-4,py+TILE-4); ctx.moveTo(px+TILE-4,py+4); ctx.lineTo(px+4,py+TILE-4); ctx.stroke(); break;
+    case 'E': ctx.fillStyle='#991b1b'; ctx.fillRect(px+3,py+3,TILE-6,TILE-6);
+      ctx.fillStyle='#ef4444'; ctx.beginPath(); ctx.arc(px+20,py+20,12,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#fde68a'; ctx.font='bold 18px system-ui'; ctx.textAlign='center'; ctx.fillText('!',px+20,py+26);
+      ctx.fillStyle='#fbbf24'; ctx.fillRect(px+18,py,4,8); break;
+    case 'D': ctx.fillStyle='#7c3aed'; ctx.fillRect(px+3,py+3,TILE-6,TILE-6);
+      ctx.fillStyle='#c4b5fd'; ctx.font='bold 22px system-ui'; ctx.textAlign='center'; ctx.fillText('↻',px+20,py+28); break;
+    case 'x': if(xActive){ ctx.fillStyle='#d97706'; ctx.fillRect(px,py,TILE,TILE);
+      ctx.strokeStyle='#451a03'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+TILE,py+TILE); ctx.moveTo(px+TILE,py); ctx.lineTo(px,py+TILE); ctx.stroke(); } break;
+    case 'T': ctx.fillStyle='#64748b'; ctx.fillRect(px+4,py+TILE-10,TILE-8,10);
+      ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(px+10,py+TILE-10); ctx.lineTo(px+16,py+14); ctx.lineTo(px+24,py+TILE-10); ctx.stroke();
+      ctx.fillStyle='#22c55e'; ctx.fillRect(px+6,py+6,TILE-12,10); break;
+    case 'b': { const pressed=player && player.y+player.h>py && player.x+player.w>px && player.x<px+TILE;
+      ctx.fillStyle='#334155'; ctx.fillRect(px+6,py+TILE-8,TILE-12,8);
+      ctx.fillStyle=pressed?'#22c55e':'#ef4444'; ctx.beginPath(); ctx.arc(px+20,py+TILE-12,9,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#f8fafc'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText('▼',px+20,py+TILE-8); break; }
+    case 's': { const on=switchesOn.has(x+','+y);
+      ctx.fillStyle='#334155'; ctx.fillRect(px+16,py+14,8,TILE-14);
+      ctx.save(); ctx.translate(px+20,py+12); ctx.rotate(on?-0.7:0.7);
+      ctx.fillStyle=on?'#22c55e':'#ef4444'; ctx.fillRect(-4,-16,8,18); ctx.restore(); break; }
+    case 'G': ctx.save(); ctx.translate(px+20,py+20+Math.sin(elapsed*3)*2);
+      ctx.fillStyle='#111827'; ctx.fillRect(-14,-4,26,8); ctx.fillRect(6,-8,10,6); ctx.fillRect(-14,4,8,12);
+      ctx.fillStyle='#f59e0b'; ctx.fillRect(-14,-4,4,8); ctx.restore(); break;
+    case 'a': case 'A': ctx.fillStyle=c==='a'?'#22c55e':'#0ea5e9';
+      ctx.beginPath(); ctx.ellipse(px+20,py+20,13,20,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#ecfeff'; ctx.beginPath(); ctx.ellipse(px+20,py+20,6,12,0,0,Math.PI*2); ctx.fill(); break;
+  }
+}
+function drawSafe(x,y,label){
+  ctx.fillStyle='#8b98b8'; ctx.fillRect(x,y,TILE,TILE);
+  ctx.fillStyle='#6b7a9e'; ctx.fillRect(x,y,TILE,6); ctx.fillRect(x,y+TILE-6,TILE,6);
+  ctx.fillStyle='#aebbd6'; ctx.fillRect(x+6,y+6,TILE-12,TILE-12);
+  ctx.fillStyle='#475569'; ctx.beginPath(); ctx.arc(x+20,y+20,8,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f8fafc'; ctx.beginPath(); ctx.arc(x+20,y+20,3,0,Math.PI*2); ctx.fill();
+  if(label){ ctx.fillStyle='#334155'; ctx.font='bold 9px system-ui'; ctx.textAlign='center'; ctx.fillText(label,x+20,y+TILE-2); }
+}
+function drawCharacter(g,x,y,w,h,ch,dir,phase,deadFlag){
+  g.save(); g.translate(x,y);
+  const leg=Math.sin(phase)*3;
+  /* legs */
+  g.fillStyle=ch.pants;
+  g.fillRect(3, h*0.68 + (Math.max(0,leg)), 8, h*0.3); g.fillRect(w-11, h*0.68 + (Math.max(0,-leg)), 8, h*0.3);
+  g.fillStyle='#111'; g.fillRect(2, h-4, 10, 4); g.fillRect(w-12, h-4, 10, 4);
+  /* torso */
+  g.fillStyle=ch.shirt; g.fillRect(2, h*0.38, w-4, h*0.32);
+  if(ch.acc==='tie' && ch.tie){ g.fillStyle=ch.tie; g.fillRect(w/2-2, h*0.40, 4, h*0.26); }
+  if(ch.acc==='scarf'){ g.fillStyle='#c0392b'; g.fillRect(2,h*0.34,w-4,5); }
+  /* arms */
+  g.fillStyle=ch.shirt; g.fillRect(-2, h*0.40, 5, h*0.26); g.fillRect(w-3, h*0.40, 5, h*0.26);
+  g.fillStyle=ch.skin; g.fillRect(-2, h*0.64, 5, 4); g.fillRect(w-3, h*0.64, 5, 4);
+  /* head */
+  g.fillStyle=ch.skin; g.fillRect(4, 2, w-8, h*0.34);
+  /* hair */
+  if(ch.hairStyle==='short'){ g.fillStyle=ch.hair; g.fillRect(4,2,w-8,5); }
+  else if(ch.hairStyle==='messy'){ g.fillStyle=ch.hair; g.fillRect(3,1,w-6,6); g.fillRect(7,0,6,4); }
+  else if(ch.hairStyle==='long'){ g.fillStyle=ch.hair; g.fillRect(3,2,4,h*0.34); g.fillRect(w-7,2,4,h*0.34); g.fillRect(4,2,w-8,5); }
+  else if(ch.hairStyle==='mohawk'){ g.fillStyle=ch.hair; g.fillRect(w/2-3,0,6,8); }
+  /* face */
+  g.fillStyle='#111';
+  if(deadFlag){ g.font='bold 9px system-ui'; g.textAlign='center'; g.fillText('✕', w/2-5, 13); g.fillText('✕', w/2+5, 13); }
+  else { g.fillRect(w/2-6, 10, 3, 3); g.fillRect(w/2+3, 10, 3, 3); }
+  if(ch.acc==='glasses'){ g.strokeStyle='#111'; g.lineWidth=1.5; g.strokeRect(w/2-8,8,8,6); g.strokeRect(w/2,8,8,6); }
+  g.fillStyle='#7a3b2e'; g.fillRect(w/2-3, h*0.34-1, 6, 2);
+  /* hats */
+  if(ch.hat==='salary'){ g.fillStyle='#1e293b'; g.fillRect(3,0,w-6,5); g.fillStyle='#334155'; g.fillRect(w/2-2,0,4,5); }
+  else if(ch.hat==='sailor'){ g.fillStyle='#f4f1e6'; g.fillRect(2,0,w-4,6); g.fillStyle='#24365e'; g.fillRect(w/2-8,2,16,2); g.fillRect(w/2-8,4,16,2); }
+  else if(ch.hat==='beanie'){ g.fillStyle='#3f9d5c'; g.fillRect(3,-1,w-6,7); g.fillStyle='#f4f1e6'; g.fillRect(3,5,w-6,2); }
+  else if(ch.hat==='cap'){ g.fillStyle='#e67e22'; g.fillRect(3,1,w-6,5); g.fillRect(w-12,4,12,3); }
+  else if(ch.hat==='helmet'){ g.fillStyle='#94a3b8'; g.fillRect(3,-1,w-6,7); g.fillStyle='#f59e0b'; g.fillRect(w/2-2,-3,4,4); }
+  else if(ch.hat==='crown'){ g.fillStyle='#facc15'; g.fillRect(4,0,w-8,5); g.fillRect(4,0,3,6); g.fillRect(w/2-1,0,3,6); g.fillRect(w-7,0,3,6); }
+  g.restore();
+}
+function draw(){
+  /* background office */
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'#2b3350'); grad.addColorStop(1,'#1b2033');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(148,163,184,.12)';
+  for(let x=40;x<W;x+=120) ctx.fillRect(x,30,84,110);
+  ctx.strokeStyle='rgba(148,163,184,.35)'; ctx.strokeRect(40,30,84,110);
+  ctx.fillStyle='rgba(255,209,102,.12)'; ctx.fillRect(0,430,W,3);
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const c=grid[y][x]; if(c && c!=='.' && c!=='S') drawTile(x,y,c);
+  }
+  /* hanging safes with chains */
+  hanging.forEach(h=>{
+    if(h.state==='hang'){ ctx.strokeStyle='#94a3b8'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(h.x+20,h.y); ctx.lineTo(h.x+20,0); ctx.stroke(); }
+    drawSafe(h.x,h.y,h.state==='hang'?'DROP':'');
+  });
+  pushSafes.forEach(s=>drawSafe(s.x,s.y,''));
+  if(platform){ ctx.fillStyle='#64748b'; ctx.fillRect(platform.x,platform.y,platform.w,platform.h);
+    ctx.fillStyle='#94a3b8'; ctx.fillRect(platform.x,platform.y,platform.w,4);
+    ctx.fillStyle='#475569'; ctx.font='bold 10px system-ui'; ctx.textAlign='left'; ctx.fillText('◀ ▶', platform.x+6, platform.y+10); }
+  bullets.forEach(b=>{ ctx.fillStyle='#fde047'; ctx.fillRect(b.x-4,b.y-3,8,6); ctx.fillStyle='#fff'; ctx.fillRect(b.x-1,b.y-1,2,2); });
+  particles.forEach(p=>{ ctx.fillStyle=p.color; ctx.fillRect(p.x,p.y,4,4); });
+  if(player) drawCharacter(ctx, player.x, player.y, player.w, player.h, currentChar(), player.dir, walkPhase, dead);
+  if(!player || screen!=='game'){ /* menu backdrop: draw a demo salaryman */ }
+  if(screen==='menu' && !player){
+    drawCharacter(ctx, W/2-28, 300, 56, 72, currentChar(), 1, elapsed*6, false);
+    ctx.fillStyle='rgba(242,234,216,.9)'; ctx.font='bold 18px system-ui'; ctx.textAlign='center';
+    ctx.fillText(currentChar().name, W/2, 395);
+  }
+  /* gun indicator */
+  if(screen==='game' && hasGun && !dead){
+    ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.textAlign='right'; ctx.fillText('🔫 X / FIRE', W-14, 26);
+  }
+}
+function drawIdle(){ if(screen!=='game'){ draw(); } }
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(screen==='game' && player) update(dt);
+  else elapsed+=dt;
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- menus ---------- */
+function renderCharGrid(){
+  const g=$('charGrid'); g.innerHTML='';
+  PRESETS.forEach(p=>{
+    const d=document.createElement('div'); d.className='charcard'+(custom.id===p.id?' sel':'');
+    d.innerHTML=`<canvas width="72" height="92"></canvas><b>${p.name}</b><small>${p.role}</small><div class="dim" style="margin-top:4px">${p.blurb}</div>`;
+    const c=d.querySelector('canvas').getContext('2d'); c.save(); c.scale(72/28,92/36); drawCharacter(c,0,0,28,36,p,1,2,false); c.restore();
+    d.addEventListener('click',()=>{ custom=JSON.parse(JSON.stringify(p)); charSel=p.id; $('custName').value=p.name; buildCustomUI(); renderCharGrid(); drawPreview(); sfx.pickup(); });
+    g.appendChild(d);
+  });
+}
+function swatchRow(elId, values, get, set){
+  const el=$(elId); el.innerHTML='';
+  values.forEach(v=>{
+    const s=document.createElement('button'); s.className='sw'+(get()===v?' sel':''); s.style.background=v; s.title=v;
+    s.addEventListener('click',()=>{ set(v); buildCustomUI(); drawPreview(); }); el.appendChild(s);
+  });
+}
+function pickRow(elId, options, get, set){
+  const el=$(elId); el.innerHTML='';
+  options.forEach(([v,label])=>{
+    const b=document.createElement('button'); b.className='pick'+(get()===v?' sel':''); b.textContent=label;
+    b.addEventListener('click',()=>{ set(v); buildCustomUI(); drawPreview(); }); el.appendChild(b);
+  });
+}
+function buildCustomUI(){
+  $('custName').value=custom.name||'';
+  swatchRow('swSkin',SKINS,()=>custom.skin,v=>custom.skin=v);
+  swatchRow('swShirt',SHIRTS,()=>custom.shirt,v=>custom.shirt=v);
+  swatchRow('swPants',PANTS,()=>custom.pants,v=>custom.pants=v);
+  swatchRow('swHair',HAIRS,()=>custom.hair,v=>custom.hair=v);
+  pickRow('pickHair',HAIRSTYLES,()=>custom.hairStyle,v=>custom.hairStyle=v);
+  pickRow('pickHat',HATS,()=>custom.hat,v=>custom.hat=v);
+  pickRow('pickAcc',ACCS,()=>custom.acc,v=>custom.acc=v);
+  if(custom.acc!=='tie') custom.tie=custom.tie||'#c0392b';
+}
+function drawPreview(){
+  const c=$('preview').getContext('2d'); c.clearRect(0,0,150,190);
+  c.fillStyle='#223'; c.fillRect(20,150,110,20);
+  c.save(); c.scale(150/28,190/36); drawCharacter(c,0,4,28,36,currentChar(),1,2,false); c.restore();
+  c.fillStyle='#f2ead8'; c.font='bold 13px system-ui'; c.textAlign='center'; c.fillText(currentChar().name||'???',75,182);
+}
+$('custName').addEventListener('input',e=>{ custom.name=e.target.value; drawPreview(); });
+$('btnSaveChar').addEventListener('click',()=>{ custom.name=$('custName').value||currentChar().name; saveJSON('karoshi2026_char',custom); sfx.win(); alert('Character saved: '+currentChar().name); });
+function renderLevels(){
+  const g=$('levelGrid'); g.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const locked=i>progress.unlocked, done=!!progress.done[i];
+    const d=document.createElement('div'); d.className='lvlcard'+(locked?' locked':'')+(done?' sel':'');
+    d.innerHTML=`<b>${i+1}</b><span>${lv.name}</span><div class="stars">${done?'✓ CLOCKED OUT':locked?'🔒 Locked':'▶ Play'}</div>`;
+    if(!locked) d.addEventListener('click',()=>{ sfx.pickup(); loadLevel(i); });
+    g.appendChild(d);
+  });
+}
+function toggleSound(){ soundOn=!soundOn; saveJSON('karoshi2026_sound',soundOn); $('btnSound').textContent=soundOn?'🔊':'🔇'; }
+
+/* ---------- wiring ---------- */
+$('btnPlay').addEventListener('click',()=>loadLevel(Math.min(progress.unlocked, LEVELS.length-1)));
+$('btnChars').addEventListener('click',()=>showScreen('chars'));
+$('btnLevels').addEventListener('click',()=>showScreen('levels'));
+$('btnHow').addEventListener('click',()=>showScreen('how'));
+$('btnHowBack').addEventListener('click',()=>showScreen('menu'));
+$('btnCharsBack').addEventListener('click',()=>showScreen('menu'));
+$('btnPlayFromChars').addEventListener('click',()=>{ saveJSON('karoshi2026_char',custom); loadLevel(Math.min(progress.unlocked, LEVELS.length-1)); });
+$('btnLevelsBack').addEventListener('click',()=>showScreen('menu'));
+$('btnReset').addEventListener('click',()=>loadLevel(levelIndex));
+$('btnSound').addEventListener('click',toggleSound);
+$('btnHome').addEventListener('click',()=>{ $('overlay').classList.remove('show'); player=null; showScreen('menu'); });
+$('btnSound').textContent=soundOn?'🔊':'🔇';
+$('touch').addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+
+/* boot: draw a menu backdrop without a live level */
+grid=LEVELS[0].map(r=>r.split('')); player=null;
+showScreen('menu');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
