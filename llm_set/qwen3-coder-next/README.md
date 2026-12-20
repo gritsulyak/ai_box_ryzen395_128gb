@@ -1,105 +1,88 @@
 # Qwen3-Coder-Next — local llama.cpp/Vulkan
 
-Coding-agent model on this machine (AMD Strix Halo / Ryzen AI MAX+ 395, gfx1151,
-128 GB unified memory): **80B total / 3B active MoE** (Qwen3-Next architecture),
-a hybrid Gated-DeltaNet + gated-attention stack, 262144 native context, and
-**non-thinking output only** (no `<think>` blocks).
+Coding-agent model on AMD Strix Halo / Ryzen AI MAX+ 395 (gfx1151, 128 GB
+unified memory): **80B total / 3B active MoE** (`qwen3_next` architecture),
+hybrid Gated-DeltaNet + gated attention, 262144 native context, **non-thinking
+only** (no `<think>` blocks). Apache 2.0.
 
-This is the "alternative" 80B-A3B coder next to the Qwen4/Flash-Next stacks.
-The ~44 GB figure in the catalog is a 4-bit estimate; on disk the quants land
-between ~38 GB and ~50 GB (see below).
+Engine: upstream llama.cpp **b13004** Vulkan (`runtime/vulkan/`, shared with
+Qwen4); Gufo v0.41.0 has no `qwen3_next` extension yet.
 
-**Engine: upstream llama.cpp `b13004` Vulkan** (`runtime/vulkan/`, shared with
-the Qwen4 stack). Gufo v0.41.0 has no `qwen3_next` extension yet, so this stack
-does not use Gufo.
+## Model
 
----
+* Repo: `unsloth/Qwen3-Coder-Next-GGUF` (base `Qwen/Qwen3-Coder-Next`)
+* Architecture: 48 layers (12 × (3 × Gated DeltaNet → MoE → 1 × Gated
+  Attention → MoE)), hidden 2048, 512 experts / 10 routed + 1 shared, 3B
+  active, 256K context; no MTP/nextn, no vision projector
+* Sampling per card: temp 1.0, top-p 0.95, top-k 40
 
-## The model
-
-* Repo: `unsloth/Qwen3-Coder-Next-GGUF` (base: `Qwen/Qwen3-Coder-Next`, Apache 2.0)
-* Architecture: `qwen3_next`, 48 layers (12 × (3 × Gated DeltaNet → MoE →
-  1 × Gated Attention → MoE)), hidden 2048, 512 experts / 10 routed + 1 shared,
-  3B active parameters, 256K context.
-* No MTP/nextn head, no vision projector — a plain text coder.
-* Sampling per the model card: `temperature=1.0`, `top_p=0.95`, `top_k=40`.
-
-| Quant | Size on disk | Notes |
+| Quant | Size | Notes |
 |---|---:|---|
 | `UD-IQ4_XS` | 38.4 GB | smallest 4-bit |
-| `IQ4_XS` | 42.7 GB | closest to the ~44 GB estimate |
+| `IQ4_XS` | 42.7 GB | closest to ~44 GB estimate |
 | `Q4_0` | 45.3 GB | plain 4-bit |
 | **`UD-Q4_K_XL`** | **49.6 GB** | default; best 4-bit quality |
-| `UD-Q6_K_XL` | 76.2 GB | split into 3 files, not handled by the downloader |
+| `UD-Q6_K_XL` | 76.2 GB | 3 files, not handled by downloader |
 
-All quants in the downloader are single files at the repo root. The default
-`UD-Q4_K_XL` plus a 256K q8_0 KV cache fits the 120 GiB GTT pool.
+All downloader quants are single files at repo root. UD-Q4_K_XL + 256K q8_0 KV
+fits the 120 GiB GTT pool.
 
-## Layout
+## Layout / Setup
 
 ```
 qwen3-coder-next/
-├── runtime/vulkan/          llama.cpp bundle (upstream b13004)
-├── models/Qwen3-Coder-Next-GGUF/
-│   └── Qwen3-Coder-Next-UD-Q4_K_XL.gguf
-├── scripts/
-│   ├── download_model.sh    resumable parallel wget
-│   ├── run.sh               llama.cpp server, foreground (port 8085)
-│   ├── start.sh / stop.sh   background daemon + health wait
-│   ├── status.sh            health, model, process, GTT
-│   ├── test_api.sh          chat + tool-call smoke test
-│   └── decode_speed.sh      API decode t/s, server stays up
+├── runtime/vulkan/          llama.cpp b13004
+├── models/Qwen3-Coder-Next-GGUF/Qwen3-Coder-Next-UD-Q4_K_XL.gguf
+├── scripts/                 download/run/start/stop/status/test_api/decode_speed
 ├── logs/
-└── opencode.jsonc           OpenCode provider "qwen3coder-local"
+└── opencode.jsonc           provider "qwen3coder-local"
 ```
-
-## Setup
 
 ```bash
 cd llm_set/qwen3-coder-next
 ./scripts/download_model.sh              # ~49.6 GB, resumable
-./scripts/start.sh                       # detached, waits for /health
+./scripts/start.sh                       # detached, waits for /health on 8085
 ./scripts/test_api.sh
 ./scripts/decode_speed.sh
 ./scripts/stop.sh
 ```
 
-For the ~44 GB footprint: `QUANT=IQ4_XS ./scripts/download_model.sh` then
+Smaller ~44 GB profile: `QUANT=IQ4_XS ./scripts/download_model.sh` then
 `QUANT=IQ4_XS ./scripts/start.sh`.
 
-## Server flags (why)
+## Server flags
 
 | Flag | Reason |
 |---|---|
-| `-ngl 999 --n-cpu-moe 0` | all layers and experts on the iGPU |
-| `--load-mode mmap --no-host` | stream tensors from the GGUF |
-| `-fa on --no-repack --fit off` | flash attention; keep the requested context |
+| `-ngl 999 --n-cpu-moe 0` | all layers/experts on iGPU |
+| `--load-mode mmap --no-host` | stream tensors from GGUF |
+| `-fa on --no-repack --fit off` | flash attention; keep requested context |
 | `-ctk q8_0 -ctv q8_0` | 8-bit KV cache |
 | `-b 8192 -ub 2048` | large prefill batch |
-| `--parallel 1` | required for long-context correctness on this runtime |
-| `--jinja` | chat template and tool-call parsing from the GGUF |
-| `--cache-reuse 256` | reuse cached prefixes across agent turns (`CACHE_REUSE=0` disables) |
-| `--spec-type ngram-mod` | opt-in (`NGRAM=1`) prompt-lookup drafts for repetitive agentic edits |
+| `--parallel 1` | required for long-context correctness |
+| `--jinja` | chat template + tool-call parsing from GGUF |
+| `--cache-reuse 256` | prefix reuse across turns (`CACHE_REUSE=0` disables) |
+| `--spec-type ngram-mod` | opt-in (`NGRAM=1`) prompt-lookup drafts |
 
-Tunables in `run.sh`: `CTX`, `PORT`, `QUANT`, `BATCH`, `UBATCH`, `THREADS`,
-`THREADS_BATCH`, `NCMOE`, `ALIAS`, `NGRAM`, `NGRAM_NMAX`, `CACHE_REUSE`.
+Tunables: `CTX`, `PORT`, `QUANT`, `BATCH`, `UBATCH`, `THREADS`,
+`THREADS_BATCH`, `NCMOE`, `ALIAS`, `NGRAM`, `NGRAM_NMAX`, `CACHE_REUSE`. `.ctx`
+is managed by `op_ctx.py`; explicit `CTX=...` overrides one run.
 
-## OpenCode
+## OpenCode / Pi
 
-`opencode.jsonc` registers provider `qwen3coder-local`, model
-`qwen3-coder-next`, at `http://127.0.0.1:8085/v1`. The same block is merged
-into `~/.config/opencode/opencode.json`, so it is selectable from any folder:
+Provider `qwen3coder-local`, model `qwen3-coder-next` at
+`http://127.0.0.1:8085/v1`; `.ctx` is synced to OpenCode and Pi by `op_ctx.py`.
 
 ```bash
 opencode run -m qwen3coder-local/qwen3-coder-next "write a bash function that ..."
 ```
 
-`control.py` lists it as model 7 on port 8085. One server at a time: the GPU
-memory pool is shared with the other stacks.
+`control.py` lists it as model 7 on port 8085. One server at a time on the
+shared GPU pool.
 
 ## Benchmarks
 
-Measured on this host on 2026-12-11, one session, 262144 ctx, q8_0 KV.
+Measured 2026-12-11, one session, 262144 ctx, q8_0 KV:
 
 | Workload | Decode |
 |---|---:|
@@ -107,23 +90,17 @@ Measured on this host on 2026-12-11, one session, 262144 ctx, q8_0 KV.
 | prose (250 tok) | **51.49 t/s** |
 | agentic edit (112 tok, length-limited) | **51.35 t/s** |
 
-Warm-up reply (16-token prompt, 5 tok) decoded at 38.5 t/s, so expect ~50 t/s
-once the prompt cache is warm. At 262144 ctx the server sits at **52.3 GiB GPU
-memory** (57.6 GiB host RSS+GTT). `test_api.sh` passes plain chat and tool
-calling, and the OpenCode round-trip (`opencode run -m
-qwen3coder-local/qwen3-coder-next`) works.
-
-`NGRAM=1` is untested here; it is a no-op on novel text but may help repetitive
-agentic edits (same trade-off as the other stacks).
+Warm-up reply (16-token prompt, 5 tok) 38.5 t/s, so expect ~50 t/s warm. At
+262144 ctx server uses **52.3 GiB GPU memory** (57.6 GiB host RSS+GTT).
+`test_api.sh` and OpenCode round-trip pass. `NGRAM=1` is untested here; no-op on
+novel text, possibly useful for repetitive agentic edits.
 
 ## Troubleshooting
 
-* **`unknown model architecture: 'qwen3_next'`** — the runtime predates the
-  model. Use the upstream `b13004` bundle in `runtime/vulkan/` (the Qwen4 stack
-  keeps the old fork in `bin.v0.8.0-fork/` for reference).
-* **Looping / poor output** — update the GGUF and the runtime: Unsloth's
-  Feb 4 update and the matching llama.cpp fixes address Qwen looping.
-* **OOM / very slow first token** — lower `CTX` (`CTX=131072`) or `UBATCH`.
-* **Tool calls not emitted** — `--jinja` is required and the client must send a
-  `tools` array; `test_api.sh` verifies both.
-* **Port already used** — `PORT=8086 ./scripts/start.sh`.
+* **`unknown model architecture: 'qwen3_next'`** — runtime predates model; use
+  b13004 bundle in `runtime/vulkan/`.
+* **Looping / poor output** — update GGUF and runtime (Unsloth's Feb 4 update +
+  matching llama.cpp fixes address Qwen looping).
+* **OOM / slow first token** — lower `CTX` (e.g. 131072) or `UBATCH`.
+* **No tool calls** — keep `--jinja` and send a `tools` array.
+* **Port in use** — `PORT=8090 ./scripts/start.sh`.

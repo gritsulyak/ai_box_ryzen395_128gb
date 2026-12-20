@@ -14,7 +14,7 @@ Serve the folder from your computer and open it on your phone's browser
 (both on the same Wi-Fi):
 
 ```bash
-cd karoshi2026
+cd games_check/karoshi/qwen4b35a3
 python3 -m http.server 8080
 # then on the phone: http://<computer-ip>:8080
 ```

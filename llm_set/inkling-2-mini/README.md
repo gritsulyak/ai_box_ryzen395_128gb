@@ -1,201 +1,131 @@
-# Inkling-2-Mini — local Gufo/ROCm + Vulkan/llama.cpp
+# Inkling-2-Mini — Gufo/ROCm with Vulkan/llama.cpp fallback
 
-Thinking Machines Lab's **26.2B MoE "mini"** on this machine (AMD Strix Halo /
-Ryzen AI MAX+ 395, gfx1151, 128 GB unified memory). It is a **looped
-transformer**: 24 layers of weights, the middle 12 applied three times, so 48
-layer applications per token; 8 of 128 experts routed per layer. 3.4B active
-parameters, ~5.4B effective per token because of the loop. Hybrid local/global
-attention, natively multimodal (text + images), **1M-token native context**.
+Thinking Machines Lab's **26.2B MoE "mini"** on AMD Strix Halo / Ryzen AI
+MAX+ 395 (gfx1151, 128 GB unified memory): a **looped transformer** (24 weight
+layers, middle 12 applied three times = 48 layer applications/token; 8 of 128
+experts routed/layer; 3.4B active / ~5.4B effective). Hybrid local/global
+attention, text + images, **1M-token native context**. Apache 2.0.
 
-**Default engine: Gufo v0.40.0 (ROCm)**, whose built-in `inkling2` extension
-reads Unsloth's root (looped) GGUF directly and pins this model as
-`inkling-2-mini` (UD-Q4_K_XL + BF16 vision projector). The fallback is the
-bundled mainline llama.cpp `b13004` Vulkan runtime, which understands
-`inkling2_loop` but needs the `Mainline_Support` tensor layout instead.
+**Default engine:** Gufo v0.40.0 (ROCm) with built-in `inkling2` extension,
+reading Unsloth's looped GGUF directly, served as `inkling-2-mini` with
+UD-Q4_K_XL + DFlash2. Fallback: bundled mainline llama.cpp b13004 Vulkan
+(`inkling2_loop`, needs the `mainline/` layout). Port **8084**; provider
+`inkling-local`, model `inkling-2-mini`.
 
-Port **8084**. Provider `inkling-local`, model `inkling-2-mini`.
+## Model and files
 
----
+* Repos: `thinkingmachines/Inkling-2-Mini` (base), `unsloth/Inkling-2-Mini-GGUF`
+* Default quant: **UD-Q4_K_XL** 17.63 GB (98.0% top-1 agreement with
+  UD-Q8_K_XL, mean KLD 0.0107)
+* Vision projectors: `mmproj-BF16.gguf` (Gufo) / `mmproj-F16.gguf` (llama.cpp),
+  0.64 GB each
+* Gufo drafter: `Inkling-2-Mini-DFlash2-Q4_K_M.gguf` (0.30 GB, default);
+  `SPEC=off` disables. Fallback uses `dspark-Inkling-2-Mini-Q8_0.gguf`.
+* Sampling: `temperature=1.0`, no truncation (`top_p=1.0`, `top_k=0`,
+  `min_p=0.0`). Reasoning on by default (`none|minimal|low|medium|high|xhigh|max`);
+  thinking returns in `reasoning_content`. Minimum effort does not fully disable.
+* Context: served from `.ctx` (launcher fallback 262144);
+  `op_ctx set inkling 1M` for native 1M (`CTX=0` on Gufo means native).
 
-## The model
+> The model card warns about long reasoning loops. Keep `max_tokens` bounded;
+> `REASONING_BUDGET=8192` is a useful cap.
 
-* Repos: `thinkingmachines/Inkling-2-Mini` (base, Apache 2.0),
-  `unsloth/Inkling-2-Mini-GGUF` (quants)
-* Default quant: **UD-Q4_K_XL**, 17.63 GB (single file), 98.0 % top-1 agreement
-  with UD-Q8_K_XL at mean KLD 0.0107
-* Optional vision projector: `mmproj-BF16.gguf` (0.64 GB, Gufo) /
-  `mmproj-F16.gguf` (0.64 GB, llama.cpp)
-* Gufo drafter: `Inkling-2-Mini-DFlash2-Q4_K_M.gguf` (0.30 GB), enabled by
-  default; `SPEC=off` disables it. Mainline fallback uses the separate
-  `dspark-Inkling-2-Mini-Q8_0.gguf` drafter.
-* Sampling per the model card: `temperature=1.0`, **no truncation** —
-  `top_p=1.0`, `top_k=0` (off), `min_p=0.0`
-* Reasoning: on by default. The chat template accepts `reasoning_effort`
-  `none|minimal|low|medium|high|xhigh|max` (0.0–0.99) and emits thinking as
-  `reasoning_content`. Minimum effort does not fully disable reasoning.
-* Native context is 1048576; this setup serves **262144** by default
-  (`CTX` is tunable, `CTX=0` on Gufo means native).
-
-> The model card warns about long reasoning loops and repeated self-checks when
-> debugging, and recommends capping output tokens and agent turns. Keep
-> `max_tokens` bounded in agent clients; `REASONING_BUDGET=8192` is a useful cap.
-
-## Two layouts, two engines (2026-12-05)
-
-Unsloth ships the same tensors twice because the layouts are not interchangeable:
+Two layouts are not interchangeable:
 
 | Folder | Layout | Used by |
 |---|---|---|
-| `UD-Q4_K_XL/Inkling-2-Mini-UD-Q4_K_XL.gguf` | Unsloth looped | Gufo (default), Unsloth Studio/prebuilts |
-| `UD-Q4_K_XL/mainline/Inkling-2-Mini-UD-Q4_K_XL.gguf` | mainline `inkling2_loop` | `ENGINE=llama` (bundled b13004) |
+| `UD-Q4_K_XL/Inkling-2-Mini-UD-Q4_K_XL.gguf` | Unsloth looped | Gufo (default), Unsloth Studio |
+| `UD-Q4_K_XL/mainline/Inkling-2-Mini-UD-Q4_K_XL.gguf` | mainline `inkling2_loop` | `ENGINE=llama` (b13004) |
 
-Mainline requires build **b12611 or newer** (PR #32704) — the bundled `b13004`
-(from `qwen4-35b-a3b/runtime/vulkan`) qualifies. The `mmproj` is shared by both:
-BF16 for Gufo, F16 for llama.cpp.
-
-Gufo uses its dedicated Inkling DFlash2 drafter, downloaded from
-`gufo-org/Inkling-2-Mini-DFlash2-GGUF`; this is not the DSpark drafter in the
-Unsloth repo. The llama.cpp fallback uses the separate mainline DSpark file.
-Both preserve target output through target verification; benchmark acceptance
-and speed on this host before relying on a speedup.
-
-```bash
-./scripts/start.sh                   # Gufo + DFlash2 (default)
-SPEC=off ./scripts/start.sh           # Gufo without speculation
-SPEC=dspark ENGINE=llama ./scripts/start.sh
-```
-
-Local smoke benchmark (2026-12-16): Gufo DFlash2, UD-Q4_K_XL target,
-minimal reasoning, shallow prompts, one 64-token generation per workload:
-
-| Workload | Decode | Draft acceptance |
-|---|---:|---:|
-| Code | 97.6 t/s | 79.3% |
-| Prose | 81.5 t/s | 65.6% |
-| Agentic edit | 123.4 t/s | 89.5% |
-
-This confirms the drafter is active. The old ~30 t/s logs were at 70–84k context
-with no speculation, so they are not a controlled A/B against these shallow
-prompts; use `MAXTOK=64 RUNS=1 ./scripts/decode_speed.sh` for a quick local check.
-
----
+Mainline needs b12611+ (PR #32704); bundled b13004 qualifies. Gufo uses its
+dedicated DFlash2 drafter (`gufo-org/Inkling-2-Mini-DFlash2-GGUF`); the
+llama.cpp fallback uses the Unsloth/mainline DSpark drafter.
 
 ## Layout
 
 ```
 inkling-2-mini/
-├── runtime/vulkan/          mainline llama.cpp b13004 (gfx1151, Vulkan)
-├── models/Inkling-2-Mini-GGUF/
-│   ├── UD-Q4_K_XL/
-│   │   ├── Inkling-2-Mini-UD-Q4_K_XL.gguf          # Unsloth layout (Gufo)
-│   │   ├── mmproj-BF16.gguf                        # Gufo vision
-│   │   ├── mmproj-F16.gguf                         # llama.cpp vision
-│   │   ├── Inkling-2-Mini-DFlash2-Q4_K_M.gguf      # Gufo DFlash2 drafter
-│   │   └── mainline/
-│   │       ├── Inkling-2-Mini-UD-Q4_K_XL.gguf      # mainline layout (llama.cpp)
-│   │       └── dspark-Inkling-2-Mini-Q8_0.gguf     # DSpark drafter
+├── runtime/vulkan/          mainline llama.cpp b13004 (Vulkan)
+├── models/Inkling-2-Mini-GGUF/UD-Q4_K_XL/
+│   ├── Inkling-2-Mini-UD-Q4_K_XL.gguf              # Gufo looped layout
+│   ├── mmproj-BF16.gguf / mmproj-F16.gguf
+│   ├── Inkling-2-Mini-DFlash2-Q4_K_M.gguf          # Gufo drafter
+│   └── mainline/{Inkling-2-Mini-UD-Q4_K_XL.gguf,dspark-Inkling-2-Mini-Q8_0.gguf}
 ├── scripts/
-│   ├── download_model.sh    resumable parallel fetch; ONLY=all|gufo|llama|dflash2
-│   ├── run_gufo.sh          default Gufo server, foreground (port 8084)
-│   ├── run.sh               fallback llama.cpp server, foreground
-│   ├── start.sh / stop.sh   background daemon + health wait; ENGINE=gufo|llama
-│   ├── status.sh            health, model, container/process, memory, GPU
-│   ├── test_api.sh          chat + reasoning + tool-call smoke test
-│   ├── decode_speed.sh      API decode t/s + draft acceptance (server stays up)
-│   └── bench.sh             llama-bench prompt/decode at several depths
+│   ├── download_model.sh    ONLY=all|gufo|llama|dflash2
+│   ├── run_gufo.sh          default server (8084)
+│   ├── run.sh               fallback llama.cpp server
+│   ├── start.sh / stop.sh   ENGINE=gufo|llama
+│   ├── status.sh / test_api.sh / decode_speed.sh / bench.sh
 ├── logs/
-└── opencode.jsonc           OpenCode provider "inkling-local"
+└── opencode.jsonc           provider "inkling-local"
 ```
 
 ## Setup
 
 ```bash
 cd llm_set/inkling-2-mini
-./scripts/download_model.sh      # both layouts + projectors + Gufo DFlash2 + llama DSpark
+./scripts/download_model.sh               # both layouts + projectors + drafters
 ONLY=dflash2 ./scripts/download_model.sh  # just Gufo DFlash2 (~300 MB)
-./scripts/start.sh               # Gufo background, waits for /health
+./scripts/start.sh                        # Gufo, waits for /health
 ./scripts/test_api.sh
 ./scripts/decode_speed.sh
-# Fallback engine, same port:
-./scripts/stop.sh && ENGINE=llama ./scripts/start.sh
-# Back to default:
-./scripts/stop.sh && ./scripts/start.sh
+./scripts/stop.sh && ENGINE=llama ./scripts/start.sh   # fallback
+./scripts/stop.sh && ./scripts/start.sh                 # back to Gufo
 ```
 
-## Flags (why)
+Quick 2026-12-16 smoke test (Gufo DFlash2, minimal reasoning, 64-token
+generations): code **97.6 t/s** / 79.3% acceptance; prose **81.5 t/s** / 65.6%;
+agentic edit **123.4 t/s** / 89.5%. Old ~30 t/s logs were at 70–84k context with
+no speculation, not a controlled A/B.
 
-### Default Gufo configuration
+## Flags
 
-| Setting | Reason |
-|---|---|
-| `--model /models/UD-Q4_K_XL/Inkling-2-Mini-UD-Q4_K_XL.gguf` | Unsloth looped layout, read directly |
-| `--speculative dflash2` | Gufo's Inkling-specific DFlash2 drafter (default) |
-| `--context 262144` | 262k served from the 1M native window |
-| `--preserve-thinking on` | keep prior reasoning across agent turns |
-| `--temperature 1.0 --top-p 1.0 --top-k 0 --min-p 0.0` | model card: sample, do not truncate |
-| `--reasoning-effort high` | template default is 0.9; lower for shorter turns |
-| read-only `/models` mount | Gufo never converts or rewrites the GGUF |
+Gufo defaults: Unsloth looped model read directly, `--speculative dflash2`,
+`--context <ctx>`, `--preserve-thinking on`, model-card sampling,
+`--reasoning-effort high` (template default 0.9; lower for shorter turns),
+read-only `/models` mount.
 
-Tunables in `run_gufo.sh`: `IMAGE`, `CTX`, `SESSIONS`, `PORT`, `QUANT`, `ALIAS`,
+`run_gufo.sh` tunables: `IMAGE`, `CTX`, `SESSIONS`, `PORT`, `QUANT`, `ALIAS`,
 `SPEC`, `REASONING_EFFORT`, `REASONING_BUDGET`, `PRESERVE_THINKING`,
 `CACHE_RAM_BYTES`, `CACHE_DISK`, `CACHE_DISK_BYTES`, `VISION=1`,
-`CONTAINER_NAME`. The container passes only the GPU devices, not the NPU.
+`CONTAINER_NAME`. Container gets GPU devices only (no NPU).
 
-### Fallback llama.cpp flags
+Fallback llama.cpp flags: `-ngl 999 --no-mmap`, `-fa on --no-repack --fit off`,
+`-ctk q8_0 -ctv q8_0`, `-b 4096 -ub 2048`, `--parallel 1`, `--jinja`, model-card
+sampling, DSpark (`--spec-type draft-dspark --spec-draft-n-max 5`,
+`ENGINE=llama SPEC=dspark`). Tunables: `CTX`, `PORT`, `QUANT`, `BATCH`,
+`UBATCH`, `THREADS`, `THREADS_BATCH`, `NGL`, `ALIAS`, `KV_TYPE`, `VISION=1`,
+`SPEC`, `SPEC_NMAX`, `NGLD`, `REASONING_FORMAT`. Fallback keeps q8_0 KV at all
+depths; set `KV_TYPE=q4_0` explicitly if needed.
 
-| Flag | Reason |
-|---|---|
-| `-ngl 999 --no-mmap` | all layers on the iGPU, weights resident in RAM |
-| `-fa on --no-repack --fit off` | flash attention; no runtime repack; keep the requested context |
-| `-ctk q8_0 -ctv q8_0` | 8-bit KV cache |
-| `-b 4096 -ub 2048` | large prefill batch on a 128 GB box |
-| `--parallel 1` | this runtime wants one long-context slot |
-| `--jinja` | Inkling chat template + tool calls + thinking parser |
-| `--temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0` | model card sampling |
-| `--spec-type draft-dspark --spec-draft-n-max 5` | Mainline llama.cpp DSpark drafter (`ENGINE=llama SPEC=dspark`) |
+Other quants: `QUANT=UD-Q8_K_XL` (22.87 GB/layout, best quality) or
+`QUANT=UD-Q4_K_M` (16.61 GB, nearly same KLD); pass the same variable to
+`download_model.sh` and `start.sh`.
 
-Fallback tunables: `CTX`, `PORT`, `QUANT`, `BATCH`, `UBATCH`, `THREADS`,
-`THREADS_BATCH`, `NGL`, `ALIAS`, `KV_TYPE`, `VISION=1`, `SPEC`, `SPEC_NMAX`, `NGLD`,
-`REASONING_FORMAT`.
+## OpenCode / Pi
 
-The fallback launcher defaults to q8_0 KV at every depth; no KV-type
-measurement exists for this stack, so it does not auto-downgrade. Set
-`KV_TYPE=q4_0` explicitly if cache size/bandwidth matters more than quality.
-
-### Other quants
-
-`QUANT=UD-Q8_K_XL ./scripts/download_model.sh` fetches the 22.87 GB set per
-layout (best quality); `QUANT=UD-Q4_K_M` is 16.61 GB at nearly the same KLD.
-Then start with the same variable: `QUANT=UD-Q4_K_M ./scripts/start.sh`.
-
-## OpenCode
-
-`opencode.jsonc` registers provider `inkling-local`, model `inkling-2-mini`, at
-`http://127.0.0.1:8084/v1`.
+Provider `inkling-local`, model `inkling-2-mini` at
+`http://127.0.0.1:8084/v1`; `.ctx` is synced to OpenCode and Pi by `op_ctx.py`.
 
 ```bash
-cd llm_set/inkling-2-mini
-opencode
 opencode run -m inkling-local/inkling-2-mini "write a bash function that ..."
 ```
 
-Merge the `providers` block into `~/.config/opencode/opencode.json` to use it
-from any directory. One server at a time: the GPU memory pool is shared with
-Ornith / Flash-Next / Qwen27 / Qwen4 / Halogen.
+One server at a time on the shared GPU pool with Ornith/Flash-Next/Qwen27/Qwen4/
+Halogen.
 
 ## Troubleshooting
 
-* **`unknown model architecture: 'inkling2_loop'`** — you pointed `ENGINE=llama`
-  at the root Unsloth file, or the runtime is older than b12611. Use
-  `mainline/Inkling-2-Mini-UD-Q4_K_XL.gguf` with the bundled `b13004`.
-* **`tensor 'markov_w1.weight' has wrong shape`** — the drafter is the old
-  Unsloth format; use `Mainline_Support/dspark-...-Q8_0.gguf_file`
-  (`scripts/download_model.sh` already fetches and renames it).
+* **`unknown model architecture: 'inkling2_loop'`** — `ENGINE=llama` pointed at
+  the root Unsloth file or runtime is older than b12611; use `mainline/...` and
+  the bundled b13004.
+* **`tensor 'markov_w1.weight' has wrong shape`** — old Unsloth drafter; use
+  `Mainline_Support/dspark-...-Q8_0.gguf_file` (downloader renames it).
 * **Reasoning loops / endless self-checks** — cap `REASONING_BUDGET` and
-  `max_tokens`; the card flags this explicitly.
-* **Slow first token** — `UD-Q4_K_XL` is a single 17.6 GB file; `--no-mmap`
-  loads it once, so the first start is slower than later turns. Lower `CTX` or
-  `UBATCH=1024` if RAM is tight.
-* **Port already used** — `PORT=8085 ./scripts/start.sh`.
+  `max_tokens`.
+* **Slow first token** — `UD-Q4_K_XL` is one 17.6 GB file loaded with
+  `--no-mmap`; lower `CTX` or `UBATCH=1024` if RAM is tight.
+* **Port in use** — `PORT=8090 ./scripts/start.sh`.
 * **Gufo container line** — `podman logs -f gufo-inkling`; fallback log is
   `logs/llama-server.log`.
