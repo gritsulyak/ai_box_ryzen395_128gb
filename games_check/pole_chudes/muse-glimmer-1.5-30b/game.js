@@ -61,7 +61,29 @@ const sfx = {
 function showScreen(id) {
   ['setupScreen', 'gameScreen', 'prizesScreen', 'superScreen', 'overScreen']
     .forEach(x => $('#' + x).classList.toggle('hidden', x !== id));
+  document.body.classList.toggle('in-game', id === 'gameScreen');
   window.scrollTo({ top: 0 });
+}
+
+/* Pixel portraits (12×12 sprites from data.js) drawn to a canvas. */
+function drawPixel(canvas, sprite) {
+  if (!canvas || !sprite) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  sprite.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    const color = sprite.palette[ch];
+    if (!color) return;
+    ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1);
+  }));
+}
+function renderCast() {
+  const el = $('#castPreview'); if (!el) return;
+  el.innerHTML = BOTS.map(b => `
+    <div class="cast-card" style="--bot-color:${b.color}">
+      <canvas class="sprite" width="12" height="12" data-sprite="${b.id}"></canvas>
+      <span>${b[S.lang].name}</span>
+    </div>`).join('');
+  $$('#castPreview canvas.sprite').forEach(c => drawPixel(c, SPRITES[c.dataset.sprite]));
 }
 function hostSay(text) { const el = $('#hostSpeech'); if (el) el.textContent = text; }
 function toast(msg) {
@@ -96,7 +118,7 @@ function applyLang() {
   $('#langBtn').textContent = S.lang === 'ru' ? '🇷🇺 RU | 🇬🇧 EN' : '🇬🇧 EN | 🇷🇺 RU';
   $('#soundBtn').textContent = S.sound ? '🔊' : '🔇';
   $('#playerNameInput').value = S.playerName;
-  renderThemes(); renderStats();
+  renderThemes(); renderStats(); renderCast();
   if (S.phase === 'playing') renderAll();
 }
 
@@ -106,11 +128,16 @@ function renderStats() {
   $('#statBest').textContent = `⭐ ${S.stats.best}`;
 }
 function renderThemes() {
-  $('#themeGrid').innerHTML = THEMES.map(t => `
+  $('#themeGrid').innerHTML = THEMES.map(t => {
+    const sub = t.dictionary
+      ? `${(S.lang === 'ru' ? DICT_RU.length : DICT_EN.length).toLocaleString(S.lang === 'ru' ? 'ru-RU' : 'en-US')} ${fmt('dictWords')}`
+      : `${t[S.lang].words.length} ${fmt('themeWords')}`;
+    return `
     <button class="theme-card ${t.id === S.themeId ? 'sel' : ''}" data-theme="${t.id}">
       <span class="t-icon">${t.icon}</span>${t[S.lang].name}
-      <small>${t[S.lang].words.length} ${fmt('themeWords')}</small>
-    </button>`).join('');
+      <small>${sub}</small>
+    </button>`;
+  }).join('');
   $$('#themeGrid .theme-card').forEach(b => b.addEventListener('click', () => {
     S.themeId = b.dataset.theme; beep(600, .08); renderThemes();
   }));
@@ -172,6 +199,14 @@ function spinWheel(duration = 3600) {
 
 /* ---------- round setup ---------- */
 function pickWord() {
+  const theme = THEMES.find(t => t.id === S.themeId);
+  if (theme.dictionary) {
+    /* 25 000-word downloaded dictionary (6–11 letters, no trivial short
+       words): no definitions exist, so the clue gives length + first letter,
+       which is pre-revealed on the board. */
+    const w = pick(S.lang === 'ru' ? DICT_RU : DICT_EN);
+    return { w, h: fmt('dictHint', { len: w.length, first: w[0] }), revealFirst: true };
+  }
   const pool = themeNow().words.filter(w => !S.seenWords.includes(w.w));
   const entry = pick(pool.length ? pool : themeNow().words);
   S.seenWords.push(entry.w);
@@ -197,6 +232,7 @@ function startRound(n, isFinal) {
   S.players = [makePlayer('you'), ...botIds.map(id => makePlayer(id, botById(id)))];
   const entry = pickWord(); S.answer = entry.w; S.entry = entry;
   S.revealed = [...S.answer].map(ch => ch === ' ' || ch === '-' ? true : false);
+  if (entry.revealFirst) S.revealed[0] = true;
   S.current = 0; S.awaiting = null; S.busy = false;
   $('#spinBtn').disabled = false; $('#guessWordBtn').disabled = false;
   $('#pickArea').classList.add('hidden'); $('#sectorResult').textContent = '—';
@@ -249,12 +285,15 @@ function renderUsed() {
 function renderPlayers() {
   $('#players').innerHTML = S.players.map((p, i) => `
     <div class="player-card ${i === S.current && !p.out ? 'active' : ''} ${p.out ? 'out' : ''}">
-      <span class="p-emoji">${p.emoji}</span>
+      ${p.isBot
+        ? `<canvas class="sprite p-sprite" width="12" height="12" data-sprite="${p.id}" aria-hidden="true"></canvas>`
+        : `<span class="p-emoji">${p.emoji}</span>`}
       <span class="p-info"><span class="p-name">${p.name}</span><br>
       <span class="p-status">${p.out ? (p.gift ? `🎁 ${p.gift}` : (S.lang === 'ru' ? 'выбыл из тура' : 'out of the round'))
         : (i === S.current ? (S.lang === 'ru' ? 'ходит сейчас' : 'playing now') : (S.lang === 'ru' ? 'ждёт' : 'waiting'))}</span></span>
       <span class="p-score">${p.score}</span>
     </div>`).join('');
+  $$('#players canvas.sprite').forEach(c => drawPixel(c, SPRITES[c.dataset.sprite]));
 }
 function setSector(text) { $('#sectorResult').textContent = text; }
 
@@ -563,6 +602,7 @@ $('#superBtn').addEventListener('click', () => {
 function startSuperWord() {
   const entry = pickWord(); S.superAnswer = entry.w; S.superEntry = entry;
   S.superRevealed = [...S.superAnswer].map(ch => ch === ' ' || ch === '-' ? true : false);
+  if (entry.revealFirst) S.superRevealed[0] = true;
   S.superPicks = 4; S.superUsed = new Set(); S.phase = 'superPlay';
   $('#superTheme').textContent = fmt('themeIs', { theme: themeNow().name });
   $('#superHint').textContent = fmt('hintIs', { hint: entry.h });

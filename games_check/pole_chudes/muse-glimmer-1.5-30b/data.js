@@ -20,8 +20,8 @@ const I18N = {
   modeFullDesc: { ru: '3 тура + финал + супер-игра', en: '3 rounds + final + super game' },
   yourName:   { ru: '👤 Ваше имя', en: '👤 Your name' },
   opponents:  { ru: '🎭 Соперники', en: '🎭 Opponents' },
-  opponentsDesc: { ru: 'Винни-Пух, Карлсон, Маша, Леопольд, Незнайка и Чебурашка — каждый со своим характером.',
-                   en: 'Winnie the Pooh, Karlsson, Masha, Leopold, Nesnaika and Cheburashka — each with their own character.' },
+  opponentsDesc: { ru: 'Винни-Пыж, Карлсен, Мажа, Леопольт, Незнайко и Чуберашка — каждый со своим характером. Пиксель-герои по мотивам мультфильмов, с изменёнными именами.',
+                   en: 'Winnie the Puh, Karlson, Mashia, Leopolt, Nesnaiko and Chuburoshka — each with their own character. Pixel heroes inspired by cartoons, with altered names.' },
   startBtn:   { ru: '▶ В студию!', en: '▶ To the studio!' },
   spin:       { ru: 'Крутить барабан', en: 'Spin the wheel' },
   guessWord:  { ru: 'Назвать слово', en: 'Guess the word' },
@@ -105,6 +105,9 @@ const I18N = {
   bestScore:  { ru: 'Лучший счёт', en: 'Best score' },
   points:     { ru: 'очков', en: 'pts' },
   themeWords: { ru: 'слов в теме', en: 'words in theme' },
+  dictWords:  { ru: 'слов в словаре', en: 'words in dictionary' },
+  dictHint:   { ru: 'Слово из словаря на {len} букв. Первая буква уже открыта — ищите дальше!',
+                en: 'A word from the dictionary, {len} letters long. The first letter is already open — dig deeper!' },
   hostSpin:   { ru: 'Крутите барабан!', en: 'Spin the wheel!' },
   hostLetter: { ru: 'Назовите букву — и откроем её в слове!', en: 'Name a letter — and we\'ll open it!' },
   hostHit:    { ru: 'Есть такая буква! Продолжайте!', en: 'There is such a letter! Keep going!' },
@@ -167,22 +170,25 @@ const WHEEL_SECTORS = [
 ];
 
 const THEMES = [
+  { id: 'dictionary', icon: '📚', dictionary: true,
+    ru: { name: 'Большой словарь', words: [] },
+    en: { name: 'Big Dictionary', words: [] } },
   { id: 'cartoons', icon: '🎬',
     ru: { name: 'Мультфильмы', words: [
-      { w: 'ВИННИ-ПУХ', h: 'Медвежонок, который обожал мёд' },
-      { w: 'ЧЕБУРАШКА', h: 'Странный зверь с большими ушами и другом Геной' },
-      { w: 'КАРЛСОН', h: 'Толстячок с пропеллером на спине' },
-      { w: 'ЛЕОПОЛЬД', h: 'Добрый кот, который дружит с мышкой Норрисом' },
-      { w: 'НЕЗНАЙКА', h: 'Малыш из Цветочного города, который всё спрашивал' },
-      { w: 'БУРАТИНО', h: 'Мальчик из полена, чья голова отваливалась от лжи' },
+      { w: 'ВИННИ-ПЫЖ', h: 'Медвежонок, который обожал мёд' },
+      { w: 'ЧУБЕРАШКА', h: 'Странный зверь с большими ушами и другом Геной' },
+      { w: 'КАРЛСЕН', h: 'Толстячок с пропеллером на спине' },
+      { w: 'ЛЕОПОЛЬТ', h: 'Добрый кот, который дружит с мышкой Норрисом' },
+      { w: 'НЕЗНАЙКО', h: 'Малыш из Цветочного города, который всё спрашивал' },
+      { w: 'БУРАТИНА', h: 'Мальчик из полена, чья голова отваливалась от лжи' },
     ]},
     en: { name: 'Cartoons', words: [
-      { w: 'POOH', h: 'A bear who loved honey' },
-      { w: 'PINOCCHIO', h: 'A puppet who grew a nose when lying' },
-      { w: 'PUSSINBOOTS', h: 'A cat who helped a miller\'s son' },
-      { w: 'SHREK', h: 'A green ogre who lived in a swamp' },
-      { w: 'MOANA', h: 'A sailor girl who sailed the ocean' },
-      { w: 'SIMBA', h: 'A lion cub who became king' },
+      { w: 'PUH', h: 'A bear who loved honey' },
+      { w: 'PINOCCHIA', h: 'A puppet who grew a nose when lying' },
+      { w: 'PUSSINBOOT', h: 'A cat who helped a miller\'s son' },
+      { w: 'SHRECK', h: 'A green ogre who lived in a swamp' },
+      { w: 'MOONA', h: 'A sailor girl who sailed the ocean' },
+      { w: 'SIMBO', h: 'A lion cub who became king' },
     ]}},
   { id: 'animals', icon: '🦁',
     ru: { name: 'Животные', words: [
@@ -305,33 +311,54 @@ const THEMES = [
     ]}},
 ];
 
-/* Cartoon opponents — fixed cast, distinct skill / personality. */
+/* Cartoon opponents — fixed cast, distinct skill / personality.
+   Names altered by 1–2 letters vs the original characters (e.g. Винни-Пух →
+   Винни-Пыж, Karlsson → Karlson) to avoid copying trademarked names.
+   Pixel portraits below are original 12×12 drawings inspired by the
+   characters (bear, long-snouted creature, girl with bow, propeller man,
+   boy in a cap, orange cat) — not reproductions of the original art. */
 const BOTS = [
   { id: 'pooh', emoji: '🐻', color: '#f4a261',
-    ru: { name: 'Винни-Пух', intro: 'Привет! Я Винни! А у нас будет мёду? 🍯', hit: 'Ура! Есть! Как мёду сладко!', miss: 'Ой… мёда не было. Попробую ещё!' },
-    en: { name: 'Winnie the Pooh', intro: 'Hello! I\'m Pooh! Will there be honey? 🍯', hit: 'Hooray! There it is! Sweet as honey!', miss: 'Oh… no honey there. I\'ll try again!' },
+    ru: { name: 'Винни-Пыж', intro: 'Привет! Я Винни! А у нас будет мёду? 🍯', hit: 'Ура! Есть! Как мёду сладко!', miss: 'Ой… мёда не было. Попробую ещё!' },
+    en: { name: 'Winnie the Puh', intro: 'Hello! I\'m Puh! Will there be honey? 🍯', hit: 'Hooray! There it is! Sweet as honey!', miss: 'Oh… no honey there. I\'ll try again!' },
     skill: 0.35, vowelBias: true, prizeLust: 0.5, wordGuessAt: 0.75 },
   { id: 'cheburashka', emoji: '🐹', color: '#9b5de5',
-    ru: { name: 'Чебурашка', intro: 'Привет! Я Чебурашка! Кто меня обидел? Никто? Отлично!', hit: 'Есть! Я такой умный!', miss: 'Хм… не обижайся, буква не подошла.' },
-    en: { name: 'Cheburashka', intro: 'Hi! I\'m Cheburashka! Who offended me? Nobody? Great!', hit: 'Found it! I\'m so clever!', miss: 'Hmm… don\'t mind, the letter didn\'t fit.' },
+    ru: { name: 'Чуберашка', intro: 'Привет! Я Чуберашка! Кто меня обидел? Никто? Отлично!', hit: 'Есть! Я такой умный!', miss: 'Хм… не обижайся, буква не подошла.' },
+    en: { name: 'Chuburoshka', intro: 'Hi! I\'m Chuburoshka! Who offended me? Nobody? Great!', hit: 'Found it! I\'m so clever!', miss: 'Hmm… don\'t mind, the letter didn\'t fit.' },
     skill: 0.45, vowelBias: false, prizeLust: 0.4, wordGuessAt: 0.7 },
   { id: 'masha', emoji: '👧', color: '#ef476f',
-    ru: { name: 'Маша', intro: 'Привет! Я Маша! Миша, смотри, я тоже играть умею!', hit: 'Есть! Видала? Я молодец!', miss: 'Ну, Миша, всё равно я выиграю!' },
-    en: { name: 'Masha', intro: 'Hi! I\'m Masha! Bear, look — I can play too!', hit: 'Found it! See? I\'m great!', miss: 'Well, Bear, I\'ll win anyway!' },
+    ru: { name: 'Мажа', intro: 'Привет! Я Мажа! Миша, смотри, я тоже играть умею!', hit: 'Есть! Видала? Я молодец!', miss: 'Ну, Миша, всё равно я выиграю!' },
+    en: { name: 'Mashia', intro: 'Hi! I\'m Mashia! Bear, look — I can play too!', hit: 'Found it! See? I\'m great!', miss: 'Well, Bear, I\'ll win anyway!' },
     skill: 0.55, vowelBias: false, prizeLust: 0.3, wordGuessAt: 0.65 },
   { id: 'karlsson', emoji: '🛫', color: '#06d6a0',
-    ru: { name: 'Карлсон', intro: 'Эй! Я Карлсон, который живёт на крыше! Пропеллером махну — и готово!', hit: 'Ха! Конечно, это я нашёл!', miss: 'Фу! Промах. Но крыша ещё выше!' },
-    en: { name: 'Karlsson', intro: 'Hey! I\'m Karlsson, who lives on the roof! One spin of the propeller — done!', hit: 'Ha! Of course I found it!', miss: 'Pfft! A miss. But the roof is still higher!' },
+    ru: { name: 'Карлсен', intro: 'Эй! Я Карлсен, который живёт на крыше! Пропеллером махну — и готово!', hit: 'Ха! Конечно, это я нашёл!', miss: 'Фу! Промах. Но крыша ещё выше!' },
+    en: { name: 'Karlson', intro: 'Hey! I\'m Karlson, who lives on the roof! One spin of the propeller — done!', hit: 'Ha! Of course I found it!', miss: 'Pfft! A miss. But the roof is still higher!' },
     skill: 0.65, vowelBias: false, prizeLust: 0.25, wordGuessAt: 0.6 },
   { id: 'nesnaika', emoji: '👦', color: '#ffd166',
-    ru: { name: 'Незнайка', intro: 'Здравствуйте! Меня зовут Незнайка, а почему — не знаю!', hit: 'Есть! А почему — не знаю!', miss: 'Не нашёл… а почему — не знаю!' },
-    en: { name: 'Nesnaika', intro: 'Hello! My name is Nesnaika, and I don\'t know why!', hit: 'Found it! And I don\'t know why!', miss: 'Didn\'t find it… and I don\'t know why!' },
+    ru: { name: 'Незнайко', intro: 'Здравствуйте! Меня зовут Незнайко, а почему — не знаю!', hit: 'Есть! А почему — не знаю!', miss: 'Не нашёл… а почему — не знаю!' },
+    en: { name: 'Nesnaiko', intro: 'Hello! My name is Nesnaiko, and I don\'t know why!', hit: 'Found it! And I don\'t know why!', miss: 'Didn\'t find it… and I don\'t know why!' },
     skill: 0.7, vowelBias: true, prizeLust: 0.2, wordGuessAt: 0.55 },
   { id: 'leopold', emoji: '🐱', color: '#118ab2',
-    ru: { name: 'Леопольд', intro: 'Здравствуйте! Кот Леопольд. Давайте жить дружно — и выигрывать красиво.', hit: 'Есть. Спокойно и точно.', miss: 'Не вышло. Не расстраиваемся, господа!' },
-    en: { name: 'Leopold', intro: 'Hello! Cat Leopold. Let\'s live in friendship — and win beautifully.', hit: 'Found it. Calmly and precisely.', miss: 'Didn\'t work out. No worries, gentlemen!' },
+    ru: { name: 'Леопольт', intro: 'Здравствуйте! Кот Леопольт. Давайте жить дружно — и выигрывать красиво.', hit: 'Есть. Спокойно и точно.', miss: 'Не вышло. Не расстраиваемся, господа!' },
+    en: { name: 'Leopolt', intro: 'Hello! Cat Leopolt. Let\'s live in friendship — and win beautifully.', hit: 'Found it. Calmly and precisely.', miss: 'Didn\'t work out. No worries, gentlemen!' },
     skill: 0.8, vowelBias: false, prizeLust: 0.15, wordGuessAt: 0.5 },
 ];
+
+/* 12×12 pixel portraits: '.' = transparent, other chars = palette keys. */
+const SPRITES = {
+  pooh: { palette: { K: '#3b2a1a', B: '#c98a4b', W: '#f5e0b8', N: '#3b2a1a', E: '#1a1a1a', R: '#e63946' },
+    rows: ['..KK....KK..', '.KBBK..KBBK.', '.KBBBBBBBBK.', 'KBBBBBBBBBBK', 'KBBEEBBEEBBK', 'KBBBBBBBBBBK', '.KBBWWWWBBK.', '.KBBWNNWBBK.', '..KWWWWWWK..', '...KRRRRK...', '..KRRRRRRK..', '..KKKKKKKK..'] },
+  cheburashka: { palette: { D: '#4a3520', T: '#d9b380', K: '#1a1a1a', S: '#f3e6c8', E: '#1a1a1a' },
+    rows: ['.DD......DD.', '.DTDD..DDTD.', '.DTTD..DTTD.', '.KTTTTTTTTK.', 'KTTTEETTTTK.', 'KTTTTTTTTTTK', '.KTTSSSSTTK.', '.KTTSKSSKTTK', '..KSSSSSSSK.', '...KSSSSK...', '..KTTTTK....', '..KKKKKKKK..'] },
+  masha: { palette: { R: '#ef476f', H: '#f2c14e', F: '#f7c8a0', E: '#1a1a1a', P: '#f49c9c', K: '#333333' },
+    rows: ['....RRRR....', '...RR..RR...', '.HHHHHHHHHH.', 'HHFFFFFFFFHH', 'HHFEFFFFEFHH', 'HHFFPFFFFPFH', 'HHFFFFFFFFHH', '.KFFFFFFFFK.', '..KRRRRRRK..', '.KRRRRRRRRK.', '.KRRRRRRRRK.', '..KKKKKKKK..'] },
+  karlsson: { palette: { P: '#ff8c42', C: '#222222', F: '#f7c8a0', M: '#6b4423', E: '#1a1a1a', K: '#333333', S: '#457b9d' },
+    rows: ['..PPPPPPPP..', '.CCCCCCCCCC.', 'CCCCCCCCCCCC', 'KFFFFFFFFFFK', 'KFEFFFEFFFK.', 'KFFFFFFFFFFK', 'KFMMMMMMMMFK', '.KFFFFFFFFFF', '..KSSSSSSK..', '.KSSSSSSSSK.', '.KSSSSSSSSK.', '..KKKKKKKK..'] },
+  nesnaika: { palette: { R: '#e63946', F: '#f7c8a0', E: '#1a1a1a', D: '#c96f2e', K: '#333333', S: '#ffd166' },
+    rows: ['..RRRRRRRR..', '.RRRRRRRRRR.', 'RRRRRRRRRRRR', 'KFFFFFFFFFFK', 'KFEFFFEFFFK.', 'KFDFDFDFDFK.', 'KFFFFFFFFFFK', '.KFFFFFFFFK.', '..KSSSSSSK..', '.KSSSSSSSSK.', '.KSSSSSSSSK.', '..KKKKKKKK..'] },
+  leopold: { palette: { O: '#f4a261', E: '#1a1a1a', W: '#fff8e7', N: '#1a1a1a', G: '#2a9d8f', K: '#333333' },
+    rows: ['OO........OO', 'OOO......OOO', '.OOOOOOOOOO.', 'KOOOOOOOOOOK', 'KOEEOOOEEOOK', 'KOOOOOOOOOOK', '.KOOOWWWOOOK', '.KOOOWNNWOOO', '..KWWWWWWK..', '...KGGGGK...', '..KGGGGGGK..', '..KKKKKKKK..'] },
+};
 
 const ROUND_ROSTERS = [
   ['pooh', 'cheburashka'],

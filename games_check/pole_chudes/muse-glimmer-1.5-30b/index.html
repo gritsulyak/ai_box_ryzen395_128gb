@@ -96,6 +96,7 @@
         <input id="playerNameInput" class="text-input" value="Вы" maxlength="18">
         <h2 data-i18n="opponents">🎭 Соперники</h2>
         <p class="muted" data-i18n="opponentsDesc">Винни-Пух, Карлсон, Маша, Леопольд, Незнайка и Чебурашка — каждый со своим характером.</p>
+        <div id="castPreview" class="cast-preview"></div>
       </div>
     </div>
     <button id="startBtn" class="big-btn" data-i18n="startBtn">▶ В студию!</button>
@@ -110,34 +111,6 @@
     </div>
 
     <div class="stage">
-      <div class="wheel-col">
-        <div class="wheel-wrap">
-          <canvas id="wheelCanvas" width="360" height="360"></canvas>
-          <div class="pointer">▼</div>
-          <div class="wheel-hub" id="wheelHub">⭐</div>
-        </div>
-        <div id="sectorResult" class="sector-result" aria-live="polite">—</div>
-        <div class="actions">
-          <button id="spinBtn" class="big-btn spin">🎡 <span data-i18n="spin">Крутить барабан</span></button>
-          <button id="guessWordBtn" class="alt-btn">💡 <span data-i18n="guessWord">Назвать слово</span></button>
-        </div>
-        <div id="pickArea" class="pick-area hidden"></div>
-      </div>
-
-      <div class="board-col">
-        <div class="host-mini">
-          <div class="host-mini-face">🧔</div>
-          <div class="speech mini" id="hostSpeech" aria-live="polite">…</div>
-        </div>
-        <div class="clue-box">
-          <div class="clue-theme" id="clueTheme"></div>
-          <div class="clue-hint" id="clueHint"></div>
-        </div>
-        <div id="board" class="board" aria-live="polite"></div>
-        <div id="keyboard" class="keyboard"></div>
-        <div id="usedLetters" class="used-letters"></div>
-      </div>
-
       <div class="players-col">
         <div id="players" class="players"></div>
         <div class="legend">
@@ -146,6 +119,39 @@
           <div>❌ <span data-i18n="legendMiss">Промах — ход переходит</span></div>
           <div>💀 <span data-i18n="legendBankrupt">Банкрот — счёт обнулён</span></div>
         </div>
+      </div>
+
+      <div class="mid-row">
+        <div class="wheel-col">
+          <div class="wheel-wrap">
+            <canvas id="wheelCanvas" width="360" height="360"></canvas>
+            <div class="pointer">▼</div>
+            <div class="wheel-hub" id="wheelHub">⭐</div>
+          </div>
+          <div id="sectorResult" class="sector-result" aria-live="polite">—</div>
+          <div class="actions">
+            <button id="spinBtn" class="big-btn spin">🎡 <span data-i18n="spin">Крутить барабан</span></button>
+            <button id="guessWordBtn" class="alt-btn">💡 <span data-i18n="guessWord">Назвать слово</span></button>
+          </div>
+          <div id="pickArea" class="pick-area hidden"></div>
+        </div>
+
+        <div class="board-col">
+          <div class="host-mini">
+            <div class="host-mini-face">🧔</div>
+            <div class="speech mini" id="hostSpeech" aria-live="polite">…</div>
+          </div>
+          <div class="clue-box">
+            <div class="clue-theme" id="clueTheme"></div>
+            <div class="clue-hint" id="clueHint"></div>
+          </div>
+          <div id="board" class="board" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="bottom-col">
+        <div id="keyboard" class="keyboard"></div>
+        <div id="usedLetters" class="used-letters"></div>
       </div>
     </div>
   </section>
@@ -202,6 +208,8 @@
 <div id="toast" class="toast hidden"></div>
 
 <script src="data.js"></script>
+<script src="words-ru.js"></script>
+<script src="words-en.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
