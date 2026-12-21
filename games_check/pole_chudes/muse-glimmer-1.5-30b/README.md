@@ -59,3 +59,5 @@ Researched from 1tv.ru and the Wikipedia article «The Field of Wonders»:
 | `game.js` | Wheel animation, turn state machine, bot AI, super game |
 
 State (language, sound, name, stats) persists in `localStorage`.
+
+Live: https://gritsulyak.github.io/ai_box_ryzen395_128gb/pole_chudes/muse-glimmer-1.5-30b/
