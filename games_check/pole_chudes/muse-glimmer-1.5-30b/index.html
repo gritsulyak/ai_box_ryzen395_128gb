@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Поле чудес — Field of Wonders</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="curtain left"></div>
+<div class="curtain right"></div>
+<div class="spotlight s1"></div>
+<div class="spotlight s2"></div>
+<div class="spotlight s3"></div>
+
+<header class="topbar">
+  <div class="logo"><span class="logo-star">⭐</span> <span data-i18n="title">Поле чудес</span> <span class="logo-sub" data-i18n="subtitle">Field of Wonders</span></div>
+  <div class="top-controls">
+    <button id="langBtn" class="chip" title="RU / EN">🇷🇺 RU | 🇬🇧 EN</button>
+    <button id="soundBtn" class="chip">🔊</button>
+    <button id="rulesBtn" class="chip" data-i18n="rulesBtn">Правила</button>
+    <button id="homeBtn" class="chip" data-i18n="homeBtn">Сначала</button>
+  </div>
+</header>
+
+<main>
+  <!-- SETUP -->
+  <section id="setupScreen" class="screen">
+    <div class="hero">
+      <div class="host-wrap">
+        <div class="host" aria-label="Host">
+          <svg viewBox="0 0 220 240" class="host-svg" role="img" aria-label="Mustached host">
+            <ellipse cx="110" cy="228" rx="70" ry="10" fill="rgba(0,0,0,.35)"/>
+            <!-- body / suit -->
+            <path d="M55 240 L62 150 Q110 122 158 150 L165 240 Z" fill="#1d3557"/>
+            <path d="M92 132 L110 168 L128 132 L118 122 L110 132 L102 122 Z" fill="#f1fa8c"/>
+            <rect x="104" y="138" width="12" height="34" rx="3" fill="#e63946"/>
+            <circle cx="110" cy="138" r="6" fill="#e63946"/>
+            <!-- arms -->
+            <path d="M60 155 Q30 175 28 205 Q28 218 42 216 Q58 212 66 190 Z" fill="#1d3557"/>
+            <path d="M160 155 Q190 175 192 205 Q192 218 178 216 Q162 212 154 190 Z" fill="#1d3557"/>
+            <!-- neck & head -->
+            <rect x="96" y="104" width="28" height="24" rx="8" fill="#f2c49b"/>
+            <circle cx="110" cy="78" r="46" fill="#f7d09a"/>
+            <!-- ears -->
+            <circle cx="64" cy="82" r="9" fill="#f2c49b"/><circle cx="156" cy="82" r="9" fill="#f2c49b"/>
+            <!-- hair -->
+            <path d="M64 72 Q60 28 110 26 Q160 28 156 72 Q150 44 128 42 Q110 50 92 42 Q70 44 64 72Z" fill="#5a3a1e"/>
+            <!-- eyebrows -->
+            <path d="M76 62 Q88 54 100 60" stroke="#4a2f14" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M120 60 Q132 54 144 62" stroke="#4a2f14" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <!-- eyes -->
+            <circle cx="88" cy="74" r="6" fill="#fff"/><circle cx="88" cy="75" r="3" fill="#222"/>
+            <circle cx="132" cy="74" r="6" fill="#fff"/><circle cx="132" cy="75" r="3" fill="#222"/>
+            <!-- glasses -->
+            <circle cx="88" cy="74" r="11" fill="none" stroke="#222" stroke-width="2.5"/>
+            <circle cx="132" cy="74" r="11" fill="none" stroke="#222" stroke-width="2.5"/>
+            <path d="M99 73 L121 73" stroke="#222" stroke-width="2.5"/>
+            <!-- nose -->
+            <path d="M110 76 Q114 88 108 92 Q112 96 118 92" fill="none" stroke="#d99a5b" stroke-width="3" stroke-linecap="round"/>
+            <!-- THE mustache -->
+            <path d="M110 98 Q88 88 66 96 Q52 101 56 112 Q60 121 74 116 Q92 110 110 108 Q128 110 146 116 Q160 121 164 112 Q168 101 154 96 Q132 88 110 98Z" fill="#3d2712"/>
+            <path d="M110 106 Q92 104 78 110 M110 106 Q128 104 142 110" stroke="#6b4a22" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <!-- smile under mustache -->
+            <path d="M96 118 Q110 126 124 118" stroke="#b36b3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="host-name" data-i18n="hostName">Ведущий</div>
+      </div>
+      <div class="hero-text">
+        <h1 data-i18n="heroTitle">Добро пожаловать в студию!</h1>
+        <p data-i18n="heroText">Выберите тему, крутите барабан, называйте буквы и отгадывайте слово — в компании мультяшных соперников.</p>
+        <div class="hero-stats">
+          <span id="statGames">🎮 0</span>
+          <span id="statWins">🏆 0</span>
+          <span id="statBest">⭐ 0</span>
+        </div>
+      </div>
+      <div class="speech" id="setupSpeech" aria-live="polite">⭐ <span data-i18n="setupSpeech">Привет, друзья! В студию! Выбирайте тему — и поехали!</span></div>
+    </div>
+
+    <h2 data-i18n="chooseTheme">🎯 Выберите тему</h2>
+    <div id="themeGrid" class="theme-grid"></div>
+
+    <div class="setup-row">
+      <div>
+        <h2 data-i18n="chooseMode">🎲 Режим игры</h2>
+        <div class="mode-row">
+          <label class="mode-card"><input type="radio" name="mode" value="quick"><span><b data-i18n="modeQuick">Быстрая игра</b><small data-i18n="modeQuickDesc">1 тур · вы + 2 соперника</small></span></label>
+          <label class="mode-card"><input type="radio" name="mode" value="full" checked><span><b data-i18n="modeFull">Полный показ</b><small data-i18n="modeFullDesc">3 тура + финал + супер-игра</small></span></label>
+        </div>
+      </div>
+      <div>
+        <h2 data-i18n="yourName">👤 Ваше имя</h2>
+        <input id="playerNameInput" class="text-input" value="Вы" maxlength="18">
+        <h2 data-i18n="opponents">🎭 Соперники</h2>
+        <p class="muted" data-i18n="opponentsDesc">Винни-Пух, Карлсон, Маша, Леопольд, Незнайка и Чебурашка — каждый со своим характером.</p>
+      </div>
+    </div>
+    <button id="startBtn" class="big-btn" data-i18n="startBtn">▶ В студию!</button>
+  </section>
+
+  <!-- GAME -->
+  <section id="gameScreen" class="screen hidden">
+    <div class="round-bar">
+      <div id="roundLabel" class="round-label">Тур 1</div>
+      <div id="themeLabel" class="theme-label"></div>
+      <div id="turnLabel" class="turn-label"></div>
+    </div>
+
+    <div class="stage">
+      <div class="wheel-col">
+        <div class="wheel-wrap">
+          <canvas id="wheelCanvas" width="360" height="360"></canvas>
+          <div class="pointer">▼</div>
+          <div class="wheel-hub" id="wheelHub">⭐</div>
+        </div>
+        <div id="sectorResult" class="sector-result" aria-live="polite">—</div>
+        <div class="actions">
+          <button id="spinBtn" class="big-btn spin">🎡 <span data-i18n="spin">Крутить барабан</span></button>
+          <button id="guessWordBtn" class="alt-btn">💡 <span data-i18n="guessWord">Назвать слово</span></button>
+        </div>
+        <div id="pickArea" class="pick-area hidden"></div>
+      </div>
+
+      <div class="board-col">
+        <div class="host-mini">
+          <div class="host-mini-face">🧔</div>
+          <div class="speech mini" id="hostSpeech" aria-live="polite">…</div>
+        </div>
+        <div class="clue-box">
+          <div class="clue-theme" id="clueTheme"></div>
+          <div class="clue-hint" id="clueHint"></div>
+        </div>
+        <div id="board" class="board" aria-live="polite"></div>
+        <div id="keyboard" class="keyboard"></div>
+        <div id="usedLetters" class="used-letters"></div>
+      </div>
+
+      <div class="players-col">
+        <div id="players" class="players"></div>
+        <div class="legend">
+          <div>🎡 <span data-i18n="legendSpin">Крутите → называйте букву</span></div>
+          <div>✅ <span data-i18n="legendHit">Попадание — ход ваш</span></div>
+          <div>❌ <span data-i18n="legendMiss">Промах — ход переходит</span></div>
+          <div>💀 <span data-i18n="legendBankrupt">Банкрот — счёт обнулён</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIZES -->
+  <section id="prizesScreen" class="screen hidden">
+    <h1 data-i18n="prizesTitle">🏆 Финал! Призы в студию!</h1>
+    <p id="prizesInfo"></p>
+    <div id="prizeGrid" class="prize-grid"></div>
+    <div class="row-gap">
+      <button id="superBtn" class="big-btn">🎲 <span data-i18n="superBtn">Супер-игра!</span></button>
+      <button id="finishBtn" class="alt-btn" data-i18n="finishBtn">Завершить показ</button>
+    </div>
+  </section>
+
+  <!-- SUPER GAME -->
+  <section id="superScreen" class="screen hidden">
+    <h1 data-i18n="superTitle">🌟 Супер-игра</h1>
+    <p class="muted" data-i18n="superWarn">Если проиграете — купленные призы уйдут! Победа — главный приз.</p>
+    <div id="superPick"></div>
+    <div id="superArea" class="hidden">
+      <div class="clue-box"><div class="clue-theme" id="superTheme"></div><div class="clue-hint" id="superHint"></div></div>
+      <div id="superTimer" class="timer">⏱ 60</div>
+      <div id="superBoard" class="board"></div>
+      <div id="superKeyboard" class="keyboard"></div>
+      <p class="muted" data-i18n="superPicks">Выберите 4 буквы, затем введите слово целиком:</p>
+      <div class="row-gap">
+        <input id="superAnswerInput" class="text-input" maxlength="20">
+        <button id="superSubmitBtn" class="big-btn" data-i18n="checkBtn">Проверить</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME OVER -->
+  <section id="overScreen" class="screen hidden">
+    <div class="over-card">
+      <div id="overEmoji" class="over-emoji">🏆</div>
+      <h1 id="overTitle"></h1>
+      <p id="overText"></p>
+      <div id="overStats" class="over-stats"></div>
+      <div class="row-gap">
+        <button id="againBtn" class="big-btn" data-i18n="againBtn">🔄 Играть снова</button>
+        <button id="overHomeBtn" class="alt-btn" data-i18n="homeBtn">Сначала</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODALS -->
+<div id="modalBack" class="modal-back hidden">
+  <div class="modal" id="modalBox" role="dialog" aria-modal="true"></div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
