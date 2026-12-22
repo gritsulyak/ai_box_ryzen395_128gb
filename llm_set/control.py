@@ -296,10 +296,12 @@ def usage_line():
     return " | ".join(parts)
 
 
-# Last decode speed, e.g. llama.cpp "tg = 46.84 t/s" / "eval time = ...
-# tokens per second", gufo "decode_tps=34.2" and halogen
-# "mtp 1644 tok in 25.75s = 63.85 t/s" (anchored on "tok in" so the prefill
-# "= 1337 t/s" later on the same line is not picked up).
+# Current throughput, e.g. llama.cpp "tg = 46.84 t/s" / "eval time = ...
+# tokens per second" / live "prompt processing ... = 350.1 tokens per second",
+# gufo "decode_tps=34.2" and halogen "mtp 1644 tok in 25.75s = 63.85 t/s"
+# (anchored on "tok in" so the prefill "= 1337 t/s" later on the same line is
+# not picked up).  Zero values (e.g. decode_tps=0.0 from a cancelled request)
+# are skipped so the last real speed stays visible.
 RE_TG = re.compile(r"\btg\s*=\s*([0-9.]+)\s*t/s")
 RE_DECODE = re.compile(r"\bdecode_tps=([0-9.]+)")
 RE_TOKENS = re.compile(r"([0-9.]+)\s+tokens per second")
@@ -307,21 +309,35 @@ RE_MTP = re.compile(r"\b\d+ tok in [0-9.]+s = ([0-9.]+)\s*t/s")
 _TOK_CACHE = {}  # path -> (mtime_ns, size, value)
 
 
+def _fmt_tok_s(value):
+    value = float(value)
+    if value <= 0:
+        return ""
+    # Keep the 5-column TOK/S field fitting even for very fast prefill.
+    return f"{value:.1f}" if value < 1000 else f"{value:.0f}"
+
+
 def _parse_tok_s(text):
     for line in reversed(text.splitlines()):
         m = RE_TG.search(line) or RE_DECODE.search(line) or RE_MTP.search(line)
         if m:
-            return f"{float(m.group(1)):.1f}"
-        # only the generation "eval time" line, not "prompt eval time"
-        if "eval time" in line and "prompt eval" not in line:
+            val = _fmt_tok_s(m.group(1))
+            if val:
+                return val
+        # Generation summary ("eval time", not "prompt eval time") plus live
+        # prompt-processing progress, so throughput updates during prefill too.
+        if (("eval time" in line and "prompt eval" not in line)
+                or "prompt processing" in line):
             m = RE_TOKENS.search(line)
             if m:
-                return f"{float(m.group(1)):.1f}"
+                val = _fmt_tok_s(m.group(1))
+                if val:
+                    return val
     return ""
 
 
 def last_tok_s(d):
-    """Most recent generation tok/s from the model's server logs, or ''."""
+    """Latest tok/s (prefill or decode) from the model's server logs, or ''."""
     ldir = os.path.join(BASE, d, "logs")
     logs = []
     try:
