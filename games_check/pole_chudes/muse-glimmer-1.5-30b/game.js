@@ -282,6 +282,9 @@ function startRound(n, isFinal) {
   S.current = 0; S.awaiting = null; S.busy = false;
   $('#spinBtn').disabled = false; $('#guessWordBtn').disabled = false;
   $('#pickArea').classList.add('hidden'); $('#sectorResult').textContent = '—';
+  const clueBox = $('#gameScreen .clue-box');
+  if (clueBox) clueBox.classList.remove('hidden');
+  $('#roundResult').classList.add('hidden'); $('#roundResult').innerHTML = '';
   renderAll();
   const welcome = isFinal ? fmt('hostFinal') : fmt('hostWelcome');
   hostSay(welcome);
@@ -563,30 +566,49 @@ $('#guessWordBtn').addEventListener('click', async () => {
 });
 
 /* ---------- round / show end ---------- */
+function showRoundResult(winner, actionLabel, onNext) {
+  const clueBox = $('#gameScreen .clue-box');
+  if (clueBox) clueBox.classList.add('hidden');
+  const box = $('#roundResult');
+  box.innerHTML = `<div class="result-title">${fmt('roundWinner', { name: winner ? winner.name : '' })}</div>
+    <div class="result-line">${fmt('roundWinnerBonus')} — ${winner ? winner.name : ''}: ${winner ? winner.score : 0} ${fmt('points')}</div>
+    <button class="big-btn" id="roundNextBtn">${actionLabel}</button>`;
+  box.classList.remove('hidden');
+  box.querySelector('#roundNextBtn').addEventListener('click', onNext, { once: true });
+}
 function endRound(winner, byElimination) {
   if (S.phase !== 'playing') return;
   S.phase = 'roundEnd'; S.awaiting = null; S.busy = false;
+  $('#spinBtn').disabled = true; $('#guessWordBtn').disabled = true;
   S.revealed = S.revealed.map(() => true); renderBoard();
   if (winner) { winner.score += 1000; S.roundWins[winner.id] = (S.roundWins[winner.id] || 0) + 1; }
   S.stats.best = Math.max(S.stats.best, winner ? winner.score : 0); saveStats(); renderStats();
   sfx.win(); hostSay(fmt('roundWinner', { name: winner ? winner.name : '' }));
-  setTimeout(() => {
-    if (S.mode === 'quick') { endShow(!!winner && winner.id === 'you'); return; }
-    if (S.isFinal) {
-      if (winner && winner.id === 'you') { S.finalScore = winner.score; openPrizes(); }
-      else endShow(false, fmt('finalWinnerBot', { name: winner ? winner.name : '' }));
-      return;
+  /* Show the winner panel inside the board column (no modal backdrop),
+     so the guessed word stays visible on the board. */
+  if (S.mode === 'quick') {
+    showRoundResult(winner, fmt('toResults'), () => endShow(!!winner && winner.id === 'you'));
+    return;
+  }
+  if (S.isFinal) {
+    if (winner && winner.id === 'you') {
+      S.finalScore = winner.score;
+      showRoundResult(winner, fmt('toPrizes'), () => openPrizes());
+    } else {
+      showRoundResult(winner, fmt('toResults'),
+        () => endShow(false, fmt('finalWinnerBot', { name: winner ? winner.name : '' })));
     }
-    if (S.round >= 3) {
-      if ((S.roundWins.you || 0) >= 1) startRound(4, true);
-      else endShow(false, fmt('notAdvanced'));
-      return;
+    return;
+  }
+  if (S.round >= 3) {
+    if ((S.roundWins.you || 0) >= 1) {
+      showRoundResult(winner, fmt('nextBtn'), () => startRound(4, true));
+    } else {
+      showRoundResult(winner, fmt('toResults'), () => endShow(false, fmt('notAdvanced')));
     }
-    modalPromise(`<h2>🏆 ${fmt('roundWinner', { name: winner ? winner.name : '' })}</h2>
-      <p>${fmt('roundWinnerBonus')} — ${winner ? winner.name : ''}: ${winner ? winner.score : 0} ${fmt('points')}</p>
-      <p>${fmt('round', { n: S.round + 1 })} — ${fmt('hostWelcome')}</p>
-      <button class="big-btn" data-res="ok">${S.lang === 'ru' ? 'Дальше →' : 'Next →'}</button>`).then(() => startRound(S.round + 1, false));
-  }, 1100);
+    return;
+  }
+  showRoundResult(winner, fmt('nextBtn'), () => startRound(S.round + 1, false));
 }
 function endShow(won, extraText) {
   S.phase = 'over'; S.stats.wins += won ? 1 : 0; saveStats(); renderStats();

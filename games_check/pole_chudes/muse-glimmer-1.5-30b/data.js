@@ -134,6 +134,9 @@ const I18N = {
       <li>🏆 Round winner gets +1000. Full show: 3 rounds, final and super game. The final winner buys prizes with points, then the super game: guess a word with 4 letters and 60 seconds — losing takes the bought prizes away.</li>
       <li>🎭 Opponents are cartoon characters, each with their own skill and character.</li>
     </ul>` },
+  nextBtn:    { ru: 'Дальше →', en: 'Next →' },
+  toResults:  { ru: 'К итогам →', en: 'To results →' },
+  toPrizes:   { ru: 'К призам →', en: 'To prizes →' },
   close:      { ru: 'Закрыть', en: 'Close' },
   sectorPoints: { ru: '{n} очков', en: '{n} points' },
   sectorZero: { ru: '0', en: '0' },
