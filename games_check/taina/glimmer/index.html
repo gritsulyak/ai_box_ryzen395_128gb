@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCTOPUS — Game &amp; Watch Remake (1981)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <h1>🐙 OCTOPUS</h1>
+      <p class="subtitle">Game &amp; Watch remake &middot; Wide Screen &middot; 1981</p>
+    </div>
+    <p class="tagline">Dive for treasure.<br>Dodge the tentacles.<br>Beat the high score.</p>
+  </div>
+</header>
+
+<main>
+  <section class="device-wrap" aria-label="Game &amp; Watch device">
+    <!-- ======== THE HANDHELD ======== -->
+    <div class="device" id="device">
+      <div class="brand-row">
+        <span class="brand-left">GAME &amp; WATCH<sup>&reg;</sup></span>
+        <span class="brand-model">OCTOPUS &middot; WIDE SCREEN</span>
+        <span class="brand-right" id="soundLabel">SOUND ON</span>
+      </div>
+      <div class="stripe" aria-hidden="true"></div>
+
+      <div class="screen-bezel">
+        <div class="screen-glass">
+          <canvas id="game" width="320" height="240" aria-label="Octopus game screen"></canvas>
+          <div class="glass-glare" aria-hidden="true"></div>
+        </div>
+        <div class="screen-footer">
+          <span>&#9650; RISE &nbsp; &#9660; SINK &nbsp; &#9664;&#9654; SWIM</span>
+          <span class="lcd-dot" aria-hidden="true"></span>
+          <span id="modeLabel">MODE: A</span>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <!-- D-pad -->
+        <div class="dpad" role="group" aria-label="Direction pad">
+          <button type="button" class="dpad-btn dpad-up"    data-dir="up"    aria-label="Swim up">▲</button>
+          <button type="button" class="dpad-btn dpad-left"  data-dir="left"  aria-label="Swim left">◀</button>
+          <button type="button" class="dpad-btn dpad-mid"   aria-hidden="true" tabindex="-1">◆</button>
+          <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Swim right">▶</button>
+          <button type="button" class="dpad-btn dpad-down"  data-dir="down"  aria-label="Sink down">▼</button>
+        </div>
+
+        <div class="action-buttons">
+          <button type="button" id="btnGameA" class="gbtn gbtn-a">GAME&nbsp;A<br><small>SLOW</small></button>
+          <button type="button" id="btnGameB" class="gbtn gbtn-b">GAME&nbsp;B<br><small>FAST</small></button>
+          <button type="button" id="btnStart" class="gbtn gbtn-start">START<br><small>⏵ / ⏸</small></button>
+          <button type="button" id="btnSound" class="gbtn gbtn-sound">SOUND</button>
+          <button type="button" id="btnClock" class="gbtn gbtn-clock">CLOCK</button>
+          <button type="button" id="btnColor" class="gbtn gbtn-color">COLOR<br><small>LCD</small></button>
+        </div>
+      </div>
+      <p class="device-note">Fan remake for fun — not affiliated with Nintendo.</p>
+    </div>
+    <!-- ======== /HANDHELD ======== -->
+
+    <aside class="howto">
+      <h2>How to play</h2>
+      <ul>
+        <li><b>Move:</b> Arrow keys / WASD, or hold the D-pad.</li>
+        <li><b>Dive</b> from the boat to the treasure chest at the bottom left.</li>
+        <li><b>Grab gems</b> by touching them — up to <b>3</b> per trip.</li>
+        <li><b>Swim back to the boat</b> with treasure for a <b>+30 return bonus</b>.</li>
+        <li><b>Don't touch tentacles or ink!</b> One hit = one diver lost. You have 3.</li>
+        <li>Score <b>200</b> and <b>500</b> to get lost divers back.</li>
+        <li><b>Game A</b> is slow, <b>Game B</b> is fast with more tentacles &amp; ink.</li>
+      </ul>
+      <h2>Scoring</h2>
+      <table class="score-table">
+        <tr><td>Gem collected</td><td>+10</td></tr>
+        <tr><td>Return with treasure</td><td>+30</td></tr>
+        <tr><td>Tentacle / ink hit</td><td>−1 diver</td></tr>
+        <tr><td>200 / 500 pts</td><td>extra diver</td></tr>
+      </table>
+      <h2>Tips</h2>
+      <p class="tips">Tentacles slow down and pause before sweeping — watch their
+      reach, then dart through. Gems pop up above the chest, so grab one,
+      then wait for a gap instead of charging straight back. Carrying gems
+      makes you a little slower, so don't overload on a fast round.</p>
+      <p class="keys"><kbd>Enter</kbd>/<kbd>Space</kbd> start &middot; <kbd>P</kbd> pause &middot;
+      <kbd>1</kbd> Game A &middot; <kbd>2</kbd> Game B &middot; <kbd>C</kbd> clock &middot; <kbd>M</kbd> mute</p>
+    </aside>
+  </section>
+</main>
+
+<footer>Built with HTML5 Canvas &middot; No downloads, no accounts &middot; Just open <code>index.html</code></footer>
+
+<script src="game.js"></script>
+</body>
+</html>

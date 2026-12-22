@@ -1,0 +1,89 @@
+:root{
+  --ink:#1c2b1c; --lcd:#a8c09a; --lcd-light:#d3e2c4;
+  --silver1:#e8e9ec; --silver2:#b9bcc2; --silver3:#8f939b;
+  --red:#d43a31; --yellow:#f2c230; --blue:#2f6fd0; --green:#3a9e4f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Courier New",ui-monospace,Menlo,monospace;
+  color:#22301f;
+  background:
+    radial-gradient(1200px 500px at 50% -80px,#fff8d6 0%,transparent 60%),
+    linear-gradient(#7fc4e8,#4da3d8 55%,#2e7fb5);
+  min-height:100vh;
+}
+.topbar{background:linear-gradient(#2b2b2b,#111);color:#ffe97a;border-bottom:4px solid var(--red)}
+.topbar-inner{max-width:980px;margin:0 auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.topbar h1{margin:0;font-size:34px;letter-spacing:4px;text-shadow:3px 3px 0 var(--red)}
+.subtitle{margin:4px 0 0;color:#cfd8c8;letter-spacing:2px;font-size:13px}
+.tagline{margin:0;text-align:right;line-height:1.5;font-size:13px;color:#ffe97a}
+
+main{max-width:980px;margin:0 auto;padding:22px 16px 8px}
+.device-wrap{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+
+/* ---------- handheld ---------- */
+.device{
+  width:min(680px,100%);
+  background:linear-gradient(145deg,var(--silver1),var(--silver2) 55%,var(--silver3));
+  border-radius:26px 26px 34px 34px;
+  padding:14px 18px 12px;
+  box-shadow:0 18px 40px rgba(0,30,60,.45), inset 0 2px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.25);
+  border:1px solid #6d7178;
+}
+.brand-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:2px 6px 8px;font-weight:bold;letter-spacing:1px}
+.brand-left{font-size:17px;color:#222}
+.brand-model{font-size:12px;color:#444}
+.brand-right{font-size:11px;color:#666}
+.stripe{height:10px;border-radius:5px;margin:0 4px 14px;
+  background:linear-gradient(90deg,var(--red) 0 33%,var(--yellow) 33% 66%,var(--blue) 66% 100%);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.5), inset 0 -2px 2px rgba(0,0,0,.25)}
+.screen-bezel{background:#20241f;border-radius:14px;padding:12px 12px 8px;box-shadow:inset 0 2px 8px #000, inset 0 -1px 0 #555}
+.screen-glass{position:relative;background:var(--lcd);border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 2px #0d100c, inset 0 0 28px rgba(30,50,25,.35)}
+canvas#game{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;background:var(--lcd)}
+.glass-glare{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.14) 42%,transparent 55%)}
+.screen-footer{display:flex;justify-content:space-between;align-items:center;color:#aab3a2;font-size:10px;letter-spacing:1px;padding:7px 4px 2px}
+.lcd-dot{width:8px;height:8px;border-radius:50%;background:#8fbf6a;box-shadow:0 0 6px #8fbf6a;display:inline-block}
+
+.control-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 8px 4px;flex-wrap:wrap}
+.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:4px}
+.dpad-btn{border:none;cursor:pointer;font-size:20px;color:#fff;
+  background:linear-gradient(#4a4f57,#26292e);border-radius:10px;
+  box-shadow:0 4px 0 #111, inset 0 1px 0 #7a818a;touch-action:none;user-select:none;-webkit-user-select:none}
+.dpad-btn:active,.dpad-btn.held{transform:translateY(3px);box-shadow:0 1px 0 #111, inset 0 1px 0 #7a818a;background:#111}
+.dpad-up{grid-area:1/2}.dpad-left{grid-area:2/1}.dpad-mid{grid-area:2/2;font-size:12px}
+.dpad-right{grid-area:2/3}.dpad-down{grid-area:3/2}
+.action-buttons{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.gbtn{border:none;cursor:pointer;font-family:inherit;font-weight:bold;font-size:13px;line-height:1.3;color:#fff;
+  padding:11px 14px;border-radius:22px;min-width:76px;letter-spacing:1px;
+  box-shadow:0 4px 0 rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.45)}
+.gbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.55)}
+.gbtn small{font-weight:normal;font-size:10px;opacity:.85}
+.gbtn-a{background:linear-gradient(#f0736a,var(--red))}
+.gbtn-b{background:linear-gradient(#ffce5a,#d99e12);color:#4a3400}
+.gbtn-start{background:linear-gradient(#56c06a,var(--green))}
+.gbtn-sound,.gbtn-clock{background:linear-gradient(#5a8fd8,var(--blue))}
+.gbtn-color{background:linear-gradient(#9a7ad8,#6a4db0)}
+.device-note{text-align:center;font-size:11px;color:#4d5259;margin:8px 0 0}
+
+/* ---------- side panel ---------- */
+.howto{background:rgba(255,255,255,.93);border-radius:14px;padding:18px 20px;width:300px;box-shadow:0 8px 20px rgba(0,30,60,.25)}
+.howto h2{margin:0 0 8px;font-size:16px;letter-spacing:2px;border-bottom:2px solid var(--red);padding-bottom:5px}
+.howto ul{margin:0 0 14px;padding-left:18px;line-height:1.65;font-size:13px}
+.score-table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:14px}
+.score-table td{padding:5px 4px;border-bottom:1px dashed #bbb}
+.score-table td:last-child{text-align:right;font-weight:bold}
+.tips{font-size:13px;line-height:1.6;margin:0 0 12px}
+.keys{font-size:11px;line-height:1.7;color:#555}
+kbd{background:#222;color:#ffe97a;border-radius:4px;padding:1px 6px;font-family:inherit}
+
+footer{text-align:center;color:#eaf6ff;padding:18px 12px 28px;font-size:12px;letter-spacing:1px}
+footer code{background:rgba(0,0,0,.25);padding:1px 6px;border-radius:4px}
+
+@media (max-width:760px){
+  .howto{width:100%}
+  .control-row{justify-content:center}
+  .topbar h1{font-size:28px}
+  .tagline{display:none}
+}
