@@ -8,14 +8,17 @@ Browser remake of the Russian TV quiz «Поле чудес» (Field of Wonders)
 Open `index.html` in a browser (or the deployed GitHub Pages link). Works on
 desktop and mobile — the game screen is locked to `100dvh` on phones
 (players strip, wheel + board, keyboard — everything on one screen, no
-page scrolling), with large touch targets and on-screen keyboards.
+page scrolling, no horizontal overflow), with large touch targets and
+on-screen keyboards.
 
 ## How it works (from the real show)
 
 Researched from 1tv.ru and the Wikipedia article «The Field of Wonders»:
 
-- **The host** — a mustached SVG host (drawn in `index.html`) who talks you
-  through the game: spin, name a letter, «Есть такая буква!», «Вы банкрот!»…
+- **The host** — a tired chubby grey-haired SVG host with a squint, eye bags
+  and a big fluffy grey moustache (drawn in `index.html`). He blinks and
+  wiggles his lips and moustache whenever he speaks / sets the round task:
+  spin, name a letter, «Есть такая буква!», «Вы банкрот!»…
 - **The wheel (барабан)** — canvas wheel with point sectors 100–1000 plus
   specials: `0` (points kept, turn passes), **Банкрот** (score wiped),
   **Приз** (take a gift and leave the round, or +750 and stay), `+` (free
@@ -28,23 +31,23 @@ Researched from 1tv.ru and the Wikipedia article «The Field of Wonders»:
   + prize shopping + **super game** (pick 4 letters, 60 seconds, lose the
   bought prizes if wrong). Quick mode: a single round.
 
-## Themes & opponents
+## Theme & opponents
 
-- **9 themes**: 8 curated themes (Мультфильмы, Животные, Космос, Еда, Сказки,
-  Наука, Спорт, Природа), 6 words each per language, plus **📚 Большой
-  словарь / Big Dictionary**.
-- **Big dictionary (20k+ words)**: `words-ru.js` / `words-en.js` contain
-  **25,000 unique words per language**, downloaded from the internet
-  (danakt/russian-words, CP1251; dwyl/english-words) and filtered to
-  6–11 letters — no trivial short words — with English plurals dropped when
-  the singular is present, then stride-sampled across the whole alphabet.
-  Dictionary rounds give the word length and pre-reveal the first letter
-  (no definitions exist for 25k words).
+- **Only theme: 📚 Большой словарь / Big Dictionary.** Dictionary rounds
+  give the word length and pre-reveal the first letter (no definitions exist
+  for the 33k nouns).
+- **Russian dictionary (`words-ru.js`)** — 32,924 words sourced from
+  `danakt/russian-words`, filtered with `pymorphy3`: **common nouns only, in
+  the singular nominative case**, 6–11 letters, `Ё→Е`.
+- **English dictionary (`words-en.js`)** — 33,463 words sourced from
+  `dwyl/english-words`, filtered with WordNet: **singular noun lemmas only**,
+  6–11 letters.
 - **Fixed cartoon cast** as opponents, each with their own skill and
   personality and an original **12×12 pixel portrait**: Винни-Пыж,
   Чуберашка, Мажа, Карлсен, Незнайко, Кот Леопольт (names altered by 1–2
   letters vs the original characters; pixel art is original, inspired by
-  them, not copied). They spin, guess letters by frequency + personality
+  them, not copied). The characters gently wiggle/bob and periodically
+  blink their eyes. They spin, guess letters by frequency + personality
   bias, take prizes, and try whole-word guesses when the board is mostly
   open.
 
@@ -52,11 +55,11 @@ Researched from 1tv.ru and the Wikipedia article «The Field of Wonders»:
 
 | File | What |
 |---|---|
-| `index.html` | Studio layout, mustached host SVG, screens & modals |
-| `styles.css` | Mobile-first styling, TV-studio theme |
-| `data.js` | i18n strings, 9 themes, bots + 12×12 pixel sprites, prizes |
-| `words-ru.js` / `words-en.js` | Downloaded dictionaries: 25,000 words each |
-| `game.js` | Wheel animation, turn state machine, bot AI, super game |
+| `index.html` | Studio layout, animated host SVG template, screens & modals |
+| `styles.css` | Mobile-first styling, TV-studio theme, character animations |
+| `data.js` | i18n strings, the Big Dictionary theme, bots + 12×12 sprites, prizes |
+| `words-ru.js` / `words-en.js` | Singular-noun dictionaries: 32,924 RU / 33,463 EN |
+| `game.js` | Wheel animation, turn state machine, bot AI, blinking sprites, super game |
 
 State (language, sound, name, stats) persists in `localStorage`.
 

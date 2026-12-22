@@ -19,7 +19,7 @@ const fmt = (key, vars) => {
 const S = {
   lang: localStorage.getItem('pole-lang') || 'ru',
   sound: localStorage.getItem('pole-sound') !== '0',
-  mode: 'full', themeId: 'cartoons', playerName: 'Вы',
+  mode: 'full', themeId: 'dictionary', playerName: 'Вы',
   gen: 0, phase: 'setup', round: 0, isFinal: false,
   players: [], current: 0, answer: '', revealed: [],
   used: new Set(), letterState: {}, streak: 0,
@@ -65,27 +65,73 @@ function showScreen(id) {
   window.scrollTo({ top: 0 });
 }
 
-/* Pixel portraits (12×12 sprites from data.js) drawn to a canvas. */
-function drawPixel(canvas, sprite) {
+/* Pixel portraits (12×12 sprites from data.js) drawn to a canvas.
+   blink frame: eye pixels (E) are replaced by the surrounding face colour. */
+function blinkRows(sprite) {
+  return sprite.rows.map((row, y) => [...row].map((ch, x) => {
+    if (ch !== 'E') return ch;
+    for (const dy of [-1, 1]) {
+      const c = sprite.rows[y + dy] && sprite.rows[y + dy][x];
+      if (c && c !== 'E' && c !== 'K' && sprite.palette[c]) return c;
+    }
+    for (const dx of [-1, 1]) {
+      const c = row[x + dx];
+      if (c && c !== 'E' && c !== 'K' && sprite.palette[c]) return c;
+    }
+    return ch;
+  }).join(''));
+}
+function drawPixel(canvas, sprite, blink = false) {
   if (!canvas || !sprite) return;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  sprite.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+  const rows = blink ? blinkRows(sprite) : sprite.rows;
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
     const color = sprite.palette[ch];
     if (!color) return;
     ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1);
   }));
 }
+function blinkSprite(canvas) {
+  const sprite = SPRITES[canvas.dataset.sprite];
+  if (!sprite) return;
+  drawPixel(canvas, sprite, true);
+  clearTimeout(canvas._blinkT);
+  canvas._blinkT = setTimeout(() => drawPixel(canvas, sprite, false), 150);
+}
+function scheduleBlinks() {
+  setInterval(() => {
+    $$('canvas.sprite').forEach(c => {
+      if (c.offsetParent === null) return;
+      if (Math.random() < .7) setTimeout(() => blinkSprite(c), randInt(0, 650));
+    });
+  }, 1900);
+}
 function renderCast() {
   const el = $('#castPreview'); if (!el) return;
-  el.innerHTML = BOTS.map(b => `
-    <div class="cast-card" style="--bot-color:${b.color}">
+  el.innerHTML = BOTS.map((b, i) => `
+    <div class="cast-card" style="--bot-color:${b.color};--i:${i}">
       <canvas class="sprite" width="12" height="12" data-sprite="${b.id}"></canvas>
       <span>${b[S.lang].name}</span>
     </div>`).join('');
   $$('#castPreview canvas.sprite').forEach(c => drawPixel(c, SPRITES[c.dataset.sprite]));
 }
-function hostSay(text) { const el = $('#hostSpeech'); if (el) el.textContent = text; }
+function mountHosts() {
+  const tpl = $('#hostTpl');
+  if (!tpl) return;
+  $$('[data-host]').forEach(el => { if (!el.firstElementChild) el.appendChild(tpl.content.cloneNode(true)); });
+}
+function hostTalk(ms) {
+  $$('.host-svg').forEach(svg => {
+    svg.classList.add('talking');
+    clearTimeout(svg._talkT);
+    svg._talkT = setTimeout(() => svg.classList.remove('talking'), ms || 1200);
+  });
+}
+function hostSay(text) {
+  const el = $('#hostSpeech'); if (el) el.textContent = text;
+  hostTalk(Math.min(4200, Math.max(900, (text || '').length * 55)));
+}
 function toast(msg) {
   const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2200);
@@ -115,7 +161,7 @@ function applyLang() {
     const v = I18N[el.dataset.i18n] && I18N[el.dataset.i18n][S.lang];
     if (v) el.innerHTML = v;
   });
-  $('#langBtn').textContent = S.lang === 'ru' ? '🇷🇺 RU | 🇬🇧 EN' : '🇬🇧 EN | 🇷🇺 RU';
+  $('#langBtn').textContent = S.lang === 'ru' ? '🇷🇺 RU' : '🇬🇧 EN';
   $('#soundBtn').textContent = S.sound ? '🔊' : '🔇';
   $('#playerNameInput').value = S.playerName;
   renderThemes(); renderStats(); renderCast();
@@ -284,7 +330,7 @@ function renderUsed() {
 }
 function renderPlayers() {
   $('#players').innerHTML = S.players.map((p, i) => `
-    <div class="player-card ${i === S.current && !p.out ? 'active' : ''} ${p.out ? 'out' : ''}">
+    <div class="player-card ${i === S.current && !p.out ? 'active' : ''} ${p.out ? 'out' : ''}" style="--i:${i}">
       ${p.isBot
         ? `<canvas class="sprite p-sprite" width="12" height="12" data-sprite="${p.id}" aria-hidden="true"></canvas>`
         : `<span class="p-emoji">${p.emoji}</span>`}
@@ -680,6 +726,9 @@ document.addEventListener('keydown', e => {
 
 /* init */
 S.playerName = localStorage.getItem('pole-name') || (S.lang === 'ru' ? 'Вы' : 'You');
+mountHosts();
 drawWheel(0);
 applyLang();
 showScreen('setupScreen');
+hostTalk(2400);
+scheduleBlinks();

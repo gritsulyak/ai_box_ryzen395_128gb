@@ -30,41 +30,7 @@
     <div class="hero">
       <div class="host-wrap">
         <div class="host" aria-label="Host">
-          <svg viewBox="0 0 220 240" class="host-svg" role="img" aria-label="Mustached host">
-            <ellipse cx="110" cy="228" rx="70" ry="10" fill="rgba(0,0,0,.35)"/>
-            <!-- body / suit -->
-            <path d="M55 240 L62 150 Q110 122 158 150 L165 240 Z" fill="#1d3557"/>
-            <path d="M92 132 L110 168 L128 132 L118 122 L110 132 L102 122 Z" fill="#f1fa8c"/>
-            <rect x="104" y="138" width="12" height="34" rx="3" fill="#e63946"/>
-            <circle cx="110" cy="138" r="6" fill="#e63946"/>
-            <!-- arms -->
-            <path d="M60 155 Q30 175 28 205 Q28 218 42 216 Q58 212 66 190 Z" fill="#1d3557"/>
-            <path d="M160 155 Q190 175 192 205 Q192 218 178 216 Q162 212 154 190 Z" fill="#1d3557"/>
-            <!-- neck & head -->
-            <rect x="96" y="104" width="28" height="24" rx="8" fill="#f2c49b"/>
-            <circle cx="110" cy="78" r="46" fill="#f7d09a"/>
-            <!-- ears -->
-            <circle cx="64" cy="82" r="9" fill="#f2c49b"/><circle cx="156" cy="82" r="9" fill="#f2c49b"/>
-            <!-- hair -->
-            <path d="M64 72 Q60 28 110 26 Q160 28 156 72 Q150 44 128 42 Q110 50 92 42 Q70 44 64 72Z" fill="#5a3a1e"/>
-            <!-- eyebrows -->
-            <path d="M76 62 Q88 54 100 60" stroke="#4a2f14" stroke-width="4" fill="none" stroke-linecap="round"/>
-            <path d="M120 60 Q132 54 144 62" stroke="#4a2f14" stroke-width="4" fill="none" stroke-linecap="round"/>
-            <!-- eyes -->
-            <circle cx="88" cy="74" r="6" fill="#fff"/><circle cx="88" cy="75" r="3" fill="#222"/>
-            <circle cx="132" cy="74" r="6" fill="#fff"/><circle cx="132" cy="75" r="3" fill="#222"/>
-            <!-- glasses -->
-            <circle cx="88" cy="74" r="11" fill="none" stroke="#222" stroke-width="2.5"/>
-            <circle cx="132" cy="74" r="11" fill="none" stroke="#222" stroke-width="2.5"/>
-            <path d="M99 73 L121 73" stroke="#222" stroke-width="2.5"/>
-            <!-- nose -->
-            <path d="M110 76 Q114 88 108 92 Q112 96 118 92" fill="none" stroke="#d99a5b" stroke-width="3" stroke-linecap="round"/>
-            <!-- THE mustache -->
-            <path d="M110 98 Q88 88 66 96 Q52 101 56 112 Q60 121 74 116 Q92 110 110 108 Q128 110 146 116 Q160 121 164 112 Q168 101 154 96 Q132 88 110 98Z" fill="#3d2712"/>
-            <path d="M110 106 Q92 104 78 110 M110 106 Q128 104 142 110" stroke="#6b4a22" stroke-width="3" fill="none" stroke-linecap="round"/>
-            <!-- smile under mustache -->
-            <path d="M96 118 Q110 126 124 118" stroke="#b36b3a" stroke-width="3" fill="none" stroke-linecap="round"/>
-          </svg>
+          <div class="host-mount" data-host></div>
         </div>
         <div class="host-name" data-i18n="hostName">Ведущий</div>
       </div>
@@ -138,7 +104,7 @@
 
         <div class="board-col">
           <div class="host-mini">
-            <div class="host-mini-face">🧔</div>
+            <div class="host-mini-face" data-host aria-hidden="true"></div>
             <div class="speech mini" id="hostSpeech" aria-live="polite">…</div>
           </div>
           <div class="clue-box">
@@ -206,6 +172,68 @@
 </div>
 
 <div id="toast" class="toast hidden"></div>
+
+<template id="hostTpl">
+  <svg viewBox="0 0 220 240" class="host-svg" role="img" aria-label="Усталый седой усатый ведущий">
+    <ellipse cx="110" cy="230" rx="78" ry="9" fill="rgba(0,0,0,.35)"/>
+    <!-- chubby body / suit -->
+    <path d="M36 240 Q34 174 72 148 Q92 134 110 134 Q128 134 148 148 Q186 174 184 240 Z" fill="#1d3557"/>
+    <path d="M74 240 Q78 190 110 174 Q142 190 146 240 Z" fill="#27446e" opacity=".65"/>
+    <path d="M86 138 L110 184 L134 138 Q120 130 110 142 Q100 130 86 138 Z" fill="#f1fa8c"/>
+    <path d="M103 150 L117 150 L120 184 L110 197 L100 184 Z" fill="#e63946"/>
+    <circle cx="110" cy="149" r="5.5" fill="#c1121f"/>
+    <!-- arms -->
+    <path d="M50 166 Q22 190 20 214 Q20 228 38 226 Q60 222 70 198 Z" fill="#1d3557"/>
+    <path d="M170 166 Q198 190 200 214 Q200 228 182 226 Q160 222 150 198 Z" fill="#1d3557"/>
+    <!-- double chin & neck -->
+    <ellipse cx="110" cy="122" rx="38" ry="19" fill="#e8b27f"/>
+    <path d="M84 112 Q110 131 136 112" fill="none" stroke="#d1935e" stroke-width="3" stroke-linecap="round"/>
+    <!-- ears -->
+    <ellipse cx="55" cy="84" rx="11" ry="14" fill="#f2c49b"/>
+    <ellipse cx="165" cy="84" rx="11" ry="14" fill="#f2c49b"/>
+    <path d="M53 80 Q58 84 54 90 M167 80 Q162 84 166 90" stroke="#d99a5b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- chubby head + cheeks -->
+    <ellipse cx="110" cy="78" rx="56" ry="49" fill="#f7d09a"/>
+    <circle cx="70" cy="96" r="18" fill="#f7d09a"/>
+    <circle cx="150" cy="96" r="18" fill="#f7d09a"/>
+    <ellipse cx="72" cy="100" rx="9" ry="6" fill="#f3a683" opacity=".55"/>
+    <ellipse cx="148" cy="100" rx="9" ry="6" fill="#f3a683" opacity=".55"/>
+    <!-- grey hair -->
+    <path d="M55 74 Q49 28 86 20 Q110 10 134 20 Q171 28 165 74 Q158 49 142 45 Q128 37 110 43 Q92 37 78 45 Q62 49 55 74Z" fill="#b9b9bf"/>
+    <path d="M61 64 Q66 36 94 29 M159 64 Q154 36 126 29" stroke="#e8e8ec" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/>
+    <path d="M53 72 Q44 60 51 47 M167 72 Q176 60 169 47" stroke="#9b9ba3" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <!-- bushy grey eyebrows -->
+    <path d="M71 59 Q86 49 102 56" stroke="#8f8f97" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+    <path d="M118 56 Q134 49 149 59" stroke="#8f8f97" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+    <path d="M74 57 Q86 51 98 55 M122 55 Q136 51 146 57" stroke="#dcdce0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- tired squinting eyes with bags -->
+    <g class="host-eye host-eye-l">
+      <ellipse cx="87" cy="75" rx="9.5" ry="3.5" fill="#fff"/>
+      <circle cx="87" cy="75" r="2.7" fill="#2a2a2a"/>
+      <path d="M75 74 Q87 67.5 99 74" stroke="#c58a55" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+      <path d="M77 81.5 Q87 86 97 81.5" stroke="#d99a5b" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>
+    </g>
+    <g class="host-eye host-eye-r">
+      <ellipse cx="133" cy="75" rx="9.5" ry="3.5" fill="#fff"/>
+      <circle cx="133" cy="75" r="2.7" fill="#2a2a2a"/>
+      <path d="M121 74 Q133 67.5 145 74" stroke="#c58a55" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+      <path d="M123 81.5 Q133 86 143 81.5" stroke="#d99a5b" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>
+    </g>
+    <!-- nose -->
+    <path d="M110 73 Q121 84 115 92 Q110 97 102 92 Q96 86 105 79" fill="#f2b98a" stroke="#d99a5b" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- mouth (animated) -->
+    <g class="host-mouth">
+      <ellipse cx="110" cy="112" rx="11" ry="4" fill="#7a2e2e"/>
+      <path d="M99 111 Q110 116 121 111" stroke="#b36b3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+    <!-- big bushy grey mustache (animated) -->
+    <g class="host-stache">
+      <path d="M110 93 Q88 83 64 88 Q45 92 43 102 Q42 111 57 109 Q84 103 110 100 Q136 103 163 109 Q178 111 177 102 Q175 92 156 88 Q132 83 110 93Z" fill="#dedee2" stroke="#8f8f97" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M110 98 Q86 93 68 100 M110 98 Q134 93 152 100" stroke="#a9a9b2" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M52 97 Q43 101 46 107 M168 97 Q177 101 174 107" stroke="#b9b9bf" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </g>
+  </svg>
+</template>
 
 <script src="data.js"></script>
 <script src="words-ru.js"></script>
